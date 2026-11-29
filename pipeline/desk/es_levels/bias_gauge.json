@@ -4,20 +4,20 @@
  "px": 731.3,
  "asof": "11-27 13:59 PT",
  "feed": "delayed",
- "built": "11-29 10:13 PT",
+ "built": "11-29 11:12 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": 1,
-   "x": "731.30 vs 725.97",
+   "x": "731.30 vs 725.47",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": 1,
-   "x": "9=730.71 21=730.37",
+   "x": "9=730.72 21=730.37",
    "w": 1.0
   },
   {
@@ -38,14 +38,14 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "731.30 vs flip 734.83",
+   "x": "731.30 vs flip 734.82",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "650.60 vs 655.81",
+   "x": "650.99 vs 655.86",
    "w": 0.75
   },
   {
@@ -80,12 +80,12 @@
    "k": "NEWS",
    "d": "news-plan bias",
    "v": 0,
-   "x": "LEAN BULLISH",
+   "x": "LEAN BULLISH ABOVE 7420",
    "w": 1.0
   }
  ],
  "news": {
-  "dir": "LEAN BULLISH",
-  "why": "Lean bullish while ES holds 7305\u201309. Friday's half day dipped to 7222.75 at 7:05 AM PT, held 7211\u201323, swept and reclaimed 7250\u201352, and closed back above the 7305\u201309 control line at 7308.25 (regular-session high 7320.75 into the close). Closes: SPX 7297.49 (+1.60%), SPY 728.32, QQQ 650.99, NDX 26,726.39, VIX 23.81; the week was SPX +5.60%. First upside is 7320\u201323, then 7334 (SPY's 200-day \u2248 7336) and 7352 (Monday SPX flip \u2248 7340); 7362\u201365 and the 7405\u201312 gateway are the bigger targets. Monday's SPX call wall 7300 sits on the control line (\u2248 7311.75) and its 7275 put wall maps to about 7286.75. Every all-dates board is still negative gamma, so a 7305\u201309 loss can travel: 7272\u201378 and 7250\u201352 come first, then 7240\u201345. Monday is month-end; Chicago PMI 6:45 AM PT. ES conversions use SPX + 11.75 (Friday regular-session median)."
+  "dir": "LEAN BULLISH ABOVE 7420",
+  "why": "Lean bullish above a 7420 hold; 7327 is the major support line this week and 7408\u20137420 is the gatekeeper for continuation higher. Friday closed ES 7308.25, just under 7327, after a half-day dip to 7222.75 held 7211\u201323. Monday's first job is to get back above 7327 and hold it; that opens 7352, 7362\u201365 and 7390 into 7408\u20137420. A break and hold of 7420 opens the door to a Santa rally toward 7500, then 7540. Under 7327, 7305\u201309, 7286\u201387 and 7272\u201378 come first, then 7250\u201352; every all-dates board is still negative gamma, so a break can travel. Closes Fri 11/27: SPX 7297.49 (+1.60%), SPY 728.32, QQQ 650.99, NDX 26,726.39, VIX 23.81. Monday is month-end; Chicago PMI 6:45 AM PT. SPX = ES \u2212 11.75: 7327 \u2248 SPX 7315.25 (SPY 730.09), 7408\u20137420 \u2248 SPX 7396.25\u20137408.25 (SPY 738.18\u2013739.37)."
  }
 }

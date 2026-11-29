@@ -129,8 +129,8 @@ def charts_html():
         figs = _figs(plan, "charts/plan", have_plan)
         out.append(
             '<section class="sec" id="plan-forward"><h2>THIS WEEK · PLAN</h2>'
-            '<p>Week of <b>Nov 30–Dec 4</b> (month-end Monday, jobs report Fri 5:30 AM PT) — update Fri 11/27 1:15 PM PT from the Friday close. Lean bullish while 7305–09 holds: 7320–23 and 7334 are first upside, 7362–65 then 7405–12 above; 7286–87, 7272–78 and 7250–52 are the supports. '
-            'Friday dipped to 7222.75, reclaimed 7250–52, and ran to 7320.75 into the 10:00 AM PT close. Amber = prior week actual; white = this week\'s actual 30m so far; '
+            '<p>Week of <b>Nov 30–Dec 4</b> (month-end Monday, jobs report Fri 5:30 AM PT) — update Sun 11/29. Lean bullish above a 7420 hold; 7327 is the major support line. Reclaim and hold 7327 → 7352, 7362–65 and 7390 into the 7408–7420 gatekeeper; a break and hold of 7420 opens the door to a Santa rally toward 7500, then 7540. Lose 7327 → 7305–09, 7286–87, 7272–78, then 7250–52. '
+            'Friday closed 7308.25, just under 7327. Amber = prior week actual; white = this week\'s actual 30m so far; '
             'empty day columns show the <b>bull (green) and bear (red) paths</b> forward only — no lines through candles. '
             'Nasdaq charts show levels only. Tap a chart to enlarge.</p>'
             f'<div class="chg">{figs}</div></section>')

@@ -2,66 +2,89 @@
  "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
  "plan": {
   "for_session": "2026-11-30",
-  "asof_label": "Fri 11/27 1:15 PM PT · Friday early close · month-end Monday",
-  "bias": "LEAN BULLISH",
-  "headline": "Mon 11/30 — 7305–09 is the line · 7320–23 / 7334 first upside · 7272–78 / 7250–52 below · month-end",
-  "context": "Friday's half day dipped to 7222.75, held 7211–23, swept and reclaimed 7250–52 and closed back above the 7305–09 control line at 7308.25. The week was SPX +5.60%. Every all-dates board is still negative gamma.",
+  "asof_label": "Sun 11/29 11:30 AM PT · month-end Monday",
+  "bias": "LEAN BULLISH ABOVE 7420",
+  "headline": "Mon 11/30 — 7327 major support · 7408–7420 gatekeeper · break and hold 7420 opens the Santa rally · month-end",
+  "context": "Friday closed ES 7308.25, just under 7327, after a half-day dip to 7222.75 held 7211–23. The week was SPX +5.60%. Back above 7327 and holding it keeps the bull path on; every all-dates board is still negative gamma, so breaks can travel.",
   "above": {
-   "label": "7320–23",
-   "es": 7321,
-   "note": "Friday's high 7320.75 into the close — first upside",
-   "then": "then 7334 · 7352 · 7362–65 · 7405–12"
+   "label": "7408–7420",
+   "es": 7420,
+   "note": "Gatekeeper for continuation higher — a break and hold of 7420 opens the Santa rally",
+   "then": "then 7500 · 7540"
   },
   "below": {
-   "label": "7286–87",
-   "es": 7287,
-   "note": "Monday SPX 7275 put wall ≈ 7286.75 — first support under the control line",
-   "then": "then 7272–78 · 7250–52 · 7240–45"
+   "label": "7327",
+   "es": 7327,
+   "note": "Major support this week — the key downside line",
+   "then": "then 7305–09 · 7286–87 · 7272–78 · 7250–52"
   },
   "levels": [
    {
+    "es": 7540,
+    "kind": "L",
+    "label": "7540",
+    "note": "Second Santa rally target if 7420 breaks and holds.",
+    "tags": []
+   },
+   {
+    "es": 7500,
+    "kind": "L",
+    "label": "7500",
+    "note": "First Santa rally target if 7420 breaks and holds.",
+    "tags": []
+   },
+   {
+    "es": 7420,
+    "kind": "L",
+    "label": "7420",
+    "note": "Top of the gatekeeper. Break and hold opens the door to a Santa rally. SPX 7408.25 · SPY 739.37.",
+    "tags": [
+     "control"
+    ]
+   },
+   {
     "es": 7408,
     "kind": "L",
-    "label": "7405–12",
-    "note": "Next major gateway. SPX 7400 biggest strike ≈ 7411.75.",
+    "label": "7408",
+    "note": "Bottom of the gatekeeper for continuation higher. SPX 7396.25 · SPY 738.18.",
+    "tags": []
+   },
+   {
+    "es": 7390,
+    "kind": "L",
+    "label": "7390",
+    "note": "Last level under the gatekeeper; 200-day area.",
     "tags": []
    },
    {
     "es": 7363,
     "kind": "L",
     "label": "7362–65",
-    "note": "Next target after 7334.",
+    "note": "Next step after 7352.",
     "tags": []
    },
    {
     "es": 7352,
     "kind": "L",
     "label": "7352",
-    "note": "Monday SPX flip ≈ 7340 → ES 7352.",
+    "note": "First upside once 7327 is back and holding.",
     "tags": []
    },
    {
-    "es": 7334,
+    "es": 7327,
     "kind": "L",
-    "label": "7334",
-    "note": "Next target; SPY 200-day ≈ ES 7336.",
-    "tags": []
-   },
-   {
-    "es": 7321,
-    "kind": "L",
-    "label": "7320–23",
-    "note": "Friday's high 7320.75 into the 10:00 AM PT close.",
-    "tags": []
+    "label": "7327",
+    "note": "Major support this week. Friday closed 7308.25, just under it. SPX 7315.25 · SPY 730.09.",
+    "tags": [
+     "control"
+    ]
    },
    {
     "es": 7307,
     "kind": "L",
     "label": "7305–09",
-    "note": "Control line — reclaimed Friday, closed 7308.25. Monday SPX 7300 call wall ≈ 7311.75.",
-    "tags": [
-     "control"
-    ]
+    "note": "Friday's close area — first support under 7327.",
+    "tags": []
    },
    {
     "es": 7287,
@@ -74,7 +97,7 @@
     "es": 7275,
     "kind": "L",
     "label": "7272–78",
-    "note": "First test on a 7305–09 loss.",
+    "note": "Next on a 7327 loss that travels.",
     "tags": []
    },
    {
@@ -88,14 +111,14 @@
     "es": 7242,
     "kind": "L",
     "label": "7240–45",
-    "note": "Last Tuesday's high; buyers' reclaim line.",
+    "note": "Keeps 7211–23 out of play.",
     "tags": []
    },
    {
     "es": 7217,
     "kind": "L",
     "label": "7211–23",
-    "note": "Friday's 7222.75 low at 7:05 AM PT held here.",
+    "note": "Friday's 7222.75 low held here; 7214 is the open gap.",
     "tags": []
    },
    {
@@ -104,44 +127,39 @@
     "label": "7160–65",
     "note": "Next under 7211–23.",
     "tags": []
-   },
-   {
-    "es": 6987,
-    "kind": "L",
-    "label": "6982–93",
-    "note": "Wednesday's 6982.50 data low and failed-breakdown.",
-    "tags": []
    }
   ]
  },
  "scenarios": {
   "for_session": "2026-11-30",
-  "asof_label": "Fri 11/27 1:15 PM PT",
+  "asof_label": "Sun 11/29 11:30 AM PT",
   "cards": [
    {
     "cls": "upb",
-    "title": "BULL · hold 7305–09",
+    "title": "BULL · hold 7327, break 7420",
     "steps": [
-     "Hold 7305–09 → 7320–23, then 7334.",
-     "Acceptance over 7334 opens 7352 and 7362–65; 7405–12 is the week's bigger target."
+     "Reclaim and hold 7327 → 7352, 7362–65, 7390, then the 7408–7420 gatekeeper.",
+     "A break and hold of 7420 opens the Santa rally: 7500, then 7540."
     ],
     "targets": [
-     7321,
-     7334,
-     7363,
-     7408
+     7352,
+     7390,
+     7420,
+     7500,
+     7540
     ],
     "dir": "up",
-    "confirm": "Confirms: ES holds 7305–09 through the Sunday open and Monday's first hour."
+    "confirm": "Confirms: ES back above 7327 and holding it, then accepted over 7420."
    },
    {
     "cls": "dnb",
-    "title": "BEAR · lose 7305–09",
+    "title": "BEAR · lose 7327",
     "steps": [
-     "Fail 7305–09 → 7286–87, 7272–78, then 7250–52.",
-     "Lose 7240–45 → 7211–23, then 7160–65."
+     "Lose 7327 → 7305–09, 7286–87, 7272–78, then 7250–52.",
+     "Lose 7240–45 → 7211–23 (7214 gap), then 7160–65."
     ],
     "targets": [
+     7307,
      7287,
      7275,
      7251,
@@ -149,33 +167,34 @@
      7163
     ],
     "dir": "down",
-    "confirm": "Confirms: ES accepted under 7305–09 and then under 7286."
+    "confirm": "Confirms: ES rejected at 7327 and accepted under 7305–09."
    },
    {
     "cls": "mid",
-    "title": "NEUTRAL · month-end chop",
+    "title": "NEUTRAL · 7327 to 7408–7420",
     "steps": [
-     "Two-way trade between 7272–78 and 7334 on month-end Monday.",
-     "Fade the edges; late-session month-end flows can swing the close."
+     "Two-way trade between 7327 and the 7408–7420 gatekeeper.",
+     "Fade the edges until one side breaks and holds; respect late-session month-end flows."
     ],
     "targets": [
-     7275,
-     7334
+     7327,
+     7408,
+     7420
     ],
     "dir": "both",
-    "confirm": "Base case after a +5.6% week with ISM and JOLTS Tuesday and the jobs report Friday."
+    "confirm": "Base case into Tuesday's ISM and JOLTS and Friday's jobs report."
    }
   ]
  },
  "reads": {
   "for_session": "2026-11-30",
-  "asof_label": "Fri 11/27 close through Fri 11/27 1:15 PM PT",
+  "asof_label": "Fri 11/27 close through Sun 11/29 11:30 AM PT",
   "bullets": [
    "<b>Last week vs the plan:</b> the bull path played out. Monday tagged 7305–09 (7313.25) and sold; Wednesday's data flush to 6982.50 held 6982–93 and reversed; Friday closed back above 7305–09 at 7308.25. The bear path to 6897 never triggered.",
    "<b>Friday close:</b> SPX 7297.49 (+1.60%), SPY 728.32, QQQ 650.99 (+2.69%), NDX 26,726.39, VIX 23.81, ES 7308.25 (regular session 7222.75 at 7:05 AM PT to 7320.75 into the close). Week: SPX +5.60%, QQQ +6.99%.",
-   "<b>ES levels plan:</b> the Wednesday failed-breakdown long reached its 7309 backtest target; Friday's dip to 7250 support was swept and reclaimed. Next: 7309, 7334, 7362–65, then 7405, the next major gateway. The structure is read as healthy for bulls while 7305–09 holds.",
-   "<b>Auction read (Thu/Fri plan):</b> 7215 was the pivot — above it targets were 7240 / 7278 / 7314, all reached Friday. VIX under 26.32 with ES over 7314 was the strength confirmation; VIX closed 23.81.",
-   "<b>Positioning (Fri close, free chains):</b> every all-dates board negative gamma. Monday SPX: call wall 7300, put wall 7275, flip ≈ 7340. SPY Monday: call wall and biggest strike 730, put wall 724, flip ≈ 737.3. QQQ Monday: call 650, put 640, flip ≈ 651.7. SPX all-dates biggest strike 7400, call wall 7600.",
+   "<b>Week plan:</b> 7327 is major support this week and the key downside line. 7408–7420 is the gatekeeper for continuation higher; a break and hold of 7420 opens the door to a Santa rally toward 7500, then 7540. Lean bullish above a 7420 hold.",
+   "<b>Weekly structure:</b> four-day balance 6982.50–7320.75 into the new week with an inside week set. Above the 7315 area, 7390 then 7500 / 7540; below it, the 7214 gap, then 7120 and 7080.",
+   "<b>Positioning (Fri close):</b> every all-dates board negative gamma. Monday SPX: call wall 7300, put wall 7275, flip ≈ 7340. SPY Monday: call wall and biggest strike 730, put wall 724, flip ≈ 737.3. QQQ Monday: call 650, put 640, flip ≈ 651.7. SPX all-dates biggest strike 7400, call wall 7600.",
    "<b>Expected ranges (Fri close):</b> Monday SPY 719.67–736.97 (±1.19%). Week to 12/4: SPX 7122.59–7472.39 (±2.40%) · SPY 710.71–745.93 (±2.42%) · QQQ 627.48–674.50 (±3.61%).",
    "<b>Flow:</b> calls led all session — about +$367M net across the market; SPY near-dated put/call 0.46. Notable: SPX Feb 6225 puts $11.2M (about 3× open interest), AAPL Feb '27 400 calls $3.9M on one print.",
    "<b>Post-market SPY read:</b> Monday's close vs SPY's 10-month average is the month-end test; 727 is flagged as Monday's big level and month-end window dressing argued against pressing shorts before Monday's close.",
@@ -340,28 +359,28 @@
   "sector_note": ""
  },
  "topics": {
-  "asof": "2026-11-27",
-  "asof_label": "reads through Fri 11/27 1:15 PM PT",
+  "asof": "2026-11-29",
+  "asof_label": "reads through Sun 11/29 11:30 AM PT",
   "items": [
    {
     "group": "levels",
     "name": "ES levels plan",
     "status": "fresh",
-    "text": "Long from the 6992 failed-breakdown hit its 7309 backtest target; Friday's dip to 7250 support swept and reclaimed. Next: 7309, 7334, 7362–65, then 7405 (major gateway). A new plan for Mon 11/30 and Tue 12/1 was sent Friday.",
+    "text": "7327 is major support this week; 7408–7420 is the gatekeeper. A break and hold of 7420 opens the Santa rally (7500, then 7540). A plan covering Mon 11/30 and Tue 12/1 is in.",
     "where": "Plan · Ladder"
    },
    {
     "group": "levels",
     "name": "ES auction plan",
     "status": "fresh",
-    "text": "Thu/Fri plan: above 7215 → 7240 / 7278 / 7314, all reached Friday. The weekly plan for Nov 30 – Dec 4 usually arrives Saturday.",
+    "text": "Weekly plan for Nov 30 – Dec 4 is in: four-day balance 6982.50–7320.75, inside week. Above 7315 → 7390, 7500, 7540; below → 7214 gap, 7120, 7080. The Monday daily plan arrives Monday.",
     "where": "Scenarios"
    },
    {
     "group": "levels",
     "name": "Post-market SPY write-up",
-    "status": "fresh",
-    "text": "Friday posts: Monday's close vs SPY's 10-month average is the month-end test; 727 is Monday's big level; pin was 725–726 into Friday's close. The Friday evening write-up is not in yet.",
+    "status": "quiet",
+    "text": "No weekend write-up in yet. Friday's read: Monday's close vs SPY's 10-month average is the month-end test.",
     "where": "Reads"
    },
    {
@@ -389,7 +408,7 @@
     "group": "gamma",
     "name": "Dealer gamma board",
     "status": "fresh",
-    "text": "Fri 11/27 close read from free chains. SPX all-dates −$20.9B, biggest strike 7400, call wall 7600, flip ≈ 7457.5. Monday SPX: call 7300, put 7275, flip ≈ 7340. SPY Monday: call and biggest 730, put 724, flip ≈ 737.3.",
+    "text": "Fri 11/27 close. SPX all-dates −$20.9B, biggest strike 7400, call wall 7600, flip ≈ 7457.5. Monday SPX: call 7300, put 7275, flip ≈ 7340. SPY Monday: call and biggest 730, put 724, flip ≈ 737.3.",
     "where": "Positioning"
    },
    {
@@ -508,7 +527,7 @@
     "group": "swing",
     "name": "Swing timing & bounce watch",
     "status": "fresh",
-    "text": "The failed-breakdown bounce from 6982.50 reached the 7305–09 backtest; Friday closed above it. 7405 is the next gateway.",
+    "text": "The failed-breakdown bounce from 6982.50 reached the 7305–09 backtest; Friday closed 7308.25. 7327 is the line to hold; 7408–7420 is the gatekeeper above.",
     "where": "Topics"
    },
    {

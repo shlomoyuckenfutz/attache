@@ -448,7 +448,7 @@ def build(S, now=None):
 
     # ---- ORB STATUS (carried over)
     o = S["orb"]
-    orb_sec = ('<section class="z" id="z-orb"><div class="zh"><b>ORB STATUS</b><small>ORB15 · today</small>'
+    orb_sec = ('<section class="z" id="z-orb"><div class="zh"><b>ORB STATUS</b><small>ORB15 · ' + ("today" if o.get("asof_t") else "latest session") + '</small>'
                f'<span class="asof">{E(dlab(o["asof"]) if o.get("asof") else "awaiting update")}{" · session live" if o.get("asof_t") else " · last session"}</span></div>'
                '<div class="g"><div class="pn" style="--c:var(--yl)" id="orbSPY"></div><div class="pn" style="--c:var(--bl)" id="orbQQQ"></div>'
                '<div class="pn" style="--c:var(--amb)" id="orbES"></div><div class="pn" style="--c:var(--pu)" id="orbSPX"></div>'

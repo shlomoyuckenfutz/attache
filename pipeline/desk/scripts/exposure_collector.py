@@ -269,6 +269,9 @@ def compute_symbol(sym: str, now: datetime):
         if not (0.92*S<=r["K"]<=1.08*S): continue
         if r["cp"]=="C": cg[r["K"]]=cg.get(r["K"],0)+r["gex"]
         else: pg[r["K"]]=pg.get(r["K"],0)+r["gex"]
+    # walls stay on their own side of spot (call at/above, put at/below); fall back to the full band if a side is empty
+    cg = {k:v for k,v in cg.items() if k>=S} or cg
+    pg = {k:v for k,v in pg.items() if k<=S} or pg
     call_w = max(cg.items(), key=lambda kv: kv[1])[0] if cg else None
     put_w = min(pg.items(), key=lambda kv: kv[1])[0] if pg else None
     call_v = cg.get(call_w,0) if call_w else 0

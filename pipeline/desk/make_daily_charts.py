@@ -113,27 +113,28 @@ PRIOR_DAY_NOTES = {
 PLAN_WEEK_FWD = [dt.date(2026, 11, 30), dt.date(2026, 12, 1), dt.date(2026, 12, 2),
                  dt.date(2026, 12, 3), dt.date(2026, 12, 4)]
 FWD_ZONES = {
-  "spy": {"bull": (730.0, 737.3), "bear": (724.0, 719.62),
-          "bull_lab": "over 730 call wall / 730.98 200-day → 737.3 Monday flip", "bear_lab": "below 724 put wall → 720 / 719.62 Friday low"},
-  "es":  {"bull": (7321.0, 7408.0), "bear": (7287.0, 7242.0),
-          "bull_lab": "hold 7305–09 → 7320–23, 7334, 7362–65, then 7405–12", "bear_lab": "lose 7305–09 → 7286, 7272–78, 7250–52, then 7240–45"},
+  "spy": {"bull": (730.98, 739.37), "bear": (727.9, 722.41),
+          "bull_lab": "hold 730.09 (ES 7327) → 738.18–739.37 gatekeeper (ES 7408–7420)", "bear_lab": "lose 730.09 → 727.90, 726.00, then 722.41"},
+  "es":  {"bull": (7352.0, 7420.0), "bear": (7307.0, 7251.0),
+          "bull_lab": "hold 7327 → 7352, 7362–65, 7390, 7408–7420 · break and hold 7420 opens the Santa rally", "bear_lab": "lose 7327 → 7305–09, 7286–87, 7272–78, then 7250–52"},
   "qqq": None,
   "nq":  None,
 }
 FWD_SPEC = {
- "es": dict(sym="ES=F", title="/ES  ·  week of Nov 30 (Fri 11/27 close · 1:15 PM PT)", fut=True, lv=[
-   (7408,"R","7405–12 gateway · SPX 7400 ≈ 7411.75"),(7363,"R","7362–65"),(7352,"R","7352 Monday flip ≈"),(7334,"R","7334 · SPY 200-day ≈"),
-   (7321,"R","7320–23 Friday high"),(7307,"P","7305–09 control line"),(7287,"S","7286–87 Monday put wall ≈"),
-   (7275,"S","7272–78"),(7251,"S","7250–52 swept / reclaimed"),(7242,"S","7240–45"),(7217,"S","7211–23 Friday low 7222.75"),(7163,"S","7160–65")],
-   zones=[], bull=[7307,7321,7334,7363,7408], bear=[7307,7287,7275,7251,7242]),
+ "es": dict(sym="ES=F", title="/ES  ·  week of Nov 30 (update Sun 11/29)", fut=True, lv=[
+   (7540,"R","7540 Santa rally target 2"),(7500,"R","7500 Santa rally target 1"),
+   (7420,"R","7420 gatekeeper · break and hold opens the Santa rally"),(7408,"R","7408 gatekeeper"),(7390,"R","7390"),
+   (7363,"R","7362–65"),(7352,"R","7352"),(7327,"P","7327 major support"),(7307,"S","7305–09 Friday close area"),
+   (7287,"S","7286–87"),(7275,"S","7272–78"),(7251,"S","7250–52"),(7242,"S","7240–45"),(7217,"S","7211–23 · 7214 gap"),(7163,"S","7160–65")],
+   zones=[], bull=[7327,7352,7363,7390,7420], bear=[7327,7307,7287,7275,7251]),
  "nq": dict(sym="NQ=F", title="/NQ  ·  week of Nov 30 (levels · no paths)", fut=True, lv=[
    (26816,"R","26816 Friday high"),(26765,"P","26765 Friday close"),(26208.5,"S","26208.5 Friday low"),(25027.5,"S","25027 Wed low")],
    zones=[], bull=[], bear=[]),
- "spy": dict(sym="SPY", title="SPY  ·  week of Nov 30 (Fri 11/27 close · 1:15 PM PT)", fut=False, lv=[
-   (737.3,"R","737.3 Monday flip"),(732.5,"R","732.5 week flip"),(731.85,"R","731.85 dark-pool line"),(730.98,"R","730.98 200-day"),
-   (730,"R","730 call wall"),(729.26,"R","729.26 dark-pool line"),(728.32,"P","728.32 Fri close"),
-   (727.83,"S","727.83 dark-pool line"),(724,"S","724 Monday put wall"),(720,"S","720 week put wall"),(719.62,"S","719.62 Fri low"),(718.66,"S","718.66")],
-   zones=[], bull=[728.32,730,732.5,737.3], bear=[728.32,724,720,718.66]),
+ "spy": dict(sym="SPY", title="SPY  ·  week of Nov 30 (update Sun 11/29)", fut=False, lv=[
+   (747.36,"R","747.36 (ES 7500)"),(739.37,"R","739.37 (ES 7420 gatekeeper)"),(738.18,"R","738.18 (ES 7408 gatekeeper)"),
+   (731.85,"R","731.85 dark-pool line"),(730.98,"R","730.98 200-day"),(730.09,"P","730.09 (ES 7327 major support)"),
+   (728.32,"S","728.32 Fri close"),(727.9,"S","727.90 (ES 7305)"),(726.0,"S","726.00 (ES 7286)"),(722.41,"S","722.41 (ES 7250)"),(718.81,"S","718.81 (ES 7214)")],
+   zones=[], bull=[730.09,730.98,738.18,739.37], bear=[730.09,727.9,726.0,722.41]),
  "qqq": dict(sym="QQQ", title="QQQ  ·  week of Nov 30 (levels · no paths)", fut=False, lv=[
    (670,"R","670 week call wall"),(661.7,"R","661.7 all-dates flip"),(657.53,"R","657.53 last Mon high"),(651.7,"R","651.7 Monday flip"),
    (650,"P","650 call wall / biggest"),(640,"S","640 Monday put wall"),(636.72,"S","636.72 Fri low"),(630,"S","630 week put wall")],
@@ -151,7 +152,7 @@ FWD_DAY_NOTES = {
   3: "ISM svcs",
   4: "NFP",
 }
-FWD_BOX = ["bias: lean bullish while 7305–09 holds · 7320–23 / 7334 first upside · 7272–78 / 7250–52 below",
+FWD_BOX = ["bias: lean bullish above a 7420 hold · 7327 major support · 7408–7420 gatekeeper · 7305–09 / 7286–87 below",
            "catalysts: Mon month-end · Tue ISM · JOLTS · Wed ADP · Thu ISM services · Fri jobs report 5:30 AM PT"]
 
 def _download(sym):

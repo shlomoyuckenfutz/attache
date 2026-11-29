@@ -34,7 +34,7 @@ class Weekly(unittest.TestCase):
         wb = A.weekly_block(DATA, "2026-11-30")
         t = txt(wb)
         self.assertIn("WEEK BIAS &amp; VOLATILITY · NOV 30–DEC 4", wb)
-        for s in ["ES holding 7305–09", "VIX 23.81", "Fri jobs report 5:30 AM PT", "FOMC Dec 8–9",
+        for s in ["Lean bullish above a 7420 hold", "VIX 23.81", "Fri jobs report 5:30 AM PT", "FOMC Dec 8–9",
                   "8 of the last 10 years", "SPX 7122.59–7472.39 (±2.40%)"]:
             self.assertIn(s, t, s)
         self.assertEqual(A.weekly_block(DATA, "2026-12-04"), wb)

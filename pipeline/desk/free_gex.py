@@ -123,8 +123,12 @@ def compute(t, now):
                 flips.append((a + b) / 2)
         flip = min(flips, key=lambda x: abs(x - S)) if flips else None
         nb = lambda dct: {k: v for k, v in dct.items() if 0.9 * S <= k <= 1.1 * S}
-        cw = max(nb(cg).items(), key=lambda kv: kv[1])[0] if nb(cg) else None
-        pw = min(nb(pg).items(), key=lambda kv: kv[1])[0] if nb(pg) else None
+        # sweep 2026-11-29: walls sit on their own side of spot (call wall at/above, put wall at/below). Unrestricted,
+        # a heavy put strike above spot was published as the put wall over the call wall (QQQ 660 vs 650 on 11/27).
+        up = {k: v for k, v in nb(cg).items() if k >= S} or nb(cg)
+        dn = {k: v for k, v in nb(pg).items() if k <= S} or nb(pg)
+        cw = max(up.items(), key=lambda kv: kv[1])[0] if up else None
+        pw = min(dn.items(), key=lambda kv: kv[1])[0] if dn else None
         mag = max(band.items(), key=lambda kv: abs(kv[1]))[0] if band else None
         pos = sorted([kv for kv in band.items() if kv[1] > 0], key=lambda kv: -kv[1])[:5]
         neg = sorted([kv for kv in band.items() if kv[1] < 0], key=lambda kv: kv[1])[:5]
