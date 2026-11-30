@@ -1,28 +1,28 @@
 {
- "generated_et": "2026-11-30 15:52 ET",
- "next_session": "Mon 11/30",
+ "generated_et": "2026-11-30 16:17 ET",
+ "next_session": "Tue 12/01",
  "on": {
   "ES": {
-   "last": 7371.0,
-   "on_hi": 7379.5,
+   "last": 7356.5,
+   "on_hi": 7383.75,
    "on_lo": 7310.5,
-   "on_mid": 7345.0,
+   "on_mid": 7347.12,
    "rth_close": 7310.25,
    "rth_hi": 7320.75,
    "rth_lo": 7222.75,
    "rth_date": "11/27",
-   "gap": 60.75,
-   "gap_pct": 0.831,
+   "gap": 46.25,
+   "gap_pct": 0.633,
    "pos": "OUTSIDE (H)",
-   "on_vol": 1175080,
+   "on_vol": 1470931,
    "avg_vol": 340075,
-   "vol_ratio": 3.46,
-   "on_range": 69.0,
+   "vol_ratio": 4.33,
+   "on_range": 73.25,
    "avg_range": 115.7,
-   "range_pct": 59.6,
+   "range_pct": 63.3,
    "n_hist": 10,
-   "elapsed_h": 21.7,
-   "asof": "11/30 15:40",
+   "elapsed_h": 22.1,
+   "asof": "11/30 16:05",
    "sess_start": "11/29 18:00",
    "bars": [
     [
@@ -1834,33 +1834,68 @@
     [
      "11/30 15:40",
      7366.75,
-     7374.75,
+     7376.25,
      7366.0,
-     7371.0
+     7374.5
+    ],
+    [
+     "11/30 15:45",
+     7374.5,
+     7374.75,
+     7363.75,
+     7364.0
+    ],
+    [
+     "11/30 15:50",
+     7363.75,
+     7383.75,
+     7363.75,
+     7376.25
+    ],
+    [
+     "11/30 15:55",
+     7376.25,
+     7376.5,
+     7343.25,
+     7346.5
+    ],
+    [
+     "11/30 16:00",
+     7346.25,
+     7354.25,
+     7336.0,
+     7351.5
+    ],
+    [
+     "11/30 16:05",
+     7351.5,
+     7356.75,
+     7343.75,
+     7356.5
     ]
    ]
   },
   "NQ": {
-   "last": 27159.0,
-   "on_hi": 27238.0,
+   "last": 27083.5,
+   "on_hi": 27239.5,
    "on_lo": 26782.75,
-   "on_mid": 27010.38,
+   "on_mid": 27011.12,
    "rth_close": 26788.75,
    "rth_hi": 26816.0,
    "rth_lo": 26208.5,
    "rth_date": "11/27",
-   "gap": 370.25,
-   "gap_pct": 1.382,
+   "gap": 294.75,
+   "gap_pct": 1.1,
    "pos": "OUTSIDE (H)",
-   "on_vol": 628515,
+   "on_vol": 697452,
    "avg_vol": 214263,
-   "vol_ratio": 2.93,
-   "on_range": 455.25,
+   "vol_ratio": 3.26,
+   "on_range": 456.75,
    "avg_range": 690.67,
-   "range_pct": 65.9,
+   "range_pct": 66.1,
    "n_hist": 10,
-   "elapsed_h": 21.7,
-   "asof": "11/30 15:40",
+   "elapsed_h": 22.1,
+   "asof": "11/30 16:05",
    "sess_start": "11/29 18:00",
    "bars": [
     [
@@ -3672,9 +3707,44 @@
     [
      "11/30 15:40",
      27139.75,
-     27176.0,
+     27185.0,
      27136.75,
-     27159.0
+     27179.25
+    ],
+    [
+     "11/30 15:45",
+     27179.0,
+     27183.25,
+     27127.25,
+     27127.25
+    ],
+    [
+     "11/30 15:50",
+     27127.5,
+     27239.5,
+     27126.75,
+     27185.25
+    ],
+    [
+     "11/30 15:55",
+     27185.25,
+     27186.5,
+     27076.25,
+     27082.25
+    ],
+    [
+     "11/30 16:00",
+     27085.0,
+     27097.5,
+     27022.5,
+     27065.25
+    ],
+    [
+     "11/30 16:05",
+     27065.5,
+     27089.5,
+     27049.75,
+     27083.5
     ]
    ]
   }
@@ -3701,139 +3771,139 @@
    "asof": "11/30 14:55"
   },
   "2Y": {
-   "last": 4.69,
-   "prev": 4.61,
-   "asof": "11/27 D",
+   "last": 4.74,
+   "prev": 4.69,
+   "asof": "11/30 D",
    "proxy": "official daily 2Y par yield (no free intraday 2Y)"
   }
  },
  "ust": {
   "3 Mo": {
-   "last": 4.35,
-   "prev": 4.34
+   "last": 4.32,
+   "prev": 4.35
   },
   "2 Yr": {
-   "last": 4.69,
-   "prev": 4.61
+   "last": 4.74,
+   "prev": 4.69
   },
   "10 Yr": {
-   "last": 4.94,
-   "prev": 4.85
+   "last": 4.93,
+   "prev": 4.94
   },
-  "date": "11/27"
+  "date": "11/30"
  },
  "pulse": {
   "XLK": {
-   "last": 162.81,
-   "prev": 159.9,
-   "chg": 2.91,
-   "pct": 1.82,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 161.75,
+   "prev": 161.83,
+   "chg": -0.08,
+   "pct": -0.05,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "XLF": {
-   "last": 57.06,
-   "prev": 57.33,
-   "chg": -0.27,
-   "pct": -0.48,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 56.87,
+   "prev": 56.84,
+   "chg": 0.03,
+   "pct": 0.05,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "XLE": {
-   "last": 62.41,
-   "prev": 61.91,
-   "chg": 0.5,
-   "pct": 0.81,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 62.19,
+   "prev": 62.2,
+   "chg": -0.01,
+   "pct": -0.02,
+   "sess": "AH",
+   "asof": "11/30 16:16"
   },
   "XLV": {
-   "last": 184.2,
-   "prev": 184.46,
-   "chg": -0.26,
-   "pct": -0.14,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 183.0,
+   "prev": 183.29,
+   "chg": -0.29,
+   "pct": -0.16,
+   "sess": "AH",
+   "asof": "11/30 16:16"
   },
   "XLY": {
-   "last": 120.74,
-   "prev": 120.34,
-   "chg": 0.4,
-   "pct": 0.33,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 120.31,
+   "prev": 120.23,
+   "chg": 0.07,
+   "pct": 0.06,
+   "sess": "AH",
+   "asof": "11/30 16:12"
   },
   "SMH": {
-   "last": 452.19,
-   "prev": 437.0,
-   "chg": 15.19,
-   "pct": 3.48,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 447.87,
+   "prev": 448.4,
+   "chg": -0.53,
+   "pct": -0.12,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "NVDA": {
-   "last": 152.91,
-   "prev": 150.03,
-   "chg": 2.88,
-   "pct": 1.92,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 151.8,
+   "prev": 152.37,
+   "chg": -0.57,
+   "pct": -0.37,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "AAPL": {
-   "last": 355.36,
-   "prev": 359.0,
-   "chg": -3.64,
-   "pct": -1.01,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 354.11,
+   "prev": 352.39,
+   "chg": 1.72,
+   "pct": 0.49,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "MSFT": {
-   "last": 488.1,
-   "prev": 496.0,
-   "chg": -7.9,
-   "pct": -1.59,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 485.1,
+   "prev": 486.11,
+   "chg": -1.01,
+   "pct": -0.21,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "AMZN": {
-   "last": 260.73,
-   "prev": 254.63,
-   "chg": 6.1,
-   "pct": 2.4,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 258.56,
+   "prev": 258.3,
+   "chg": 0.26,
+   "pct": 0.1,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "META": {
-   "last": 637.59,
-   "prev": 629.5,
-   "chg": 8.09,
-   "pct": 1.29,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 632.46,
+   "prev": 632.54,
+   "chg": -0.08,
+   "pct": -0.01,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "GOOGL": {
-   "last": 293.74,
-   "prev": 276.0,
-   "chg": 17.74,
-   "pct": 6.43,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 294.66,
+   "prev": 294.78,
+   "chg": -0.12,
+   "pct": -0.04,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "TSLA": {
-   "last": 412.61,
-   "prev": 398.85,
-   "chg": 13.76,
-   "pct": 3.45,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 412.45,
+   "prev": 413.46,
+   "chg": -1.02,
+   "pct": -0.25,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   },
   "AVGO": {
-   "last": 327.59,
-   "prev": 311.57,
-   "chg": 16.02,
-   "pct": 5.14,
-   "sess": "RTH",
-   "asof": "11/30 15:50"
+   "last": 324.3,
+   "prev": 324.22,
+   "chg": 0.08,
+   "pct": 0.02,
+   "sess": "AH",
+   "asof": "11/30 16:15"
   }
  },
  "earn": {},
@@ -3842,17 +3912,74 @@
   "econ": [
    {
     "time_pt": "06:45",
-    "title": "Chicago PMI",
+    "title": "Final Manufacturing PMI",
     "impact": "Low",
-    "fc": "54.2",
-    "prev": "55.3"
+    "fc": "54.5",
+    "prev": "54.5"
+   },
+   {
+    "time_pt": "07:00",
+    "title": "ISM Manufacturing PMI",
+    "impact": "Medium",
+    "fc": "55.0",
+    "prev": "55.5"
+   },
+   {
+    "time_pt": "07:00",
+    "title": "JOLTS Job Openings",
+    "impact": "Medium",
+    "fc": "7.44M",
+    "prev": "7.52M"
+   },
+   {
+    "time_pt": "07:00",
+    "title": "Construction Spending m/m",
+    "impact": "Low",
+    "fc": "0.7%",
+    "prev": "-1.9%"
+   },
+   {
+    "time_pt": "07:00",
+    "title": "ISM Manufacturing Prices",
+    "impact": "Low",
+    "fc": "71.4",
+    "prev": "75.2"
+   },
+   {
+    "time_pt": "07:10",
+    "title": "RCM/TIPP Economic Optimism",
+    "impact": "Low",
+    "fc": "49.3",
+    "prev": "48.5"
+   },
+   {
+    "time_pt": "07:15",
+    "title": "Omdia Total Vehicle Sales",
+    "impact": "Low",
+    "fc": "15.8M",
+    "prev": "15.5M"
+   },
+   {
+    "time_pt": "13:30",
+    "title": "API Weekly Statistical Bulletin",
+    "impact": "Low",
+    "fc": "",
+    "prev": ""
    }
   ],
-  "fed": [],
+  "fed": [
+   {
+    "time_pt": "07:00",
+    "title": "FOMC Member Bowman Speaks",
+    "impact": "Low",
+    "fc": "",
+    "prev": ""
+   }
+  ],
   "auctions": [
    {
     "date": "Tue 12/01",
-    "next": false,
+    "next": true,
     "time_pt": "08:30",
     "term": "6-Week",
     "type": "Bill",
@@ -3885,19 +4012,58 @@
     "type": "Bill",
     "reopen": true,
     "size": null
+   },
+   {
+    "date": "Mon 12/07",
+    "next": false,
+    "time_pt": "\u2014",
+    "term": "13-Week",
+    "type": "Bill",
+    "reopen": true,
+    "size": null
+   },
+   {
+    "date": "Mon 12/07",
+    "next": false,
+    "time_pt": "\u2014",
+    "term": "26-Week",
+    "type": "Bill",
+    "reopen": true,
+    "size": null
+   },
+   {
+    "date": "Mon 12/07",
+    "next": false,
+    "time_pt": "\u2014",
+    "term": "3-Year",
+    "type": "Note",
+    "reopen": false,
+    "size": null
    }
   ],
   "expiries": [
    {
     "what": "VIX expiration (AM settle 06:30 PT)",
     "date": "Wed 12/16",
-    "days": 16,
+    "days": 15,
     "today": false
    },
    {
     "what": "Monthly equity OPEX",
     "date": "Fri 12/18",
-    "days": 18,
+    "days": 17,
+    "today": false
+   },
+   {
+    "what": "Monthly equity OPEX",
+    "date": "Fri 01/15",
+    "days": 45,
+    "today": false
+   },
+   {
+    "what": "VIX expiration (AM settle 06:30 PT)",
+    "date": "Wed 01/20",
+    "days": 50,
     "today": false
    }
   ],
