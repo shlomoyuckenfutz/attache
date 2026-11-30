@@ -116,7 +116,7 @@
     "es": {
       "high": 7374.5,
       "low": 7333.5,
-      "last": 7343.75,
+      "last": 7341.0,
       "path": "BULL",
       "phase1": "HIT",
       "phase1_zone": [
@@ -134,11 +134,11 @@
           "date": "2026-11-30",
           "hi": 7374.5,
           "lo": 7333.5,
-          "last": 7343.75,
+          "last": 7341.0,
           "event": false
         }
       ],
-      "n_bars": 6
+      "n_bars": 9
     }
   },
   "note": "Prior week = Nov 23\u201327 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Nov 30\u2013Dec 4 actual so far + forward paths only on empty day columns."
