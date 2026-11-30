@@ -2070,6 +2070,24 @@
       "net": 600.0,
       "risk": 500.0,
       "equity": 38582.97
+    },
+    {
+      "date": "2026-11-30",
+      "sym": "/ES",
+      "root": "ES",
+      "inst": "Futures",
+      "side": "Short",
+      "qty": 1,
+      "pts": null,
+      "pt_val": 50,
+      "strike": 7375,
+      "entry": 7375,
+      "q_out": 7369,
+      "exit": 7362,
+      "q_out_pl": 300.0,
+      "net": 650.0,
+      "risk": 500.0,
+      "equity": 39232.97
     }
   ]
 }
