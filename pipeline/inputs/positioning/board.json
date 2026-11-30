@@ -1,127 +1,126 @@
 {
   "schema": 1,
-  "asof": "2026-11-27",
-  "asof_label": "Fri 11/27 close",
-  "note": "Options positioning read from free delayed option chains after the Fri 11/27 early close (open interest as last published; it refreshes before Monday's open, so walls can move). Descriptive only, not a forecast. 'Biggest strike' = the heaviest-gamma strike for that expiry. Put wall = heaviest put-gamma strike at or below price. Regime = dealer gamma at the close price (NEG = negative). All expiries combined: SPX, SPY and QQQ are still negative gamma, with price under every all-dates flip. SPX all-dates net −$20.9B, biggest strike 7400, call wall 7600, flip ≈ 7457.5. Monday 11/30: call wall 7300, put wall 7275, flip ≈ 7340. Week (12/04): call wall 7300, flip ≈ 7412.6. SPY all-dates net −$1.6B, call wall 730, put wall 720, flip ≈ 738.3. Monday: call wall and biggest strike 730, put wall 724, flip ≈ 737.3. Week (12/04): call wall 730, put wall 720, flip ≈ 732.5. QQQ all-dates net −$666M, call wall and biggest strike 650, put wall 640, flip ≈ 661.7. Monday: call 650, put 640, flip ≈ 651.7 (price just under). VIX closed 23.81; December open interest still boxes it 18–30 (biggest call 30, biggest puts 17–18). ES has no index board; ES levels are SPX + 11.75 (Fri 11/27 regular-session median). ES closed 7308.25 at 10:15 AM PT.",
+  "asof": "2026-11-30",
+  "asof_label": "Mon 11/30 close",
+  "note": "Options positioning read from free delayed option chains after the Mon 11/30 close (open interest as last published; it refreshes before Tuesday's open, so walls can move). Descriptive only, not a forecast. 'Biggest strike' = the heaviest-gamma strike for that expiry. Call wall = heaviest call-gamma strike at or above price; put wall = heaviest put-gamma strike at or below price. Regime = dealer gamma at the close price. Monday's rally put SPX and SPY back over their all-dates flips: SPX all-dates net +$10.0B, flip ≈ 7279.6, call wall 7400, put wall 7320. Tuesday 12/01: call wall 7350, put wall and biggest strike 7325, flip ≈ 7268.9. Week (12/04): call wall 7350, put wall 7300. SPY all-dates net +$385.7M, flip ≈ 731.6 (price just over), call wall 740, put wall 720. Tuesday: call wall and biggest strike 734, put wall 730. QQQ all-dates net −$52.8M with price just under its 658.4 flip; Tuesday: call wall 660, put wall 650. VIX closed 21.96 (23.81 Friday). ES has no index board; ES levels are SPX + 10.75 (Mon 11/30 regular-session median). ES 7349.25 at the 1:00 PM PT close.",
   "close": {
-    "SPX": 7297.49,
-    "SPY": 728.32,
-    "QQQ": 650.99,
-    "NDX": 26726.39
+    "SPX": 7344.73,
+    "SPY": 732.92,
+    "QQQ": 658.15,
+    "NDX": 27065.43
   },
   "basis": {
-    "ES_minus_SPX": 11.75,
+    "ES_minus_SPX": 10.75,
     "NQ_minus_NDX": null
   },
   "expiries": [
-    "2026-11-30",
+    "2026-12-01",
     "2026-12-04",
     "2026-12-18"
   ],
   "levels": {
     "SPX": {
-      "2026-11-30": {
-        "flip": 7340.2,
-        "magnet": 7400.0,
-        "put_wall": 7275.0,
-        "call_wall": 7300.0,
-        "net_gex": "-$945.1M",
-        "regime": "NEG"
+      "2026-12-01": {
+        "flip": 7268.9,
+        "magnet": 7325.0,
+        "put_wall": 7325.0,
+        "call_wall": 7350.0,
+        "net_gex": "+$2.4B",
+        "regime": "POS"
       },
       "2026-12-04": {
-        "flip": 7412.6,
-        "magnet": 7550.0,
-        "put_wall": 7000.0,
-        "call_wall": 7300.0,
-        "net_gex": "-$1.8B",
-        "regime": "NEG"
+        "flip": 7284.2,
+        "magnet": 7380.0,
+        "put_wall": 7300.0,
+        "call_wall": 7350.0,
+        "net_gex": "+$1.3B",
+        "regime": "POS"
       },
       "2026-12-18": {
-        "flip": null,
-        "magnet": 7400.0,
-        "put_wall": 6800.0,
-        "call_wall": 7600.0,
-        "net_gex": "-$16.3B",
-        "regime": "NEG",
-        "flip_note": "no flip in range: negative gamma the whole way"
+        "flip": 7359.8,
+        "magnet": 7350.0,
+        "put_wall": 7320.0,
+        "call_wall": 7400.0,
+        "net_gex": "+$2.4B",
+        "regime": "POS"
       }
     },
     "SPY": {
-      "2026-11-30": {
-        "flip": 737.3,
-        "magnet": 730.0,
-        "put_wall": 724.0,
-        "call_wall": 730.0,
-        "net_gex": "-$649.1M",
-        "regime": "NEG"
+      "2026-12-01": {
+        "flip": 717.7,
+        "magnet": 734.0,
+        "put_wall": 730.0,
+        "call_wall": 734.0,
+        "net_gex": "+$661.1M",
+        "regime": "POS"
       },
       "2026-12-04": {
-        "flip": 732.5,
-        "magnet": 730.0,
-        "put_wall": 720.0,
-        "call_wall": 730.0,
-        "net_gex": "-$78.1M",
-        "regime": "NEG"
-      },
-      "2026-12-18": {
-        "flip": 749.1,
+        "flip": 723.9,
         "magnet": 740.0,
         "put_wall": 720.0,
-        "call_wall": 745.0,
+        "call_wall": 740.0,
+        "net_gex": "+$542.6M",
+        "regime": "POS"
+      },
+      "2026-12-18": {
+        "flip": 742.9,
+        "magnet": 750.0,
+        "put_wall": 730.0,
+        "call_wall": 750.0,
         "net_gex": "-$1.1B",
         "regime": "NEG"
       }
     },
     "QQQ": {
-      "2026-11-30": {
-        "flip": 651.7,
-        "magnet": 650.0,
-        "put_wall": 640.0,
-        "call_wall": 650.0,
-        "net_gex": "-$18.6M",
-        "regime": "NEG"
+      "2026-12-01": {
+        "flip": 642.7,
+        "magnet": 660.0,
+        "put_wall": 650.0,
+        "call_wall": 660.0,
+        "net_gex": "+$146.9M",
+        "regime": "POS"
       },
       "2026-12-04": {
-        "flip": 651.9,
-        "magnet": 670.0,
-        "put_wall": 630.0,
-        "call_wall": 670.0,
-        "net_gex": "-$6.5M",
-        "regime": "NEG"
+        "flip": 656.9,
+        "magnet": 635.0,
+        "put_wall": 635.0,
+        "call_wall": 665.0,
+        "net_gex": "+$36.2M",
+        "regime": "POS"
       },
       "2026-12-18": {
-        "flip": 676.0,
-        "magnet": 600.0,
+        "flip": 666.4,
+        "magnet": 640.0,
         "put_wall": 650.0,
         "call_wall": 680.0,
-        "net_gex": "-$773.5M",
+        "net_gex": "-$580.7M",
         "regime": "NEG"
       }
     },
     "NDX": {
-      "2026-11-30": {
-        "flip": 27730.4,
-        "magnet": 27000.0,
-        "put_wall": 26700.0,
-        "call_wall": 27000.0,
-        "net_gex": "-$381.0M",
-        "regime": "NEG"
+      "2026-12-01": {
+        "flip": 26063.8,
+        "magnet": 26700.0,
+        "put_wall": 27050.0,
+        "call_wall": 27300.0,
+        "net_gex": "+$83.7M",
+        "regime": "POS"
       },
       "2026-12-04": {
         "flip": null,
-        "magnet": 25400.0,
+        "magnet": 26300.0,
         "put_wall": 25600.0,
-        "call_wall": 25400.0,
-        "net_gex": "+$91.9M",
+        "call_wall": 27750.0,
+        "net_gex": "+$283.5M",
         "regime": "POS",
         "flip_note": "no flip in range: positive gamma the whole way"
       },
       "2026-12-18": {
-        "flip": 26955.8,
+        "flip": 27468.5,
         "magnet": 25850.0,
-        "put_wall": 26200.0,
-        "call_wall": 25850.0,
-        "net_gex": "-$108.9M",
+        "put_wall": 27000.0,
+        "call_wall": 29000.0,
+        "net_gex": "-$306.1M",
         "regime": "NEG"
       }
     }
@@ -157,13 +156,6 @@
     ]
   },
   "calendar": [
-    {
-      "date": "2026-11-30",
-      "utc": "2026-11-30T14:45:00Z",
-      "pt": "6:45 AM PT",
-      "name": "Chicago PMI",
-      "detail": "Chicago PMI (Nov) · forecast 54.6, prior 55.3 · month-end close"
-    },
     {
       "date": "2026-12-01",
       "utc": "2026-12-01T15:00:00Z",
@@ -222,16 +214,16 @@
     }
   ],
   "flow": {
-    "scope": "options tape, Fri 11/27 half-day session",
-    "net": "+$367.5M",
+    "scope": "options tape, Mon 11/30 session",
+    "net": "+$452.5M (SPY)",
     "lean": "bullish",
     "prints": null,
-    "calls": "$338.9M",
-    "puts": "−$28.6M",
-    "put_call": 0.46,
-    "asof_label": "Fri 11/27",
+    "calls": "$477.0M",
+    "puts": "$382.4M",
+    "put_call": "0.80",
+    "asof_label": "Mon 11/30",
     "spy_notable": [],
-    "spy_directional": "Calls led puts across the whole market from about 7:15 AM PT and finished about +$367M net. SPY near-dated put/call premium 0.46. Notable prints: SPX Feb 19 6225 puts $11.2M across six prints (about 3× open interest), AAPL Feb '27 400 calls $3.9M on one print ($7M in 30 minutes), SPY 705 puts $616K, SPX 7800 calls $414K."
+    "spy_directional": "SPY calls led puts on premium (put/call 0.80). Busiest SPY lines were the 12/01 734 calls ($16.5M), 733 puts ($15.5M) and 734 puts ($14.1M), plus 12/18 710 puts ($15.3M). QQQ Dec 18 646 puts drew a $1.1M buy mid-morning. SPY dipped to 728.83 at the 7:30 AM PT low, got back over 730 and pinned near 735 into the last hour before the month-end selling."
   },
   "seasonality": {
     "SPY": {

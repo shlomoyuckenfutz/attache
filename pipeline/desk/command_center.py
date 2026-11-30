@@ -380,8 +380,13 @@ def build(S, now=None):
             em_rows += (f'<div class="em"><b>{s}</b><div class="bar"><i style="left:{max(0, min(100, pos)):.1f}%"></i></div><span class="r">{v["lower"]:,.2f}</span>'
                         f'<span class="r">{v["upper"]:,.2f}</span><span class="r">±{v["move_pct"]:.2f}%</span><span class="r mut">±{v["straddle"]:,.2f}{iv}</span></div>')
     im_asof = (C.S.get("im") or {}).get("generated_pt") or ""
-    range_when = (im_asof + " · session still open") if (C.tape_live and im_asof) else ((wem.get("asof_label") or (f"{dlab(C.tape_day)} close" if C.tape_day else "awaiting update")))
-    em_note = (f'Week bands are the Fri 11/27 close read to Fri 12/4. Monday session bands are from the {E(im_asof) or "chain"} snapshot '
+    range_when = (im_asof + " · session still open") if (C.tape_live and im_asof) else ((f"{dlab(C.tape_day)} close · week {wem['asof_label']}" if (C.tape_day and wem.get("asof_label")) else None) or wem.get("asof_label") or (f"{dlab(C.tape_day)} close" if C.tape_day else "awaiting update"))
+    _sf = (C.S.get("im") or {}).get("session_for") or ""
+    try:
+        _im_day = {0: "Monday", 1: "Tuesday", 2: "Wednesday", 3: "Thursday", 4: "Friday"}.get(date.fromisoformat(_sf).weekday(), "Next")
+    except Exception:
+        _im_day = "Next"
+    em_note = (f'Week bands are the Fri 11/27 close read to Fri 12/4. {E(_im_day)} session bands are from the {E(im_asof) or "chain"} snapshot '
                f'(SPX {fnum(C.im_spot("SPX"))} · SPY {fnum(C.im_spot("SPY"))} · QQQ {fnum(C.im_spot("QQQ"))}). Not a guaranteed limit.') if (C.im_ok or wem.get("rows")) else "Expected-move bands awaiting update."
     vx = sw.get("vix") or {}
     vv = C.vix["last"] if C.vix else None

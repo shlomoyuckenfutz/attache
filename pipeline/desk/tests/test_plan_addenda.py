@@ -7,24 +7,24 @@ from tests import test_public_names as N
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = json.loads((ROOT / "pipeline/inputs/plans/addenda.json").read_text())
-PD = "2026-11-30"  # addenda session; Daily plan.json moves with the live date
+PD = "2026-12-01"  # addenda session; Daily plan.json moves with the live date
 DB, WB = A.daily_block(DATA, PD), A.weekly_block(DATA, PD)
 txt = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h))
 
 
 class Daily(unittest.TestCase):
-    def test_renders_for_mon_with_every_figure(self):
-        self.assertEqual(PD, "2026-11-30")
+    def test_renders_for_tue_with_every_figure(self):
+        self.assertEqual(PD, "2026-12-01")
         t = txt(DB)
-        self.assertIn("MONTH-END, CATALYSTS &amp; SPY LEVELS · MON 11/30", DB)
-        for s in ["SPX 7,297.49", "SPY 728.32", "QQQ 650.99", "ES 7308.25", "VIX 23.81",
-                  "SPX +5.60%", "flushed to 6982.50", "call wall 7300, put wall 7275", "Chicago PMI",
-                  "ISM manufacturing and JOLTS", "SPY 719.67–736.97", "728.74 / 729.26 dark-pool lines",
-                  "724 Monday put wall", "719.62 Friday low", "jobs report Fri Dec 4"]:
+        self.assertIn("CATALYSTS &amp; SPY LEVELS · TUE 12/1", DB)
+        for s in ["SPX 7,344.73 (+0.65%)", "SPY 732.92", "QQQ 658.15", "ES 7349.25", "VIX 21.96",
+                  "7327 held", "7314.50", "High 7383.75", "call wall 7350", "ISM manufacturing and JOLTS",
+                  "SPY 727.19–738.65 (±0.78%)", "733.60 200-day", "734 Tuesday call wall",
+                  "730 Tuesday put wall", "728.83 Monday low", "jobs report Fri Dec 4"]:
             self.assertIn(s, t, s)
 
     def test_hidden_on_other_sessions(self):
-        self.assertEqual(A.daily_block(DATA, "2026-11-27"), "")
+        self.assertEqual(A.daily_block(DATA, "2026-11-30"), "")
         self.assertEqual(A.daily_block({}, PD), "")
         self.assertEqual(A.daily_block(DATA, None), "")
 
@@ -34,7 +34,7 @@ class Weekly(unittest.TestCase):
         wb = A.weekly_block(DATA, "2026-11-30")
         t = txt(wb)
         self.assertIn("WEEK BIAS &amp; VOLATILITY · NOV 30–DEC 4", wb)
-        for s in ["Lean bullish above a 7420 hold", "VIX 23.81", "Fri jobs report 5:30 AM PT", "FOMC Dec 8–9",
+        for s in ["Lean bullish above a 7420 hold", "VIX 21.96 at the Monday close", "23.81 Friday", "Fri jobs report 5:30 AM PT", "FOMC Dec 8–9",
                   "8 of the last 10 years", "SPX 7122.59–7472.39 (±2.40%)"]:
             self.assertIn(s, t, s)
         self.assertEqual(A.weekly_block(DATA, "2026-12-04"), wb)
@@ -49,8 +49,8 @@ class Weekly(unittest.TestCase):
 class Wording(unittest.TestCase):
     def test_biggest_strike_not_called_a_put_wall(self):
         t = txt(DB)
-        self.assertIn("720 week put wall", t); self.assertIn("call wall and biggest strike 730", t)
-        self.assertNotRegex(t, r"put wall 730\b|730 put wall")
+        self.assertIn("put wall and biggest strike 7325", t)
+        self.assertNotRegex(t, r"put wall 7350\b|7350 put wall")
 
     def test_stale_spy_awaiting_line_gone_from_source_and_page(self):
         import build_daily

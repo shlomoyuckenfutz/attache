@@ -1,48 +1,48 @@
 {
  "schema": 1,
  "daily": {
-  "session": "2026-11-30",
-  "title": "Month-end, catalysts & SPY levels",
+  "session": "2026-12-01",
+  "title": "Catalysts & SPY levels",
   "rows": [
    {
     "k": "close",
-    "lb": "Fri 11/27 close",
-    "t": "SPX 7,297.49 (+1.60%) · SPY 728.32 · QQQ 650.99 (+2.69%) · NDX 26,726.39 · VIX 23.81 · ES 7308.25 (regular session 7222.75–7320.75)"
+    "lb": "Mon 11/30 close",
+    "t": "SPX 7,344.73 (+0.65%) · SPY 732.92 (+0.63%) · QQQ 658.15 (+1.10%) · NDX 27,065.43 (+1.27%) · VIX 21.96 · ES 7349.25 (regular session 7314.50–7383.75)"
    },
    {
     "k": "week",
-    "lb": "Last week",
-    "t": "SPX +5.60%, SPY +5.58%, QQQ +6.99%. ES tagged 7305–09 Monday, flushed to 6982.50 Wednesday, and closed back above 7305–09 Friday."
+    "lb": "Monday vs the plan",
+    "t": "7327 held: low 7314.50 at 7:30 AM PT, reclaimed, retest 7327.00 held. High 7383.75 at 12:52 PM PT under 7390 and the 7408–7420 gatekeeper; month-end selling into the close."
    },
    {
     "k": "board",
-    "lb": "Friday board",
-    "t": "Monday SPX: call wall 7300, put wall 7275, flip ≈ 7340. SPY Monday: call wall and biggest strike 730, put wall 724, flip ≈ 737.3. QQQ Monday: call wall 650, put wall 640, flip ≈ 651.7. Every all-dates board negative gamma."
+    "lb": "Monday board",
+    "t": "Tuesday SPX: call wall 7350, put wall and biggest strike 7325, flip ≈ 7268.9. SPY Tuesday: call wall 734, put wall 730. QQQ Tuesday: call wall 660, put wall 650. SPX and SPY all-dates boards back to positive gamma; QQQ just under its 658.4 flip."
    },
    {
     "k": "data",
     "lb": "Data",
-    "t": "Mon 6:45 AM PT Chicago PMI · month-end close · Tue 7:00 AM PT ISM manufacturing and JOLTS"
+    "t": "Tue 7:00 AM PT ISM manufacturing and JOLTS · construction spending"
    },
    {
     "k": "implied",
-    "lb": "Expected range Mon 11/30 (Fri close)",
-    "t": "SPY 719.67–736.97 (±1.19%) · SPX ≈ 7211–7384 · QQQ 639.19–662.79 (±1.81%) · ES ≈ 7223–7396"
+    "lb": "Expected range Tue 12/1 (Mon close)",
+    "t": "SPY 727.19–738.65 (±0.78%) · SPX 7287.32–7402.14 · QQQ 650.01–666.29 (±1.24%) · ES ≈ 7298–7413"
    },
    {
     "k": "res",
     "lb": "Resistance",
-    "t": "SPY 728.74 / 729.26 dark-pool lines · 729.15 Friday high · 730.09 (ES 7327) · 730.98 200-day · 731.85 dark-pool line · 738.18–739.37 (ES 7408–7420)"
+    "t": "SPY 733.09 dark-pool line · 733.60 200-day (≈ ES 7362) · 734 Tuesday call wall · 734.16 dark-pool line · 735.74 Monday high · 738.16–739.36 (ES 7408–7420)"
    },
    {
     "k": "dec",
     "lb": "Decision",
-    "t": "ES 7327 major support ≈ SPY 730.09 · ES 7408–7420 gatekeeper ≈ SPY 738.18–739.37 · SPY 728.32 Friday close"
+    "t": "ES 7327 major support ≈ SPY 730.08 · ES 7408–7420 gatekeeper ≈ SPY 738.16–739.36 · SPY 732.92 Monday close"
    },
    {
     "k": "sup",
     "lb": "Support",
-    "t": "SPY 728.05 / 727.83 dark-pool lines · 724 Monday put wall · 720 week put wall · 719.62 Friday low"
+    "t": "SPY 732.21 / 731.85 / 731.58 dark-pool lines · 730 Tuesday put wall · 730.08 (ES 7327) · 728.83 Monday low"
    },
    {
     "k": "macro",
@@ -64,12 +64,12 @@
    {
     "k": "vol",
     "lb": "Volatility",
-    "t": "VIX 23.81 at the Friday close (35.90 a week earlier) · December open interest boxes it 18–30"
+    "t": "VIX 21.96 at the Monday close (23.81 Friday, 35.90 the Friday before) · December open interest at Friday's read boxed it 18–30"
    },
    {
     "k": "data",
     "lb": "Data",
-    "t": "Mon Chicago PMI · Tue ISM manufacturing and JOLTS · Wed ADP · Thu claims and ISM services · Fri jobs report 5:30 AM PT"
+    "t": "Mon Chicago PMI (done) · Tue ISM manufacturing and JOLTS · Wed ADP · Thu claims and ISM services · Fri jobs report 5:30 AM PT"
    },
    {
     "k": "holiday",
