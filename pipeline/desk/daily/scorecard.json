@@ -114,16 +114,16 @@
   },
   "symbols_plan": {
     "es": {
-      "high": 7422.75,
+      "high": 7423.5,
       "low": 7314.5,
-      "last": 7418.0,
+      "last": 7421.5,
       "path": "BULL",
       "phase1": "HIT",
       "phase1_zone": [
         7363.0,
         7420.0
       ],
-      "phase1_high": 7422.75,
+      "phase1_high": 7423.5,
       "phase2": "MISSED",
       "phase2_zone": [
         7307.0,
@@ -139,25 +139,25 @@
         },
         {
           "date": "2026-12-01",
-          "hi": 7422.75,
+          "hi": 7423.5,
           "lo": 7359.25,
-          "last": 7418.0,
+          "last": 7421.5,
           "event": false
         }
       ],
-      "n_bars": 72
+      "n_bars": 73
     },
     "spy": {
-      "high": 739.6900024414062,
+      "high": 740.0300903320312,
       "low": 728.1628,
-      "last": 739.1500244140625,
+      "last": 739.75,
       "path": "BULL",
       "phase1": "HIT",
       "phase1_zone": [
         733.6,
         739.36
       ],
-      "phase1_high": 739.6900024414062,
+      "phase1_high": 740.0300903320312,
       "phase2": "MISSED",
       "phase2_zone": [
         727.89,
@@ -173,13 +173,13 @@
         },
         {
           "date": "2026-12-01",
-          "hi": 739.69,
+          "hi": 740.03,
           "lo": 733.44,
-          "last": 739.15,
+          "last": 739.75,
           "event": false
         }
       ],
-      "n_bars": 32
+      "n_bars": 33
     }
   },
   "note": "Prior week = Nov 23\u201327 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Nov 30\u2013Dec 4 actual so far + forward paths only on empty day columns."
