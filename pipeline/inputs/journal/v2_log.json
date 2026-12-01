@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-11-30",
+  "as_of": "2026-12-01",
   "trades": [
     {
       "date": "2026-11-01",
@@ -2106,6 +2106,60 @@
       "net": 1500.0,
       "risk": 500.0,
       "equity": 41282.97
+    },
+    {
+      "date": "2026-12-01",
+      "sym": "/ES",
+      "root": "ES",
+      "inst": "Futures",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": 50,
+      "strike": 7385,
+      "entry": 7385,
+      "q_out": 7373,
+      "exit": 7369,
+      "q_out_pl": -600.0,
+      "net": -800.0,
+      "risk": 500.0,
+      "equity": 40482.97
+    },
+    {
+      "date": "2026-12-01",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7395,
+      "entry": 5.05,
+      "q_out": 6.15,
+      "exit": 22.9,
+      "q_out_pl": 110.0,
+      "net": 1785.0,
+      "risk": 250.0,
+      "equity": 42267.97
+    },
+    {
+      "date": "2026-12-01",
+      "sym": "/ES",
+      "root": "ES",
+      "inst": "Futures",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": 50,
+      "strike": 7366,
+      "entry": 7366,
+      "q_out": 7379,
+      "exit": 7420,
+      "q_out_pl": 650.0,
+      "net": 2700.0,
+      "risk": 500.0,
+      "equity": 44967.97
     }
   ]
 }
