@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updated_pt": "2026-11-30 15:05 PT",
-  "note": "Tuesday 12/1 SPY band is read from the Mon 11/30 close (ATM straddle on free option chains, ref = Monday close). The week-to-Friday 12/4 bands stay the Fri 11/27 close read. Week bands are the whole-week range to Friday, not daily limits.",
+  "updated_pt": "2026-12-02 15:45 PT",
+  "note": "Thursday 12/3 session bands are read from the Wed 12/2 close (ATM straddle, ref = Wednesday close). The week-to-Friday 12/4 bands stay the Fri 11/27 close read. Week bands are the whole-week range to Friday, not daily limits.",
   "daily": [
     {
       "symbol": "SPY",
@@ -68,6 +68,14 @@
       "upper": 738.65,
       "move_pct": 0.78,
       "note": "Mon 11/30 close read, ref 732.92 (ATM 733 straddle)"
+    },
+    {
+      "symbol": "SPY",
+      "session": "2026-12-03",
+      "lower": 734.31,
+      "upper": 743.41,
+      "move_pct": 0.62,
+      "note": "Wed 12/2 close read, ref 738.86 (ATM 739 straddle 4.55)"
     }
   ],
   "weekly": [

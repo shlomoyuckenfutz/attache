@@ -50,7 +50,7 @@ class OrbLive(unittest.TestCase):
         self.assertEqual(new["asof_t"], "9:39")
         new = orb_live.build(frames(self.DAY, 50), {}, datetime(d.year, d.month, d.day, 10, 20, tzinfo=ET))
         o = new["orb"]["SPY"]
-        self.assertEqual(o["status"], "BROKE SHORT")
+        self.assertEqual(o["status"], "BROKE LONG")
         self.assertEqual(o["result"], "OPEN")
         self.assertFalse(any(e[2] == "TIME" for e in o["exits"]))
 

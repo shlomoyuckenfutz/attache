@@ -15,39 +15,39 @@ PAGE = G.map_page(D, PLAN, SPYW, "test")
 DAILY, WEEKLY = G.daily_section(D), G.weekly_section(D)
 CMD = G.command_payload(D)
 ALL = PAGE + DAILY + WEEKLY + json.dumps(CMD, ensure_ascii=False)
-NEXT_DAY_BANDS = ["7287.32", "7402.14"]  # Mon 11/30 next-expiry (Tue 12/1) SPX bands stay off the board
+NEXT_DAY_BANDS = ["7287.32", "7402.14"]  # leftover Tuesday bands stay off the board
 
 
 class I1_GammaLevels(unittest.TestCase):
     def test_values_and_regimes_per_expiry_board(self):
         L = D["levels"]
-        self.assertEqual((L["SPX"]["2026-12-01"]["flip"], L["SPX"]["2026-12-01"]["magnet"], L["SPX"]["2026-12-01"]["regime"]), (7268.9, 7325, "POS"))
+        self.assertEqual((L["SPX"]["2026-12-03"]["flip"], L["SPX"]["2026-12-03"]["magnet"], L["SPX"]["2026-12-03"]["regime"]), (7358.8, 7410, "POS"))
         self.assertEqual(L["SPY"]["2026-12-18"]["regime"], "NEG")
-        self.assertEqual(L["SPX"]["2026-12-01"]["net_gex"], "+$2.4B")
-        self.assertEqual(L["NDX"]["2026-12-01"]["call_wall"], 27300)
+        self.assertEqual(L["SPX"]["2026-12-03"]["net_gex"], "+$3.8B")
+        self.assertEqual(L["NDX"]["2026-12-03"]["call_wall"], 27700)
 
     def test_tables_cover_every_ticker_and_expiry(self):
         for s in G.SYMS:
-            for ex in ("12/1", "12/4", "12/18"):
+            for ex in ("12/3", "12/4", "12/18"):
                 self.assertRegex(WEEKLY, rf"<td>{s}</td><td>{ex}</td>")
         self.assertIn("awaiting update", WEEKLY)
         for s in G.SYMS:
-            self.assertRegex(DAILY, rf"<td>{s}</td><td>12/1</td>")
-        self.assertIn("Mon 11/30 close", DAILY); self.assertIn("MON 11/30 CLOSE", WEEKLY); self.assertIn("Mon 11/30 close", CMD["gamma"]["h"])
+            self.assertRegex(DAILY, rf"<td>{s}</td><td>12/3</td>")
+        self.assertIn("Wed 12/2 close", DAILY); self.assertIn("WED 12/2 CLOSE", WEEKLY); self.assertIn("Wed 12/2 close", CMD["gamma"]["h"])
 
     def test_bad_input_is_dropped_not_rendered(self):
-        r = copy.deepcopy(RAW); r["levels"]["SPX"]["2026-12-01"] = {"flip": "x", "magnet": float("nan")}
-        d = G.validate(r); self.assertIsNone(d["levels"]["SPX"]["2026-12-01"])
+        r = copy.deepcopy(RAW); r["levels"]["SPX"]["2026-12-03"] = {"flip": "x", "magnet": float("nan")}
+        d = G.validate(r); self.assertIsNone(d["levels"]["SPX"]["2026-12-03"])
         self.assertEqual(G.validate({"asof": "bad"}), {})
         self.assertIn("awaiting update", G.daily_section({}))
 
 
 class I2_EsNqConversion(unittest.TestCase):
     def test_es_is_spx_plus_plan_basis(self):
-        self.assertEqual(D["es_basis"], 10.75)
-        self.assertIn("<td>7335.75</td>", DAILY)  # SPX 12/1 magnet 7325 + 10.75
+        self.assertEqual(D["es_basis"], 10.80)
+        self.assertIn("<td>7420.80</td>", DAILY)  # SPX 12/3 magnet 7410 + 10.80
         es = [r for r in CMD["tiles"] if r["h"].startswith("ES")][0]
-        self.assertIn("magnet 7335.75", es["rows"][0][1])  # 12/1 7325 + 10.75
+        self.assertIn("magnet 7420.80", es["rows"][0][1])  # 12/3 7410 + 10.80
 
     def test_nq_awaits_without_sourced_basis_and_no_equity_es(self):
         self.assertIsNone(D["nq_basis"])
@@ -70,9 +70,9 @@ class I4_Calendar(unittest.TestCase):
     def test_holiday_week_pt_times(self):
         pt = timezone(timedelta(hours=-8))
         rows = G.calendar_rows(D)
-        self.assertFalse(any(r["day"] in ("Fri 11/27", "Mon 11/30") for r in rows))  # past days drop off the countdown
-        self.assertTrue(any(r["day"] == "Tue 12/1" and r["name"].startswith("ISM manufacturing") and r["pt"] == "7:00 AM PT" for r in rows))
-        e = [r for r in rows if r["day"] == "Wed 12/2" and r["name"] == "ADP employment"][0]; self.assertEqual(e["pt"], "5:15 AM PT")
+        self.assertFalse(any(r["day"] in ("Fri 11/27", "Mon 11/30", "Tue 12/1", "Wed 12/2") for r in rows))  # past days drop off the countdown
+        self.assertTrue(any(r["day"] == "Thu 12/3" and "claims" in r["name"].lower() and r["pt"] == "5:30 AM PT" for r in rows))
+        e = [r for r in rows if r["day"] == "Thu 12/3" and "ISM services" in r["name"]][0]; self.assertEqual(e["pt"], "7:00 AM PT")
         g = [r for r in rows if r["day"] == "Fri 12/4" and r["name"] == "Employment situation"][0]; self.assertEqual(g["pt"], "5:30 AM PT")
         t = datetime.fromisoformat(g["utc"].replace("Z", "+00:00")).astimezone(pt)
         self.assertEqual((t.hour, t.minute), (5, 30))
@@ -81,10 +81,10 @@ class I4_Calendar(unittest.TestCase):
 class I5_Flow(unittest.TestCase):
     def test_flow_figures(self):
         f = [r for r in CMD["tiles"] if r["h"] == "FLOW"][0]
-        self.assertEqual(f["v"], "+$452.5M (SPY) bullish"); self.assertEqual(f["d"], "Mon 11/30")  # flow carries its own session date
-        self.assertIn(["put/call", "0.80"], f["rows"])
+        self.assertEqual(f["v"], "+$94.7M (SPY) mixed"); self.assertEqual(f["d"], "Wed 12/2")  # flow carries its own session date
+        self.assertIn(["put/call", "0.98"], f["rows"])
         self.assertIn(["prints", "—"], f["rows"])  # no count posted: a dash, never 0 or a crash
-        self.assertIn("Busiest SPY lines", f["note"])
+        self.assertIn("QQQ", f["note"])
 
 
 class I6_Seasonality(unittest.TestCase):
@@ -102,8 +102,8 @@ class I7_GammaMap(unittest.TestCase):
         for s in ("es", "spx", "spy", "qqq", "ndx", "nq"):
             self.assertIn(f'id="m-{s}"', PAGE)
         self.assertGreaterEqual(PAGE.count("CONFLUENCE</i>"), 3)
-        # SPY 730: Monday call wall stacks with the 12/04 call wall
-        self.assertRegex(PAGE, r">730 <i>CONFLUENCE</i>")
+        # SPY 740: Thursday and week call walls stack
+        self.assertRegex(PAGE, r">740 <i>CONFLUENCE</i>")
         self.assertIn("SPX close + basis", PAGE)
 
     def test_no_empty_cells_and_status_for_gaps(self):

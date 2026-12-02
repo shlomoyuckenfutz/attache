@@ -1,30 +1,30 @@
 {
- "score": 22,
- "label": "NEUTRAL",
- "px": 737.76,
- "asof": "12-02 14:39 PT",
+ "score": -38,
+ "label": "BEARISH",
+ "px": 736.02,
+ "asof": "12-02 15:48 PT",
  "feed": "delayed",
- "built": "12-02 14:40 PT",
+ "built": "12-02 15:48 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "737.76 vs 739.03",
+   "x": "736.02 vs 739.03",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": -1,
-   "x": "9=737.93 21=738.29",
+   "x": "9=736.47 21=737.05",
    "w": 1.0
   },
   {
    "k": "ORB15",
    "d": "price vs today's 15-min opening range",
-   "v": 0,
-   "x": "INSIDE 736.75\u2013739.27",
+   "v": -1,
+   "x": "BELOW LOW 736.75\u2013739.27",
    "w": 1.5
   },
   {
@@ -37,15 +37,15 @@
   {
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
-   "v": 1,
-   "x": "737.76 vs flip 737.14",
+   "v": -1,
+   "x": "736.02 vs flip 737.14",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": 1,
-   "x": "666.24 vs 665.55",
+   "x": "666.26 vs 665.55",
    "w": 0.75
   },
   {
@@ -56,30 +56,16 @@
    "w": 0.75
   },
   {
-   "k": "FB \u00b7 SPY",
-   "d": "price vs First Blade pivot",
-   "v": 1,
-   "x": "737.76 vs pivot 737.6",
-   "w": 1.0
-  },
-  {
-   "k": "FB \u00b7 LEAN",
-   "d": "First Blade stated lean",
-   "v": 1,
-   "x": "bullish",
-   "w": 0.5
-  },
-  {
    "k": "DARK POOL",
    "d": "dark-pool levels holding below vs overhead (\u00b11%)",
-   "v": 1,
-   "x": "11 below / 6 above",
+   "v": 0,
+   "x": "10 below / 9 above",
    "w": 1.5
   },
   {
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
-   "v": 0,
+   "v": -1,
    "x": "734.31\u2013743.41",
    "w": 1.0
   },
@@ -100,6 +86,6 @@
  ],
  "news": {
   "dir": "LEAN BULLISH ABOVE 7420",
-  "why": "Lean bullish above a 7420 hold; 7327 is still the major support line and 7408\u20137420 the gatekeeper. Monday held 7327 \u2014 a 7:30 AM PT dip to 7314.50 was reclaimed and the 8 AM PT retest held 7327.00 \u2014 then ran 7352 and 7362\u201365 to 7383.75 before month-end selling into a 7349.25 close. Tuesday starts between the lines: 7362\u201365 (SPY's 200-day \u2248 733.60) is the first test above. Reclaim it and 7383.75 and 7390 lead into 7408\u20137420; a break and hold of 7420 opens the Santa rally toward 7439 and 7500. Below, 7327 has to hold; lose it and Monday's 7314.50 low, and 7305\u201309, 7282\u201387 and 7272\u201378 come next. SPX and SPY boards turned positive gamma at the close (SPX flip \u2248 7268.9 for Tuesday), which favors range trade unless a line breaks. ISM manufacturing and JOLTS 7:00 AM PT. SPX = ES \u2212 10.75: 7327 \u2248 SPX 7316.25 (SPY 730.08), 7408\u20137420 \u2248 SPX 7397.25\u20137409.25 (SPY 738.16\u2013739.36)."
+  "why": "Lean bullish above a 7420 hold; 7327 is still the major support line this week and it has held. 7408\u20137420 is the gatekeeper. Tuesday high 7428.25 and Wednesday high 7438.25 both broke 7420 intraday and closed back inside the zone (Tuesday 7418, Wednesday 7414.25). Wednesday's regular session was 7393\u20137438.25. After the 3:00 PM PT reopen, ES slipped under 7408, near 7389. Thursday's first job is to get back through 7408; a break and hold of 7420 still opens the door to a Santa rally toward 7438.25 / 7430, then 7500 and 7540. Stay under 7408 and 7393 / 7390 come first, then 7362\u201365; 7327 remains the key downside line. Closes Wed 12/2: SPX 7401.26 (\u22120.04%), SPY 738.86, QQQ 666.26, NDX 27,367.55, VIX 18.38, ES 7414.25. Claims 5:30 AM PT; ISM services and factory orders 7:00 AM PT. Jobs report Friday 5:30 AM PT. SPX = ES \u2212 10.80: 7327 \u2248 SPX 7316.20 (SPY 730.37), 7408\u20137420 \u2248 SPX 7397.20\u20137409.20 (SPY 738.45\u2013739.65). Thursday's board is positive gamma; the all-dates SPX flip \u2248 7408.7 maps to about ES 7419.5, right at 7420."
  }
 }
