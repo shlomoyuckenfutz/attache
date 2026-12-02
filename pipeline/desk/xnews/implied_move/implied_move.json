@@ -1,5 +1,5 @@
 {
- "generated_pt": "2026-12-02 02:10 PT",
+ "generated_pt": "2026-12-02 03:25 PT",
  "session_for": "2026-12-02",
  "week_expiry": "2026-12-04",
  "method": "ATM straddle = call mid + put mid at strike nearest spot; bands = ref \u00b1 straddle; iv_move = spot*IV*sqrt(DTE/365); straddle_085 = 0.85\u00d7straddle (~1\u03c3)",
@@ -14,7 +14,7 @@
     "straddle": 4.86,
     "straddle_085": 4.13,
     "atm_iv": null,
-    "dte_cal": 0.451,
+    "dte_cal": 0.399,
     "iv_move": null,
     "source": "indicative:SPY",
     "ref": 738.82,
@@ -30,9 +30,9 @@
     "put_mid": 4.35,
     "straddle": 9.16,
     "straddle_085": 7.79,
-    "atm_iv": 0.2076,
-    "dte_cal": 2.451,
-    "iv_move": 12.57,
+    "atm_iv": 0.2095,
+    "dte_cal": 2.399,
+    "iv_move": 12.55,
     "source": "indicative:SPY",
     "ref": 731.83,
     "ref_kind": "Monday open",
@@ -54,7 +54,7 @@
     "straddle": 49.19,
     "straddle_085": 41.81,
     "atm_iv": null,
-    "dte_cal": 0.451,
+    "dte_cal": 0.399,
     "iv_move": null,
     "source": "indicative:SPXW",
     "ref": 7404.2,
@@ -71,7 +71,7 @@
     "straddle": 90.91,
     "straddle_085": 77.28,
     "atm_iv": null,
-    "dte_cal": 2.451,
+    "dte_cal": 2.399,
     "iv_move": null,
     "source": "indicative:SPXW",
     "ref": 7328.27,
@@ -94,7 +94,7 @@
     "straddle": 7.26,
     "straddle_085": 6.17,
     "atm_iv": null,
-    "dte_cal": 0.451,
+    "dte_cal": 0.399,
     "iv_move": null,
     "source": "indicative:QQQ",
     "ref": 669.08,
@@ -110,9 +110,9 @@
     "put_mid": 6.51,
     "straddle": 13.59,
     "straddle_085": 11.56,
-    "atm_iv": 0.3021,
-    "dte_cal": 2.451,
-    "iv_move": 16.56,
+    "atm_iv": 0.3261,
+    "dte_cal": 2.399,
+    "iv_move": 17.69,
     "source": "indicative:QQQ",
     "ref": 655.79,
     "ref_kind": "Monday open",
@@ -1425,7 +1425,7 @@
    }
   },
   {
-   "generated_pt": "2026-12-02 02:10 PT",
+   "generated_pt": "2026-12-02 03:25 PT",
    "session_for": "2026-12-02",
    "week_expiry": "2026-12-04",
    "SPY": {
@@ -1442,8 +1442,8 @@
      "upper": 740.99,
      "lower": 722.67,
      "ref": 731.83,
-     "atm_iv": 0.2076,
-     "iv_move": 12.57
+     "atm_iv": 0.2095,
+     "iv_move": 12.55
     }
    },
    "SPX": {
@@ -1478,8 +1478,8 @@
      "upper": 669.38,
      "lower": 642.2,
      "ref": 655.79,
-     "atm_iv": 0.3021,
-     "iv_move": 16.56
+     "atm_iv": 0.3261,
+     "iv_move": 17.69
     }
    }
   }
