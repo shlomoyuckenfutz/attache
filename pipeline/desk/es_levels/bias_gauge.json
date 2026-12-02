@@ -1,30 +1,30 @@
 {
  "score": 22,
  "label": "NEUTRAL",
- "px": 738.82,
- "asof": "12-02 12:59 PT",
+ "px": 737.76,
+ "asof": "12-02 14:39 PT",
  "feed": "delayed",
- "built": "12-02 13:25 PT",
+ "built": "12-02 14:40 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "738.82 vs 739.37",
+   "x": "737.76 vs 739.03",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": -1,
-   "x": "9=739.83 21=740.04",
+   "x": "9=737.93 21=738.29",
    "w": 1.0
   },
   {
    "k": "ORB15",
    "d": "price vs today's 15-min opening range",
    "v": 0,
-   "x": "INSIDE 736.75\u2013739.26",
+   "x": "INSIDE 736.75\u2013739.27",
    "w": 1.5
   },
   {
@@ -38,14 +38,14 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": 1,
-   "x": "738.82 vs flip 737.09",
+   "x": "737.76 vs flip 737.14",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": 1,
-   "x": "666.24 vs 665.71",
+   "x": "666.24 vs 665.55",
    "w": 0.75
   },
   {
@@ -59,7 +59,7 @@
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": 1,
-   "x": "738.82 vs pivot 737.6",
+   "x": "737.76 vs pivot 737.6",
    "w": 1.0
   },
   {
@@ -73,7 +73,7 @@
    "k": "DARK POOL",
    "d": "dark-pool levels holding below vs overhead (\u00b11%)",
    "v": 1,
-   "x": "11 below / 7 above",
+   "x": "11 below / 6 above",
    "w": 1.5
   },
   {
