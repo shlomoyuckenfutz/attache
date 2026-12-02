@@ -114,16 +114,16 @@
   },
   "symbols_plan": {
     "es": {
-      "high": 7428.25,
+      "high": 7429.75,
       "low": 7314.5,
-      "last": 7416.0,
+      "last": 7428.75,
       "path": "BULL",
       "phase1": "HIT",
       "phase1_zone": [
         7363.0,
         7420.0
       ],
-      "phase1_high": 7428.25,
+      "phase1_high": 7429.75,
       "phase2": "MISSED",
       "phase2_zone": [
         7307.0,
@@ -146,13 +146,13 @@
         },
         {
           "date": "2026-12-02",
-          "hi": 7416.0,
+          "hi": 7429.75,
           "lo": 7387.75,
-          "last": 7416.0,
+          "last": 7428.75,
           "event": false
         }
       ],
-      "n_bars": 102
+      "n_bars": 105
     },
     "spy": {
       "high": 740.239990234375,
