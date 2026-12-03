@@ -1,95 +1,117 @@
 {
-  "date": "2026-12-01",
-  "asof_pt": "Mon 11/30 3:15 PM PT",
-  "asof": "Mon 11/30 3:15 PM PT",
-  "session": "2026-12-01",
-  "title": "Tue Dec 1, 2026 — ISM manufacturing · JOLTS",
+  "date": "2026-12-03",
+  "asof_pt": "Wed 12/2 8:50 PM PT",
+  "asof": "Wed 12/2 8:50 PM PT",
+  "session": "2026-12-03",
+  "title": "Thu Dec 3, 2026 — claims · ISM services",
   "bias": {
     "direction": "LEAN BULLISH ABOVE 7420",
-    "reason": "Lean bullish above a 7420 hold; 7327 is still the major support line and 7408–7420 the gatekeeper. Monday held 7327 — a 7:30 AM PT dip to 7314.50 was reclaimed and the 8 AM PT retest held 7327.00 — then ran 7352 and 7362–65 to 7383.75 before month-end selling into a 7349.25 close. Tuesday starts between the lines: 7362–65 (SPY's 200-day ≈ 733.60) is the first test above. Reclaim it and 7383.75 and 7390 lead into 7408–7420; a break and hold of 7420 opens the Santa rally toward 7439 and 7500. Below, 7327 has to hold; lose it and Monday's 7314.50 low, and 7305–09, 7282–87 and 7272–78 come next. SPX and SPY boards turned positive gamma at the close (SPX flip ≈ 7268.9 for Tuesday), which favors range trade unless a line breaks. ISM manufacturing and JOLTS 7:00 AM PT. SPX = ES − 10.75: 7327 ≈ SPX 7316.25 (SPY 730.08), 7408–7420 ≈ SPX 7397.25–7409.25 (SPY 738.16–739.36)."
+    "reason": "Lean bullish above a 7420 hold; 7327 is still the major support line this week and it has held. 7408–7420 is the gatekeeper. Tuesday high 7428.25 and Wednesday high 7438.25 both broke 7420 intraday and closed back inside the zone (Tuesday 7418, Wednesday 7414.25). Wednesday's regular session was 7393–7438.25. After the 3:00 PM PT reopen ES undercut 7408, printed 7375.50, then reversed back through the gatekeeper and is tagging 7420 overnight (high 7424 as of 8:40 PM PT). An overnight tag is not a hold. A break and hold of 7420 still opens the door to a Santa rally toward 7438.25 / 7430, then 7463 / 7502 / 7519, then 7540. Watch 7397: hold keeps 7430 / 7463 / 7502 in play; lose it opens 7370, then 7315. Stay under 7408 and 7397 / 7393 / 7390 come first, then 7370 and 7362–65; 7327 remains the key downside line. Closes Wed 12/2: SPX 7401.26 (−0.04%), SPY 738.86, QQQ 666.26, NDX 27,367.55, VIX 18.38, ES 7414.25. Claims 5:30 AM PT; ISM services and factory orders 7:00 AM PT. Jobs report Friday 5:30 AM PT. SPX = ES − 10.80: 7327 ≈ SPX 7316.20 (SPY 730.37), 7408–7420 ≈ SPX 7397.20–7409.20 (SPY 738.45–739.65). Thursday's board is positive gamma; the all-dates SPX flip ≈ 7408.7 maps to about ES 7419.5, right at 7420."
   },
-  "overnight_bias": "Futures reopen 3:00 PM PT from a 7349.25 close, between 7327 and 7362–65. Over 7362–65 overnight puts 7383.75 / 7390 first; under 7327 brings 7314.50 and 7305–09.",
+  "overnight_bias": "After the 3:00 PM PT reopen ES undercut 7408, printed 7375.50, then reversed back through the gatekeeper and is tagging 7420 overnight (high 7424 as of 8:40 PM PT). An overnight tag is not a hold. Watch 7397: hold keeps 7430 / 7463 / 7502 in play; lose it opens 7370, then 7315.",
   "key_levels": [
     {
-      "price": 7500,
-      "note": "ES 7500 resistance — Santa rally target if 7420 breaks and holds (SPX 7489.25 · SPY 747.34)."
+      "price": 7540,
+      "note": "ES 7540 resistance — second Santa rally target if 7420 breaks and holds (SPX 7529.20 · SPY 751.63)."
     },
     {
-      "price": 7439,
-      "note": "ES 7439 resistance — first level over the gatekeeper."
+      "price": 7519,
+      "note": "ES 7519 resistance — next magnet if 7438 / 7430 clears (public session target)."
+    },
+    {
+      "price": 7502,
+      "note": "ES 7502 resistance — confirmation area above 7430 / 7463, near the first Santa target."
+    },
+    {
+      "price": 7500,
+      "note": "ES 7500 resistance — first Santa rally target if 7420 breaks and holds (SPX 7489.20 · SPY 747.64)."
+    },
+    {
+      "price": 7463,
+      "note": "ES 7463 resistance — next upside if 7430 is accepted."
+    },
+    {
+      "price": 7438,
+      "note": "ES 7438.25 resistance — Wednesday's regular-session high. Tuesday's high was 7428.25."
+    },
+    {
+      "price": 7430,
+      "note": "ES 7430 resistance — acceptance above this area would confirm a hold over 7420."
     },
     {
       "price": 7420,
-      "note": "ES 7420 resistance — top of the 7408–7420 gatekeeper. A break and hold of 7420 opens the door to a Santa rally (SPX 7409.25 · SPY 739.36)."
+      "note": "ES 7420 resistance — top of the 7408–7420 gatekeeper. A break and hold of 7420 opens the door to a Santa rally (SPX 7409.20 · SPY 739.65). Tuesday and Wednesday tagged it and closed back under; it is being tagged again overnight (high 7424 as of 8:40 PM PT) — not a hold."
     },
     {
       "price": 7408,
-      "note": "ES 7408 resistance — bottom of the gatekeeper; Tuesday's expected-range top ≈ 7413 (SPX 7397.25 · SPY 738.16)."
+      "note": "ES 7408 support — bottom of the gatekeeper. Wednesday closed 7414.25 above it; after the reopen ES undercut it to 7375.50 and has since reclaimed it. The all-dates SPX flip ≈ 7408.7 maps to about ES 7419.5 (SPX 7397.20 · SPY 738.45)."
+    },
+    {
+      "price": 7397,
+      "note": "ES 7397 support — watch line under the gatekeeper. Hold keeps 7430 / 7463 / 7502 in play; lose it opens 7370, then 7315."
+    },
+    {
+      "price": 7393,
+      "note": "ES 7393 support — Wednesday's regular-session low. Overnight already undercut it (7375.50) and recovered."
     },
     {
       "price": 7390,
-      "note": "ES 7390 resistance — strength line; the ES 200-day sits near 7386."
-    },
-    {
-      "price": 7384,
-      "note": "ES 7383.75 resistance — Monday's high at 12:52 PM PT."
+      "note": "ES 7390 support — last level under Wednesday's low before 7362–65."
     },
     {
       "price": 7363,
-      "note": "ES 7362–65 resistance — Tuesday's first test; SPY's 200-day (733.60) converts here."
-    },
-    {
-      "price": 7352,
-      "note": "ES 7352 resistance — Monday's close area (7349.25 at 1:00 PM PT)."
+      "note": "ES 7362–65 support — next downside zone; SPY's 200-day (733.60) converts near here."
     },
     {
       "price": 7327,
-      "note": "ES 7327 support — the major line this week; held Monday (retest 7327.00). SPX 7316.25 · SPY 730.08."
+      "note": "ES 7327 support — the major line this week; held Monday (low 7314.50, retest 7327.00). Still the key downside line (SPX 7316.20 · SPY 730.37)."
     },
     {
       "price": 7315,
-      "note": "ES 7314.50 support — Monday's low at 7:30 AM PT; a failed breakdown under it that reclaims is a long setup."
+      "note": "ES 7314.50 support — Monday's low at 7:30 AM PT."
     },
     {
       "price": 7307,
-      "note": "ES 7305–09 support — Friday's close area."
+      "note": "ES 7305–09 support — next under Monday's low."
     },
     {
-      "price": 7284,
-      "note": "ES 7282–87 support — next under 7305–09."
+      "price": 7287,
+      "note": "ES 7286–87 support."
     },
     {
       "price": 7275,
       "note": "ES 7272–78 support."
     },
     {
-      "price": 7255,
-      "note": "ES 7250–55 support — under it, 7214 (open gap)."
+      "price": 7251,
+      "note": "ES 7250–52 support — under it, 7214 (open gap)."
     }
   ],
   "path": {
-    "bull": "Hold 7327 and reclaim 7362–65 → 7383.75, 7390, then the 7408–7420 gatekeeper. A break and hold of 7420 opens the Santa rally: 7439, then 7500.",
-    "bear": "Lose 7327 and Monday's 7314.50 low → 7305–09, 7282–87, 7272–78, then 7250–55.",
-    "neutral": "Range day between 7327 and 7383.75–7390; fade the edges around the 7:00 AM PT ISM and JOLTS print until one side breaks and holds."
+    "bull": "Reclaim and hold 7408, then break and hold 7420 → 7438.25 / 7430, then 7463 / 7502 / 7519, then 7540. An overnight tag of 7420 is not a hold.",
+    "bear": "Stay under 7408 → 7397, 7393 (Wednesday low), 7390, then 7370 and 7362–65. Lose 7327 → 7314.50, 7305–09, 7286–87, then 7250–52.",
+    "neutral": "Two-way trade around 7408–7420 until one side holds; fade the edges and respect Thursday's data and Friday's jobs report."
   },
   "actionable": [
-    "7327 held Monday — it stays the major line: hold it → 7362–65, 7383.75 and 7390 into 7408–7420.",
-    "7408–7420 is the gatekeeper: a break and hold of 7420 opens the Santa rally to 7439, then 7500. Lean bullish above it.",
-    "7362–65 is Tuesday's first test (SPY 200-day ≈ 733.60); under it, Monday's 7349 close area is the middle of the range.",
-    "Lose 7327 and 7314.50 → 7305–09, 7282–87, 7272–78. A flush under 7314.50 that reclaims is the long setup to watch.",
-    "ISM manufacturing and JOLTS 7:00 AM PT; construction spending at the same time.",
-    "Monday close: SPX 7344.73, SPY 732.92, QQQ 658.15, VIX 21.96, ES 7349.25 (regular session 7314.50–7383.75).",
-    "SPX = ES − 10.75 · SPY = SPX × 0.099789: 7327 ≈ SPX 7316.25 / SPY 730.08 · 7408 ≈ 7397.25 / 738.16 · 7420 ≈ 7409.25 / 739.36.",
-    "This week: ADP Wed 5:15 AM PT, claims Thu 5:30 AM PT, ISM services Thu 7:00 AM PT, jobs report Fri Dec 4 5:30 AM PT. Fed decision Wed Dec 9 (meeting Dec 8–9)."
+    "7327 has held and remains major support this week; 7408–7420 is the gatekeeper.",
+    "Reclaim and hold 7408, then break and hold 7420 → 7438.25 / 7430, then 7463 / 7502 / 7519, then 7540. Lean bullish above a 7420 hold — an overnight tag is not a hold.",
+    "After the 3:00 PM PT reopen ES undercut 7408, printed 7375.50, then reversed back through the gatekeeper and is tagging 7420 overnight (high 7424 as of 8:40 PM PT). An overnight tag is not a hold. Watch 7397: hold keeps 7430 / 7463 / 7502 in play; lose it opens 7370, then 7315.",
+    "Tuesday and Wednesday both broke 7420 intraday and closed back under it — a hold, not a tag, is what opens the Santa rally.",
+    "Stay under 7408 → 7397, 7393, 7390, then 7370 and 7362–65. Lose 7327 → 7314.50 and 7305–09.",
+    "Claims 5:30 AM PT; ISM services and factory orders 7:00 AM PT. Jobs report Friday 5:30 AM PT.",
+    "Wednesday close: SPX 7401.26, SPY 738.86, QQQ 666.26, VIX 18.38, ES 7414.25 (regular session 7393–7438.25).",
+    "SPX = ES − 10.80 · SPY = SPX × 0.099829: 7327 ≈ SPX 7316.20 / SPY 730.37 · 7408 ≈ 7397.20 / 738.45 · 7420 ≈ 7409.20 / 739.65.",
+    "Thursday board: SPX call wall 7410 ≈ ES 7420.8, put wall 7400, flip ≈ 7358.8. All-dates SPX flip ≈ 7408.7 ≈ ES 7419.5.",
+    "New 738.86 dark-pool line at the Wednesday close, likely sells, inside the 738–740.48 cluster."
   ],
   "long_story_short": {
-    "for_session": "2026-12-01",
-    "headline": "Tue 12/1 — 7327 held Monday · 7362–65 first test · 7408–7420 gatekeeper · break and hold 7420 opens the Santa rally",
-    "context": "Monday held 7327 (low 7314.50, retest 7327.00) and ran to 7383.75, just under 7390 and the gatekeeper, before month-end selling into a 7349.25 close. Tuesday opens between 7327 and 7362–65; SPX and SPY boards are positive gamma again.",
-    "friday": "Monday closed SPX 7344.73 (+0.65%), SPY 732.92, QQQ 658.15, NDX 27,065.43, VIX 21.96, ES 7349.25. Regular-session low 7314.50 at 7:30 AM PT, high 7383.75 at 12:52 PM PT.",
-    "levels": "7500 / 7439 / 7408–7420 / 7390 / 7383.75 / 7362–65 / 7352 above; 7327 major support; 7314.50 / 7305–09 / 7282–87 / 7272–78 / 7250–55 below.",
-    "bearish": "Lose 7327 and 7314.50 → 7305–09, 7282–87, 7272–78, then 7250–55.",
-    "bullish": "Hold 7327, reclaim 7362–65 → 7383.75, 7390, then 7408–7420; a break and hold of 7420 opens the Santa rally to 7439, then 7500.",
-    "general": "ISM manufacturing and JOLTS 7:00 AM PT. Jobs report Friday 5:30 AM PT. SPX = ES − 10.75 (Monday regular-session basis)."
+    "for_session": "2026-12-03",
+    "headline": "Thu 12/3 — 7408–7420 gatekeeper · 7420 tagged overnight, not held · 7327 remains major support · claims and ISM services",
+    "context": "Tuesday and Wednesday both broke 7420 (highs 7428.25 and 7438.25) and closed back inside 7408–7420. After the 3:00 PM PT reopen ES undercut 7408, printed 7375.50, then reversed back through the gatekeeper and is tagging 7420 overnight (high 7424 as of 8:40 PM PT). An overnight tag is not a hold. Watch 7397: hold keeps 7430 / 7463 / 7502 in play; lose it opens 7370, then 7315. 7327 has held.",
+    "friday": "Wednesday closed SPX 7401.26 (−0.04%), SPY 738.86, QQQ 666.26, NDX 27,367.55, VIX 18.38, ES 7414.25. Regular-session low 7393, high 7438.25. ADP 76K vs 80K; October revised to 67K.",
+    "levels": "7540 / 7519 / 7502 / 7500 / 7463 / 7438.25 / 7430 / 7408–7420 above; 7397 / 7393 / 7370 / 7362–65 / 7327 below; 7314.50 / 7305–09 deeper.",
+    "bearish": "Stay under 7408 → 7397, 7393, 7390, then 7370 and 7362–65. Lose 7327 → 7314.50, 7305–09, then 7286–87.",
+    "bullish": "Hold 7408, then break and hold 7420 → 7438.25 / 7430, then 7463 / 7502 / 7519, then 7540. An overnight tag of 7420 is not a hold.",
+    "general": "Claims 5:30 AM PT; ISM services 7:00 AM PT. Jobs report Friday 5:30 AM PT. SPX = ES − 10.80 (Wednesday regular-session basis)."
   }
 }

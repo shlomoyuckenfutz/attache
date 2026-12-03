@@ -1,97 +1,83 @@
 {
- "date": "2026-11-18",
- "title": "Wednesday 11/18 SPY close review",
- "base": "Expects the Anthropic IPO to give a decent pop Thursday that institutions holding pre-IPO shares sell into, so any rally may be short-lived. Likely peak is the 738.73/739.72 dark-pool cluster, stretch 744 (10DMA), and a rejection at one of them. 725 stays the magnet for Friday's monthly expiration (gamma, vanna and charm), or 725 pulls price down to pin at 730. SPY's first close under the 200DMA since April is the red flag; does not see more than a session or two above it. The 729.26 dark pool held again; a new $1.1B dark pool at 732.21, above the close and below the 200DMA, likely sells, next to 11/17's 732.14. Pre-IPO price action likely fake, after likely irrational.",
- "alternative": "The IPO is a big enough success to retake the 10DMA (744), opening a larger, more violent rally with staying power, capped at 754.",
- "trigger": "Retake of the 10DMA (744) flips to the larger-rally path.",
- "direction": "UP",
+ "date": "2026-12-02",
+ "title": "Wednesday 12/2 SPY close review",
+ "base": "Same view as yesterday: back end of the week and possibly Monday/Tuesday pulls back to 733 with a stretch to 728 but no lower, likely a bear trap. Prevailing thesis is a dovish Fed surprise that crushes vol and rips toward 756 by or before December OpEx, with large call sweeps as the tell. Today closed at the new 738.86 dark pool, which is likely sells; volume thin ahead of FOMC.",
+ "alternative": "If we do not pull back into FOMC and vol keeps compressing, the market is too complacent around the Fed and the next leg down can start from the decision, with a new low possible before year-end.",
+ "trigger": "Failure to pull back into FOMC while vol keeps compressing flips to the larger-down path.",
+ "direction": "DOWN",
  "levels": [
   {
-   "spy": 775.0,
-   "es": 7793.64,
-   "kind": "WALL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 754.0,
-   "es": 7582.46,
+   "spy": 756.0,
+   "es": 7586.25,
    "kind": "PRICE",
    "n": 1,
    "in_take": true
   },
   {
-   "spy": 744.0,
-   "es": 7481.9,
-   "kind": "MA",
-   "n": 1,
-   "in_take": true
-  },
-  {
-   "spy": 739.72,
-   "es": 7438.86,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": true
-  },
-  {
-   "spy": 738.73,
-   "es": 7428.9,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": true
-  },
-  {
-   "spy": 732.21,
-   "es": 7363.33,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 732.14,
-   "es": 7362.63,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 730.0,
-   "es": 7341.11,
-   "kind": "WALL",
+   "spy": 755.0,
+   "es": 7576.21,
+   "kind": "PRICE",
    "n": 2,
    "in_take": true
   },
   {
-   "spy": 729.26,
-   "es": 7333.67,
+   "spy": 750.0,
+   "es": 7526.04,
+   "kind": "WALL",
+   "n": 1,
+   "in_take": false
+  },
+  {
+   "spy": 740.48,
+   "es": 7430.51,
    "kind": "DARK POOL",
    "n": 1,
    "in_take": false
   },
   {
-   "spy": 725.0,
-   "es": 7290.83,
-   "kind": "WALL",
-   "n": 5,
-   "in_take": true
-  },
-  {
-   "spy": 720.0,
-   "es": 7240.55,
-   "kind": "WALL",
+   "spy": 739.0,
+   "es": 7415.66,
+   "kind": "GAMMA/GEX",
    "n": 1,
    "in_take": false
   },
   {
+   "spy": 738.86,
+   "es": 7414.25,
+   "kind": "DARK POOL",
+   "n": 1,
+   "in_take": false
+  },
+  {
+   "spy": 738.0,
+   "es": 7405.62,
+   "kind": "DARK POOL",
+   "n": 2,
+   "in_take": false
+  },
+  {
+   "spy": 733.0,
+   "es": 7355.45,
+   "kind": "PRICE",
+   "n": 1,
+   "in_take": true
+  },
+  {
+   "spy": 728.0,
+   "es": 7305.28,
+   "kind": "PRICE",
+   "n": 1,
+   "in_take": true
+  },
+  {
    "spy": 700.0,
-   "es": 7039.42,
-   "kind": "WALL",
+   "es": 7024.3,
+   "kind": "GAMMA/GEX",
    "n": 1,
    "in_take": false
   }
  ],
- "factor": 0.09944,
+ "factor": 0.099654,
  "history": [
   {
    "date": "2026-10-07",
@@ -299,17 +285,73 @@
   {
    "date": "2026-11-18",
    "call": "UP",
+   "next": "2026-11-19",
+   "pct": -1.96,
+   "hit": false
+  },
+  {
+   "date": "2026-11-19",
+   "call": "UP",
+   "next": "2026-11-20",
+   "pct": -3.64,
+   "hit": false
+  },
+  {
+   "date": "2026-11-20",
+   "call": "DOWN",
+   "next": "2026-11-23",
+   "pct": 4.71,
+   "hit": false
+  },
+  {
+   "date": "2026-11-23",
+   "call": "FLAT",
+   "next": "2026-11-24",
+   "pct": -0.49,
+   "hit": false
+  },
+  {
+   "date": "2026-11-24",
+   "call": "DOWN",
+   "next": "2026-11-25",
+   "pct": -0.29,
+   "hit": true
+  },
+  {
+   "date": "2026-11-25",
+   "call": "DOWN",
+   "next": "2026-11-27",
+   "pct": 1.62,
+   "hit": false
+  },
+  {
+   "date": "2026-11-27",
+   "call": "DOWN",
+   "next": "2026-11-30",
+   "pct": 0.63,
+   "hit": false
+  },
+  {
+   "date": "2026-12-01",
+   "call": "FLAT",
+   "next": "2026-12-02",
+   "pct": -0.03,
+   "hit": true
+  },
+  {
+   "date": "2026-12-02",
+   "call": "DOWN",
    "next": null,
    "pct": null,
    "hit": null
   }
  ],
  "hit_rate": {
-  "hits": 15,
-  "n": 29,
-  "rate": 51.7
+  "hits": 17,
+  "n": 37,
+  "rate": 45.9
  },
- "built": "2026-11-18",
+ "built": "2026-12-02",
  "intraday": [],
  "intraday_date": null,
  "curated": true
