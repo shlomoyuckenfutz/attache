@@ -116,7 +116,7 @@
     "es": {
       "high": 7438.25,
       "low": 7314.5,
-      "last": 7404.0,
+      "last": 7408.0,
       "path": "BEAR",
       "phase1": "HIT",
       "phase1_zone": [
@@ -155,16 +155,16 @@
           "date": "2026-12-03",
           "hi": 7432.25,
           "lo": 7315.5,
-          "last": 7404.0,
+          "last": 7408.0,
           "event": false
         }
       ],
-      "n_bars": 169
+      "n_bars": 172
     },
     "spy": {
       "high": 741.3200073242188,
       "low": 728.1628,
-      "last": 737.8782,
+      "last": 738.21,
       "path": "BEAR",
       "phase1": "HIT",
       "phase1_zone": [
@@ -203,11 +203,11 @@
           "date": "2026-12-03",
           "hi": 740.73,
           "lo": 732.98,
-          "last": 737.88,
+          "last": 738.21,
           "event": false
         }
       ],
-      "n_bars": 77
+      "n_bars": 79
     }
   },
   "note": "Prior week = Nov 23\u201327 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Nov 30\u2013Dec 4 actual so far + forward paths only on empty day columns."
