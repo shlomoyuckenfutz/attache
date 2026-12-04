@@ -1,51 +1,51 @@
 {
- "score": -67,
+ "score": -52,
  "label": "BEARISH",
  "px": 728.11,
- "asof": "12-04 12:59 PT",
+ "asof": "12-04 13:42 PT",
  "feed": "delayed",
- "built": "12-04 13:19 PT",
+ "built": "12-04 13:42 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "728.11 vs 729.68",
+   "x": "728.11 vs 730.37",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": 0,
-   "x": "9=727.90 21=728.16",
+   "x": "9=727.87 21=727.94",
    "w": 1.0
   },
   {
    "k": "ORB15",
    "d": "price vs today's 15-min opening range",
    "v": -1,
-   "x": "BELOW LOW 733.15\u2013736.20 \u00b7 confirmed break (\u00d73)",
-   "w": 4.5
+   "x": "BELOW LOW 733.16\u2013736.20",
+   "w": 1.5
   },
   {
    "k": "ON RANGE",
    "d": "price vs overnight / pre-market high-low",
-   "v": -1,
-   "x": "729.69\u2013737.44",
+   "v": 0,
+   "x": "693.97\u2013740.20",
    "w": 1.0
   },
   {
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "728.11 vs flip 739.83",
+   "x": "728.11 vs flip 739.41",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "654.56 vs 669.42",
+   "x": "654.56 vs 669.14",
    "w": 0.75
   },
   {
