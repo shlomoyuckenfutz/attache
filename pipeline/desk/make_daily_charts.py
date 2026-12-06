@@ -130,11 +130,13 @@ FWD_SPEC = {
  "es": dict(sym="ES=F", title="/ES  ·  week of Dec 7 (Fri 12/4 close)", fut=True, lv=[
    (7540,"R","7540 weekly extreme / NVPOC"),(7519,"R","7519"),(7500,"R","7500"),
    (7397,"R","7397 50% retrace / 200-day area"),(7384,"R","7384 Fri high · daily OTFD end"),
+   (7350,"R","7350 last week's VAL / first upside after 7321"),
    (7321,"P","7321 this week's line · inside-week high / YTD VWAP ~7316"),
-   (7303,"S","7303 Fri close"),(7278,"S","7278.25 Fri regular-session low"),
+   (7303,"S","7303 Fri close"),(7284,"S","7284 first downside under 7321"),
+   (7278,"S","7278.25 Fri regular-session low"),(7255,"S","7255 next downside after 7284"),
    (7225,"S","7225 must hold for the rebound path"),(7214,"S","7214 bull gap"),
    (7120,"S","7120"),(7080,"S","7080 weekly extreme low")],
-   zones=[], bull=[7321,7397,7500,7540], bear=[7321,7225,7214,7120,7080]),
+   zones=[], bull=[7321,7350,7397,7500,7540], bear=[7321,7284,7255,7225,7214,7120,7080]),
  "nq": dict(sym="NQ=F", title="/NQ  ·  week of Dec 7 (levels · no paths)", fut=True, lv=[
    (27792.75,"R","27792.75 Thu high"),(27306.75,"R","27306.75 Fri high"),
    (26924.50,"P","26924.50 Fri close"),(26818.75,"S","26818.75 Fri low")],
@@ -142,11 +144,14 @@ FWD_SPEC = {
  "spy": dict(sym="SPY", title="SPY  ·  week of Dec 7 (Fri 12/4 close)", fut=False, lv=[
    (751.73,"R","751.73 (ES 7540)"),(749.63,"R","749.63 (ES 7519)"),(747.74,"R","747.74 (ES 7500)"),
    (737.46,"R","737.46 (ES 7397)"),(736.20,"R","736.20 Fri high"),
+   (732.77,"R","732.77 (ES 7350)"),
    (729.88,"P","729.88 (ES 7321) this week's line"),(728.08,"S","728.08 Fri close"),
+   (726.19,"S","726.19 (ES 7284)"),
    (725.67,"S","725.67 Fri low · 725.49 dark-pool line"),
+   (723.24,"S","723.24 (ES 7255)"),
    (720.31,"S","720.31 (ES 7225)"),(719.21,"S","719.21 (ES 7214)"),
    (709.82,"S","709.82 (ES 7120)"),(705.83,"S","705.83 (ES 7080)")],
-   zones=[], bull=[729.88,737.46,747.74,751.73], bear=[729.88,720.31,719.21,709.82]),
+   zones=[], bull=[729.88,732.77,737.46,747.74,751.73], bear=[729.88,726.19,723.24,720.31,719.21,709.82]),
  "qqq": dict(sym="QQQ", title="QQQ  ·  week of Dec 7 (levels · no paths)", fut=False, lv=[
    (663.93,"R","663.93 Fri high"),(654.41,"P","654.41 Fri close"),
    (652.06,"S","652.06 Fri low"),(646,"S","646"),(636,"S","636–633"),(616,"S","616"),(606,"S","606 major higher low")],
@@ -164,8 +169,8 @@ FWD_DAY_NOTES = {
   3: "CPI",
   4: "week exp",
 }
-FWD_BOX = ["bias: cautious below 7321 · Friday closed 7303, back inside the prior inside week · break and hold 7321 opens 7397, then 7500 / 7519 / 7540",
-           "catalysts: Sun futures reopen 3:00 PM PT · Wed FOMC 11:00 AM PT · Thu CPI 5:30 AM PT"]
+FWD_BOX = ["bias: cautious below 7321 · Friday closed 7303 · break and hold 7321 opens 7350, then 7397, then 7500 / 7519 / 7540",
+           "catalysts: Sun futures reopen 3:00 PM PT · 23-hour cash session 6:00 PM PT · Wed FOMC 11:00 AM PT · Thu CPI 5:30 AM PT"]
 
 def _download(sym):
     """Free free_data 30m with extended hours; clean seam/garbage-wick artifacts."""

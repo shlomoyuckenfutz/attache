@@ -16,7 +16,7 @@ class Daily(unittest.TestCase):
     def test_renders_for_mon_with_every_figure(self):
         self.assertEqual(PD, "2026-12-07")
         t = txt(DB)
-        self.assertIn("7321 IS THE LINE · FOMC WEEK · MON 12/7", DB)
+        self.assertIn("7321 IS THE LINE · FIRST UPSIDE 7350 · FOMC WEEK · MON 12/7", DB)
         for s in ["SPX 7,297.07 (−1.47%)", "SPY 728.08", "QQQ 654.41", "ES 7303.00", "VIX 21.67",
                   "ES 7321", "7397", "7225", "7214", "FOMC",
                   "SPY 720.89–735.27 (±0.99%)", "728.05 dark-pool line", "725.49 dark-pool line",

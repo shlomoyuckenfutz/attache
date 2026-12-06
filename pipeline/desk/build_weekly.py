@@ -130,8 +130,8 @@ def charts_html():
         figs = _figs(plan, "charts/plan", have_plan)
         out.append(
             '<section class="sec" id="plan-forward"><h2>THIS WEEK · PLAN</h2>'
-            '<p>Week of <b>Dec 7–11</b> (FOMC Wed 11:00 AM PT · CPI Thu 5:30 AM PT) — update Sun 12/6, Friday close. 7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. '
-            'Short-term lean is cautious below 7321 until it breaks and holds. Break and hold of 7321 opens 7397, then 7500 / 7519 / 7540. Stay under 7321 and 7225 / 7214 come first; lose that area and 7120 / 7080 are in play. '
+            '<p>Week of <b>Dec 7–11</b> (FOMC Wed 11:00 AM PT · CPI Thu 5:30 AM PT) — update Sun 12/6 2:50 PM PT, Friday close plus Monday map. 7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. '
+            'Short-term lean is cautious below 7321 until it breaks and holds. Break and hold of 7321 opens 7350 (last week\'s VAL), then 7397, then 7500 / 7519 / 7540. Stay under 7321 and 7284 / 7255 come first, then 7225 / 7214; lose that area and 7120 / 7080 are in play. '
             'Last week\'s 7327 / 7408–7420 / 7420-hold anchors are not this week\'s lines. Size down into Wednesday\'s decision. Futures reopen Sunday 3:00 PM PT. '
             'Amber = prior week actual; white = this week\'s actual 30m so far; empty day columns show the <b>bull (green) and bear (red) paths</b> forward only — no lines through candles. Nasdaq charts show levels only. Tap a chart to enlarge.</p>'
             f'<div class="chg">{figs}</div></section>')

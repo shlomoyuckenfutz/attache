@@ -102,6 +102,10 @@ def es_of(data, x):
     return None if x is None or data.get("es_basis") is None else round(x + data["es_basis"], 2)
 
 
+def nq_of(data, x):
+    return None if x is None or data.get("nq_basis") is None else round(x + data["nq_basis"], 2)
+
+
 def cell(v, note=""):
     if v is None:
         return f'<td class="gb-na">{NP}</td>'
@@ -153,6 +157,15 @@ def table(data, expiries, syms=SYMS, with_es=True, with_nq=True):
         if s == "NDX" and with_nq:
             if data.get("nq_basis") is None:
                 h.append(f'<tr class="gb-cv"><td>NQ</td><td>all</td><td class="gb-aw" colspan="{len(FIELDS)}">{AWAIT} · no sourced NQ–NDX basis; NDX levels above are in NDX points</td></tr>')
+            else:
+                for ex in expiries:
+                    r = data["levels"]["NDX"].get(ex)
+                    if r is None:
+                        h.append(f'<tr class="gb-cv"><td>NQ</td><td>{ex_label(ex)}</td><td class="gb-aw" colspan="{len(FIELDS)}">{AWAIT}</td></tr>')
+                        continue
+                    h.append(f'<tr class="gb-cv"><td>NQ <small>≈NDX+{f(data["nq_basis"], 2)}</small></td><td>{ex_label(ex)}</td>' +
+                             regime_td(r["regime"]) + '<td class="gb-na">as NDX</td>' +
+                             "".join(cell(f(nq_of(data, r[k]), 2) if r[k] is not None else None) for k in ("flip", "magnet", "put_wall", "call_wall")) + "</tr>")
     h.append("</table></div>")
     return "".join(h)
 
@@ -289,7 +302,18 @@ def command_payload(data):
                 f"magnet {f(es_of(data, r['magnet']), 2)}" if r["magnet"] else None,
                 f"PW {f(es_of(data, r['put_wall']), 2)}" if r["put_wall"] else None,
                 f"CW {f(es_of(data, r['call_wall']), 2)}" if r["call_wall"] else None] if x)])
-    es_rows.append(["NQ", f"{AWAIT} (no sourced basis; NDX shown in NDX points)" if data.get("nq_basis") is None else "see map"])
+    if data.get("nq_basis") is None:
+        es_rows.append(["NQ", f"{AWAIT} (no sourced basis; NDX shown in NDX points)"])
+    else:
+        nr = data["levels"]["NDX"].get(ex0)
+        if nr:
+            es_rows.append(["NQ " + ex_label(ex0), " · ".join(x for x in [
+                f"flip {f(nq_of(data, nr['flip']), 2)}" if nr["flip"] else None,
+                f"magnet {f(nq_of(data, nr['magnet']), 2)}" if nr["magnet"] else None,
+                f"PW {f(nq_of(data, nr['put_wall']), 2)}" if nr["put_wall"] else None,
+                f"CW {f(nq_of(data, nr['call_wall']), 2)}" if nr["call_wall"] else None] if x)])
+        else:
+            es_rows.append(["NQ", AWAIT])
     F = data.get("flow") or {}
     S = data.get("seasonality") or {}
     return {
@@ -376,8 +400,8 @@ def items_for(data, sym, plan_lv, spy_week=None):
     """(lo, hi, column, kind, text) for one ticker's ladder."""
     it = []
     cols = [ex_label(x) for x in data["expiries"]]
-    src = "SPX" if sym == "ES" else sym
-    conv = (lambda x: es_of(data, x)) if sym == "ES" else (lambda x: x)
+    src = "SPX" if sym == "ES" else "NDX" if sym == "NQ" else sym
+    conv = (lambda x: es_of(data, x)) if sym == "ES" else ((lambda x: nq_of(data, x)) if sym == "NQ" else (lambda x: x))
     for ex, col in zip(data["expiries"], cols):
         r = data["levels"].get(src, {}).get(ex)
         if not r:
@@ -385,7 +409,7 @@ def items_for(data, sym, plan_lv, spy_week=None):
         for k in ("call_wall", "flip", "magnet", "put_wall"):
             if r[k] is not None:
                 v = conv(r[k])
-                it.append((v, v, col, k, f(v, 2 if sym == "ES" else None)))
+                it.append((v, v, col, k, f(v, 2 if sym in ("ES", "NQ") else None)))
     for r in (data.get("weekly_em") or {}).get("rows") or []:
         if r["symbol"] == src:
             for v in (r["lower"], r["upper"]):
@@ -460,9 +484,9 @@ def map_page(data, plan, spy_week=None, built=""):
             h.append(f'<section class="tk" id="m-nq"><h2>NQ <small>{E(a)}</small></h2><p class="st">{AWAIT} · no sourced NQ–NDX basis, so no NQ conversion is shown. '
                      f'See <a href="#m-ndx">NDX</a> (NDX points).</p></section>')
             continue
-        src = "SPX" if sym == "ES" else sym
+        src = "SPX" if sym == "ES" else "NDX" if sym == "NQ" else sym
         spot = data["close"].get(src)
-        spot_v = es_of(data, spot) if sym == "ES" else spot
+        spot_v = es_of(data, spot) if sym == "ES" else (nq_of(data, spot) if sym == "NQ" else spot)
         its = items_for(data, sym, pl, spy_week if sym == "SPY" else None)
         if not its:
             h.append(f'<section class="tk" id="m-{sym.lower()}"><h2>{sym} <small>{E(a)}</small></h2><p class="st">{AWAIT}</p></section>')
@@ -477,6 +501,8 @@ def map_page(data, plan, spy_week=None, built=""):
         sub = []
         if sym == "ES":
             sub.append(f"ES ≈ SPX + {f(data['es_basis'], 2)} (plan basis) · SPX close {f(spot, 2)} + basis ≈ {f(spot_v, 2)} (not an ES print)")
+        elif sym == "NQ":
+            sub.append(f"NQ ≈ NDX + {f(data['nq_basis'], 2)} (Fri regular-session basis) · NDX close {f(spot, 2)} + basis ≈ {f(spot_v, 2)} (not an NQ print)")
         else:
             sub.append(f"close {f(spot_v, 2)}" if spot_v is not None else f"close {AWAIT}")
         if missing:
@@ -486,7 +512,7 @@ def map_page(data, plan, spy_week=None, built=""):
         spot_done = False
         for c in cl:
             if spot_v is not None and not spot_done and spot_v > c["hi"]:
-                rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else ""}</td></tr>')
+                rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</td></tr>')
                 spot_done = True
             ncol = len({x[2] for x in c["items"]})
             heat = min(len(c["items"]), 5)
@@ -501,7 +527,7 @@ def map_page(data, plan, spy_week=None, built=""):
                 tds.append('<td class="h">' + "".join(f'<span class="tag" style="--k:{KIND[x[3]][1]}" title="{E(x[4])}">{KIND[x[3]][0]} <b>{E(x[4])}</b></span>' for x in xs) + "</td>")
             rows.append(f'<tr class="lv{" cf" if cf else ""}" style="--heat:{heat}"><td>{lab}{" <i>CONFLUENCE</i>" if cf else ""}</td>{"".join(tds)}</tr>')
         if spot_v is not None and not spot_done:
-            rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else ""}</td></tr>')
+            rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</td></tr>')
         h.append(f'<section class="tk" id="m-{sym.lower()}"><h2>{sym} <small>{E(a)}</small></h2><p class="st">{E(" · ".join(sub))}</p>'
                  f'<div class="w ux-tw"><table class="hm"><tr><th>Level</th>{"".join(f"<th>{E(x)}</th>" for x in cols)}</tr>{"".join(rows)}</table></div></section>')
     h.append(f'<section class="tk" id="m-cal"><h2>CATALYSTS · REST OF WEEK (PT) <small>{E(a)}</small></h2>{calendar_html(data)}</section>')

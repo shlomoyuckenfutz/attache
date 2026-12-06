@@ -2,21 +2,21 @@
   "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
   "plan": {
     "for_session": "2026-12-07",
-    "asof_label": "Sun 12/6 9:50 AM PT \u00b7 Friday close",
+    "asof_label": "Sun 12/6 2:50 PM PT · Friday close · Monday map",
     "bias": "LEAN CAUTIOUS BELOW 7321",
-    "headline": "Mon 12/7 \u2014 7321 is the line \u00b7 Friday closed back inside the prior inside week \u00b7 FOMC Wed 11:00 AM PT \u00b7 CPI Thu",
-    "context": "Friday closed ES 7303, back inside the prior inside week and below 7321. Last week's 7327 line was lost on the close; 7420 was tagged Tuesday, Wednesday and Thursday and never held. Futures reopen Sunday 3:00 PM PT. FOMC is Wednesday 11:00 AM PT.",
+    "headline": "Mon 12/7 — 7321 is the line · first upside 7350 then 7397 · FOMC Wed 11:00 AM PT · CPI Thu",
+    "context": "Friday closed ES 7303, back inside the prior inside week and below 7321. Last week's 7327 line was lost on the close; 7420 was tagged Tuesday, Wednesday and Thursday and never held. Monday's map: a 7321 hold opens 7350 then 7397; a stay-under opens 7284 / 7255 then 7225 / 7214. Futures reopen Sunday 3:00 PM PT. A 23-hour cash session begins Sunday 6:00 PM PT. FOMC is Wednesday 11:00 AM PT.",
     "above": {
       "label": "7321",
       "es": 7321,
-      "note": "This week's line. Break and hold opens 7397, then 7500 / 7519 / 7540. An overnight tag is not a hold.",
-      "then": "then 7397 \u00b7 7500 \u00b7 7519 \u00b7 7540"
+      "note": "This week's line. Break and hold opens 7350, then 7397, then 7500 / 7519 / 7540. An overnight tag is not a hold.",
+      "then": "then 7350 · 7397 · 7500 · 7519 · 7540"
     },
     "below": {
       "label": "7321",
       "es": 7321,
-      "note": "Friday closed under it at 7303. Stay under and 7225 / 7214 come first.",
-      "then": "then 7225 \u00b7 7214 \u00b7 7120 \u00b7 7080 \u00b7 7021 \u00b7 6954"
+      "note": "Friday closed under it at 7303. Stay under and 7284 / 7255 come first, then 7225 / 7214.",
+      "then": "then 7284 · 7255 · 7225 · 7214 · 7120 · 7080 · 7021 · 6954"
     },
     "levels": [
       {
@@ -51,7 +51,7 @@
         "es": 7397,
         "kind": "L",
         "label": "7397",
-        "note": "50% retracement / 200-day area. First upside objective if 7321 breaks and holds.",
+        "note": "50% retracement / 200-day area. Next upside after a reclaim of 7321 and 7350.",
         "tags": []
       },
       {
@@ -62,10 +62,17 @@
         "tags": []
       },
       {
+        "es": 7350,
+        "kind": "L",
+        "label": "7350",
+        "note": "Last week's VAL / excess base. First upside after a 7321 hold.",
+        "tags": []
+      },
+      {
         "es": 7321,
         "kind": "L",
         "label": "7321",
-        "note": "This week's line \u2014 prior inside-week high, Friday afternoon high, YTD VWAP near 7316. Friday closed under it at 7303.",
+        "note": "This week's line — prior inside-week high, Friday afternoon high, YTD VWAP near 7316. Friday closed under it at 7303.",
         "tags": [
           "control"
         ]
@@ -85,6 +92,13 @@
         "tags": []
       },
       {
+        "es": 7284,
+        "kind": "L",
+        "label": "7284",
+        "note": "First downside if 7321 stays lost.",
+        "tags": []
+      },
+      {
         "es": 7278,
         "kind": "L",
         "label": "7278.25",
@@ -92,10 +106,17 @@
         "tags": []
       },
       {
+        "es": 7255,
+        "kind": "L",
+        "label": "7255",
+        "note": "Next downside after 7284, before 7225 / 7214.",
+        "tags": []
+      },
+      {
         "es": 7225,
         "kind": "L",
         "label": "7225",
-        "note": "Public companion line. It has to hold if the rebound path is going to run.",
+        "note": "Public companion line, after 7284 / 7255. It has to hold if the rebound path is going to run.",
         "tags": []
       },
       {
@@ -139,17 +160,18 @@
   },
   "scenarios": {
     "for_session": "2026-12-07",
-    "asof_label": "Sun 12/6 9:50 AM PT",
+    "asof_label": "Sun 12/6 2:50 PM PT",
     "cards": [
       {
         "cls": "upb",
-        "title": "BULL \u00b7 break and hold 7321",
+        "title": "BULL · break and hold 7321",
         "steps": [
-          "Break and hold 7321 (and 7316) \u2192 7397 / 7395. An overnight tag is not a hold.",
+          "Break and hold 7321 (and 7316) → 7350 (last week's VAL), then 7397 / 7395. An overnight tag is not a hold.",
           "Acceptance above 7397 opens 7500 / 7519, then 7540."
         ],
         "targets": [
           7321,
+          7350,
           7397,
           7500,
           7519,
@@ -160,13 +182,15 @@
       },
       {
         "cls": "dnb",
-        "title": "BEAR \u00b7 stay under 7321",
+        "title": "BEAR · stay under 7321",
         "steps": [
-          "Stay under 7321 \u2192 7225 / 7214 (the bull gap).",
-          "Lose 7225 / 7214 \u2192 7120 / 7080, then 7021 / 6954."
+          "Stay under 7321 → 7284 / 7255, then 7225 / 7214 (the bull gap).",
+          "Lose 7225 / 7214 → 7120 / 7080, then 7021 / 6954."
         ],
         "targets": [
           7321,
+          7284,
+          7255,
           7225,
           7214,
           7120,
@@ -179,9 +203,9 @@
       },
       {
         "cls": "mid",
-        "title": "NEUTRAL \u00b7 7303\u20137321 chop into FOMC",
+        "title": "NEUTRAL · 7303–7321 chop into FOMC",
         "steps": [
-          "Two-way trade around 7303\u20137321 until 7321 is accepted or 7225 / 7214 gives way.",
+          "Two-way trade around 7303–7321 until 7321 is accepted or 7225 / 7214 gives way.",
           "Fade the edges; size down into Wednesday's 11:00 AM PT FOMC decision and Thursday's CPI."
         ],
         "targets": [
@@ -195,20 +219,20 @@
   },
   "reads": {
     "for_session": "2026-12-07",
-    "asof_label": "Friday 12/4 close through Sun 12/6 9:50 AM PT",
+    "asof_label": "Friday 12/4 close through Sun 12/6 2:50 PM PT",
     "bullets": [
-      "<b>Last week:</b> 7327 held Monday (low 7314.50, recovered). Tuesday, Wednesday and Thursday all tagged 7420 (highs 7428.25 / 7438.25 / 7432.25) and closed back at 7418 / 7414.25 / 7414 \u2014 never a closing hold. Thursday's overnight session tagged 7315.50. Friday's jobs report (payrolls \u22126,000) lost 7327: regular-session low 7278.25, close 7303. The Santa-rally path did not trigger.",
-      "<b>Friday close:</b> SPX 7297.07, SPY 728.08 (\u22121.50%), QQQ 654.41 (\u22122.64%), VIX 21.67, ES 7303.00 (regular session 7278.25\u20137384.00). Week from Friday 11/27: SPX 7297.49 \u2192 7297.07, SPY 728.32 \u2192 728.08, QQQ 650.99 \u2192 654.41, VIX 23.81 \u2192 21.67. Cash closed under the 200-day (~7367 SPX / ~735 SPY).",
-      "<b>This week's plan:</b> 7321 is the line (inside-week high / YTD VWAP near 7316). Friday closed under it. Break and hold of 7321 opens 7397, then 7500 / 7519 / 7540. Stay under 7321 \u2192 7225 / 7214; lose that area and 7120 / 7080 come in. 7225 has to hold if the rebound path is going to run. Size down into Wednesday's FOMC and Thursday's CPI.",
-      "<b>Positioning (Fri close, free read Sun 12/6):</b> dealer gamma is negative. SPX all-dates flip \u2248 7370.9, call wall 7350, put wall 7290, magnet 7320, net \u2212$13.3B. Monday SPX: flip \u2248 7387, call wall 7300, put wall 7275, magnet 7300. SPY Monday: flip \u2248 734.67, call wall 733, put wall 728, magnet 730, net \u2212$720.5M.",
-      "<b>Flow (Fri close read):</b> SPY net \u2212$983.9M, put/call 1.77. QQQ net \u2212$1.1B, put/call 2.80. SPX net \u2212$2.8B, put/call 2.39. Heavy put premium into Monday 728\u2013730 and the December 18 700 / 702 area.",
-      "<b>Dark pool:</b> no new unique lines Thursday\u2013Friday (44 major / 30 minor). Friday tagged existing 731.58, closed on 728.05 (728.08) and undercut 725.49 (low 725.67). Thursday's high 740.74 tagged 739.11.",
-      "<b>Latest close review (Thu 12/3):</b> next-day lean was a pre-FOMC pullback toward 733 with a stretch to 729.26. Friday delivered: SPY \u22121.50% to 728.08, low 725.67, close under 729.26. No Friday close review was posted."
+      "<b>Last week:</b> 7327 held Monday (low 7314.50, recovered). Tuesday, Wednesday and Thursday all tagged 7420 (highs 7428.25 / 7438.25 / 7432.25) and closed back at 7418 / 7414.25 / 7414 — never a closing hold. Thursday's overnight session tagged 7315.50. Friday's jobs report (payrolls −6,000) lost 7327: regular-session low 7278.25, close 7303. The Santa-rally path did not trigger.",
+      "<b>Friday close:</b> SPX 7297.07, SPY 728.08 (−1.50%), QQQ 654.41 (−2.64%), VIX 21.67, ES 7303.00 (regular session 7278.25–7384.00). Week from Friday 11/27: SPX 7297.49 → 7297.07, SPY 728.32 → 728.08, QQQ 650.99 → 654.41, VIX 23.81 → 21.67. Cash closed under the 200-day (~7367 SPX / ~735 SPY).",
+      "<b>This week's plan:</b> 7321 is the line (inside-week high / YTD VWAP near 7316). Friday closed under it. Monday's map: break and hold of 7321 opens 7350, then 7397, then 7500 / 7519 / 7540. Stay under 7321 → 7284 / 7255, then 7225 / 7214; lose that area and 7120 / 7080 come in. 7225 has to hold if the rebound path is going to run. VIX confirmation: hold above 7397 with VIX below 20.36 = strength; hold below 7214 with VIX above 22.98 = weakness. Size down into Wednesday's FOMC and Thursday's CPI.",
+      "<b>Positioning (Fri close, free read Sun 12/6):</b> dealer gamma is negative. SPX all-dates flip ≈ 7370.9, call wall 7350, put wall 7290, magnet 7320, net −$13.3B. Monday SPX: flip ≈ 7387, call wall 7300, put wall 7275, magnet 7300. SPY Monday: flip ≈ 734.67, call wall 733, put wall 728, magnet 730, net −$720.5M. NDX Monday: flip ≈ 27082.9, call wall 27000, put wall 26600, magnet 27000, net −$45.0M. All-dates NDX flip ≈ 27208.3, call wall 27400, put wall 26200, net −$549.2M. NQ = NDX + 29.11 (Friday regular-session basis).",
+      "<b>Flow (Fri close read):</b> SPY net −$983.9M, put/call 1.77. QQQ net −$1.1B, put/call 2.80. SPX net −$2.8B, put/call 2.39. Heavy put premium into Monday 728–730 and the December 18 700 / 702 area.",
+      "<b>Dark pool:</b> no new unique lines Thursday–Friday (44 major / 30 minor). Friday tagged existing 731.58, closed on 728.05 (728.08) and undercut 725.49 (low 725.67). Thursday's high 740.74 tagged 739.11.",
+      "<b>Latest close review (Thu 12/3):</b> next-day lean was a pre-FOMC pullback toward 733 with a stretch to 729.26. Friday delivered: SPY −1.50% to 728.08, low 725.67, close under 729.26. No Friday close review was posted."
     ]
   },
   "darkpool": {
     "asof": "2026-12-04",
-    "asof_label": "lines current through Fri 12/4 close \u00b7 no new unique lines Thu\u2013Fri",
+    "asof_label": "lines current through Fri 12/4 close · no new unique lines Thu–Fri",
     "lines": [
       {
         "spy": 739.11,
@@ -249,7 +273,7 @@
   },
   "gamma": {
     "asof": "2026-12-04",
-    "asof_label": "Fri 12/4 close \u00b7 free read Sun 12/6",
+    "asof_label": "Fri 12/4 close · free read Sun 12/6",
     "cards": {
       "SPX": {
         "price": "7,297.07",
@@ -267,10 +291,10 @@
           "7387.2"
         ],
         "net": [
-          "\u2212$13.3B",
-          "\u2212$985.5M"
+          "−$13.3B",
+          "−$985.5M"
         ],
-        "note": "Free read at the Friday close. Dealer gamma is negative. All-dates flip \u2248 7370.9, call wall 7350, put wall 7290, magnet 7320, net \u2212$13.3B. Monday 12/07: flip \u2248 7387, call wall 7300, put wall 7275, magnet 7300, net \u2212$985.5M. Price is under the flip."
+        "note": "Free read at the Friday close. Dealer gamma is negative. All-dates flip ≈ 7370.9, call wall 7350, put wall 7290, magnet 7320, net −$13.3B. Monday 12/07: flip ≈ 7387, call wall 7300, put wall 7275, magnet 7300, net −$985.5M. Price is under the flip."
       },
       "SPY": {
         "price": "728.08",
@@ -288,10 +312,10 @@
           "734.67"
         ],
         "net": [
-          "\u2212$5.6B",
-          "\u2212$720.5M"
+          "−$5.6B",
+          "−$720.5M"
         ],
-        "note": "All-dates flip \u2248 739.6, call wall 750, put wall 715, magnet 730, net \u2212$5.6B. Monday: flip \u2248 734.67, call wall 733, put wall 728, magnet 730, net \u2212$720.5M. Price closed on the Monday put wall."
+        "note": "All-dates flip ≈ 739.6, call wall 750, put wall 715, magnet 730, net −$5.6B. Monday: flip ≈ 734.67, call wall 733, put wall 728, magnet 730, net −$720.5M. Price closed on the Monday put wall."
       },
       "QQQ": {
         "price": "654.41",
@@ -309,10 +333,31 @@
           "668.62"
         ],
         "net": [
-          "\u2212$2.8B",
-          "\u2212$657.7M"
+          "−$2.8B",
+          "−$657.7M"
         ],
-        "note": "All-dates flip \u2248 670.15, call wall 680, put wall 650, magnet 650, net \u2212$2.8B. Monday: flip \u2248 668.62, call wall 670, put wall 649, magnet 649, net \u2212$657.7M. Price is under the flip."
+        "note": "All-dates flip ≈ 670.15, call wall 680, put wall 650, magnet 650, net −$2.8B. Monday: flip ≈ 668.62, call wall 670, put wall 649, magnet 649, net −$657.7M. Price is under the flip."
+      },
+      "NDX": {
+        "price": "26,895.39",
+        "strike": [
+          "27000",
+          "25850"
+        ],
+        "call_wall": [
+          "27400",
+          "27000"
+        ],
+        "put_wall": "26600",
+        "flip": [
+          "27208.3",
+          "27082.9"
+        ],
+        "net": [
+          "−$549.2M",
+          "−$45.0M"
+        ],
+        "note": "Free read at the Friday close. Dealer gamma is negative. All-dates flip ≈ 27208.3, call wall 27400, put wall 26200, magnet 25850, net −$549.2M. Monday 12/07: flip ≈ 27082.9, call wall 27000, put wall 26600, magnet 27000, net −$45.0M. NQ = NDX + 29.11."
       }
     }
   },
@@ -321,46 +366,46 @@
     "asof_label": "Fri 12/4 close",
     "put_wall": 18,
     "wall": 30,
-    "note": "Closed 21.67 (18.46 Thursday, 18.38 Wednesday, 23.81 Friday 11/27). Friday's jobs flush ended the mid-week vol crush. December walls at the last full read were still boxed 18\u201330."
+    "note": "Closed 21.67 (18.46 Thursday, 18.38 Wednesday, 23.81 Friday 11/27). Friday's jobs flush ended the mid-week vol crush. Confirmation marks: VIX below 20.36 with a hold above 7397 reads as strength; VIX above 22.98 with a hold below 7214 reads as weakness. December walls at the last full read were still boxed 18–30."
   },
   "flow": {
     "asof": "2026-12-04",
-    "asof_label": "Fri 12/4 close \u00b7 free read Sun 12/6",
+    "asof_label": "Fri 12/4 close · free read Sun 12/6",
     "prev_put_call": 1.77,
     "prints": [],
     "sectors": [],
-    "sector_note": "SPY net \u2212$983.9M, put/call 1.77. QQQ put/call 2.80, net \u2212$1.1B. SPX net \u2212$2.8B, put/call 2.39."
+    "sector_note": "SPY net −$983.9M, put/call 1.77. QQQ put/call 2.80, net −$1.1B. SPX net −$2.8B, put/call 2.39."
   },
   "topics": {
     "asof": "2026-12-06",
-    "asof_label": "reads through Sun 12/6 9:50 AM PT",
+    "asof_label": "reads through Sun 12/6 2:50 PM PT",
     "items": [
       {
         "group": "levels",
         "name": "ES levels plan",
         "status": "fresh",
-        "text": "7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. Break and hold of 7321 opens 7397, then 7500 / 7519 / 7540. Stay under 7321 \u2192 7225 / 7214; lose that area and 7120 / 7080 come in. Last week's 7327 / 7408\u20137420 anchors are not this week's lines.",
-        "where": "Plan \u00b7 Ladder"
+        "text": "7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. Monday's map: break and hold of 7321 opens 7350, then 7397, then 7500 / 7519 / 7540. Stay under 7321 → 7284 / 7255, then 7225 / 7214; lose that area and 7120 / 7080 come in. Last week's 7327 / 7408–7420 anchors are not this week's lines.",
+        "where": "Plan · Ladder"
       },
       {
         "group": "levels",
         "name": "ES auction plan",
         "status": "fresh",
-        "text": "Daily one-time-framing-down ends at Friday's 7384 high. The prior inside week is back in play until value reclaims 7321. 7225 has to hold if the rebound path is going to run.",
+        "text": "Daily one-time-framing-down ends at Friday's 7384 high. The prior inside week is back in play until value reclaims 7321 and 7350 (last week's VAL). Failure to reclaim keeps 7284 / 7255 then the 7214 bull gap in play. 7225 has to hold if the rebound path is going to run.",
         "where": "Scenarios"
       },
       {
         "group": "levels",
         "name": "Post-market SPY write-up",
         "status": "fresh",
-        "text": "Thursday's close review leaned a pre-FOMC pullback toward 733 with a stretch to 729.26. Friday's jobs flush took SPY to 728.08, low 725.67, close under 729.26. No Friday close review was posted.",
+        "text": "Thursday's close review leaned a pre-FOMC pullback toward 733 with a stretch to 729.26. Friday's jobs flush took SPY to 728.08, low 725.67, close under 729.26. No Friday close review or weekend write-up was posted.",
         "where": "Reads"
       },
       {
         "group": "levels",
         "name": "SPY / QQQ pivot grids",
         "status": "quiet",
-        "text": "The Sunday weekly radar is not in yet.",
+        "text": "The Sunday weekly radar is still not in.",
         "where": "Topics"
       },
       {
@@ -381,7 +426,7 @@
         "group": "gamma",
         "name": "Dealer gamma board",
         "status": "fresh",
-        "text": "Free read at the Friday close (Sun 12/6). Dealer gamma is negative. SPX all-dates flip \u2248 7370.9, call wall 7350, put wall 7290, magnet 7320, net \u2212$13.3B. Monday SPX: flip \u2248 7387, call wall 7300, put wall 7275, magnet 7300.",
+        "text": "Free read at the Friday close (Sun 12/6). Dealer gamma is negative. SPX all-dates flip ≈ 7370.9, call wall 7350, put wall 7290, magnet 7320, net −$13.3B. Monday SPX: flip ≈ 7387, call wall 7300, put wall 7275, magnet 7300.",
         "where": "Positioning"
       },
       {
@@ -393,9 +438,9 @@
       },
       {
         "group": "gamma",
-        "name": "Intraday net GEX \u00b7 pin & trap levels",
+        "name": "Intraday net GEX · pin & trap levels",
         "status": "fresh",
-        "text": "Friday closed SPY 728.08 on the 728 dark-pool line, under 729.26, after a 725.67 low. Monday SPY magnet 730, put wall 728, flip \u2248 734.67.",
+        "text": "Friday closed SPY 728.08 on the 728 dark-pool line, under 729.26, after a 725.67 low. Monday SPY magnet 730, put wall 728, flip ≈ 734.67.",
         "where": "Positioning"
       },
       {
@@ -416,7 +461,7 @@
         "group": "flow",
         "name": "Options flow & reaction levels",
         "status": "fresh",
-        "text": "Friday close read: SPY net \u2212$983.9M, put/call 1.77. QQQ net \u2212$1.1B, put/call 2.80. SPX net \u2212$2.8B, put/call 2.39. Heavy put premium into Monday 728\u2013730 and the December 18 700 / 702 area.",
+        "text": "Friday close read: SPY net −$983.9M, put/call 1.77. QQQ net −$1.1B, put/call 2.80. SPX net −$2.8B, put/call 2.39. Heavy put premium into Monday 728–730 and the December 18 700 / 702 area.",
         "where": "Flow"
       }
     ]
@@ -439,7 +484,7 @@
     },
     {
       "utc": "2026-12-08T13:30:00Z",
-      "name": "Productivity \u00b7 unit labor costs \u00b7 trade balance",
+      "name": "Productivity · unit labor costs · trade balance",
       "pt": "Tue 5:30 AM PT"
     },
     {
@@ -449,7 +494,7 @@
     },
     {
       "utc": "2026-12-09T15:00:00Z",
-      "name": "Existing home sales \u00b7 wholesale inventories",
+      "name": "Existing home sales · wholesale inventories",
       "pt": "Wed 7:00 AM PT"
     },
     {
@@ -464,7 +509,7 @@
     },
     {
       "utc": "2026-12-10T13:30:00Z",
-      "name": "CPI (Nov) \u00b7 claims \u00b7 real earnings",
+      "name": "CPI (Nov) · claims · real earnings",
       "pt": "Thu 5:30 AM PT"
     },
     {
@@ -481,8 +526,8 @@
         {
           "es": 7420,
           "kind": "L",
-          "label": "7408\u20137420",
-          "note": "Reached \u2014 Tuesday, Wednesday and Thursday highs 7428.25 / 7438.25 / 7432.25 all broke 7420 and closed back at 7418 / 7414.25 / 7414. Never held on a close. Friday high only 7384.",
+          "label": "7408–7420",
+          "note": "Reached — Tuesday, Wednesday and Thursday highs 7428.25 / 7438.25 / 7432.25 all broke 7420 and closed back at 7418 / 7414.25 / 7414. Never held on a close. Friday high only 7384.",
           "tags": [
             "control"
           ]
@@ -505,7 +550,7 @@
           "es": 7327,
           "kind": "L",
           "label": "7327",
-          "note": "Held Monday (low 7314.50, recovered). Thursday overnight tagged 7315.50. Lost Friday \u2014 regular-session low 7278.25, close 7303.",
+          "note": "Held Monday (low 7314.50, recovered). Thursday overnight tagged 7315.50. Lost Friday — regular-session low 7278.25, close 7303.",
           "tags": [
             "control"
           ]
@@ -520,15 +565,15 @@
         {
           "es": 7275,
           "kind": "L",
-          "label": "7272\u201378",
+          "label": "7272–78",
           "note": "Reached Friday (regular-session low 7278.25).",
           "tags": []
         },
         {
           "es": 7251,
           "kind": "L",
-          "label": "7250\u201352",
-          "note": "Not quite \u2014 Friday regular-session low 7278.25 (cash SPY low 725.67 tagged the 725.49 dark-pool line).",
+          "label": "7250–52",
+          "note": "Not quite — Friday regular-session low 7278.25 (cash SPY low 725.67 tagged the 725.49 dark-pool line).",
           "tags": []
         }
       ]
@@ -540,8 +585,8 @@
         {
           "es": 7420,
           "kind": "L",
-          "label": "7408\u20137420",
-          "note": "Reached \u2014 Tuesday high 7428.25 and Wednesday high 7438.25 broke 7420; both closed back inside (7418, 7414.25). Not held.",
+          "label": "7408–7420",
+          "note": "Reached — Tuesday high 7428.25 and Wednesday high 7438.25 broke 7420; both closed back inside (7418, 7414.25). Not held.",
           "tags": [
             "control"
           ]
@@ -550,7 +595,7 @@
           "es": 7408,
           "kind": "L",
           "label": "7408",
-          "note": "Traded \u2014 Wednesday low 7393 undercut it and reversed; close 7414.25 back above. After the reopen ES undercut it to 7375.50 and has since reclaimed it.",
+          "note": "Traded — Wednesday low 7393 undercut it and reversed; close 7414.25 back above. After the reopen ES undercut it to 7375.50 and has since reclaimed it.",
           "tags": []
         },
         {
@@ -563,7 +608,7 @@
         {
           "es": 7363,
           "kind": "L",
-          "label": "7362\u201365",
+          "label": "7362–65",
           "note": "Not retested Tuesday or Wednesday.",
           "tags": []
         },
@@ -571,7 +616,7 @@
           "es": 7327,
           "kind": "L",
           "label": "7327",
-          "note": "Held \u2014 Monday low 7314.50 reclaimed; not retested Tuesday or Wednesday.",
+          "note": "Held — Monday low 7314.50 reclaimed; not retested Tuesday or Wednesday.",
           "tags": [
             "control"
           ]
@@ -586,7 +631,7 @@
         {
           "es": 7307,
           "kind": "L",
-          "label": "7305\u201309",
+          "label": "7305–09",
           "note": "Not reached.",
           "tags": []
         }
@@ -599,8 +644,8 @@
         {
           "es": 7420,
           "kind": "L",
-          "label": "7408\u20137420",
-          "note": "Not tested \u2014 high 7383.75.",
+          "label": "7408–7420",
+          "note": "Not tested — high 7383.75.",
           "tags": [
             "control"
           ]
@@ -615,7 +660,7 @@
         {
           "es": 7363,
           "kind": "L",
-          "label": "7362\u201365",
+          "label": "7362–65",
           "note": "Traded through; high 7383.75 at 12:52 PM PT.",
           "tags": []
         },
@@ -630,7 +675,7 @@
           "es": 7327,
           "kind": "L",
           "label": "7327",
-          "note": "Held \u2014 dip to 7314.50 at 7:30 AM PT reclaimed; 8 AM PT retest 7327.00 held.",
+          "note": "Held — dip to 7314.50 at 7:30 AM PT reclaimed; 8 AM PT retest 7327.00 held.",
           "tags": [
             "control"
           ]
@@ -638,14 +683,14 @@
         {
           "es": 7307,
           "kind": "L",
-          "label": "7305\u201309",
+          "label": "7305–09",
           "note": "Not reached in the regular session (low 7314.50).",
           "tags": []
         },
         {
           "es": 7287,
           "kind": "L",
-          "label": "7286\u201387",
+          "label": "7286–87",
           "note": "Not reached.",
           "tags": []
         }
@@ -658,8 +703,8 @@
         {
           "es": 7305,
           "kind": "L",
-          "label": "7305\u201309",
-          "note": "Reclaimed \u2014 high 7320.75 into the close, closed 7308.25.",
+          "label": "7305–09",
+          "note": "Reclaimed — high 7320.75 into the close, closed 7308.25.",
           "tags": [
             "control"
           ]
@@ -667,42 +712,42 @@
         {
           "es": 7277,
           "kind": "L",
-          "label": "7272\u201378",
+          "label": "7272–78",
           "note": "Traded through on the way up.",
           "tags": []
         },
         {
           "es": 7240,
           "kind": "L",
-          "label": "7240\u201345",
+          "label": "7240–45",
           "note": "Reclaimed after the 7:05 AM PT low.",
           "tags": []
         },
         {
           "es": 7217,
           "kind": "L",
-          "label": "7211\u201323",
+          "label": "7211–23",
           "note": "Friday's 7222.75 low at 7:05 AM PT held inside the zone.",
           "tags": []
         },
         {
           "es": 7163,
           "kind": "L",
-          "label": "7160\u201365",
+          "label": "7160–65",
           "note": "Not reached in the regular session.",
           "tags": []
         },
         {
           "es": 7122,
           "kind": "L",
-          "label": "7120\u201325",
+          "label": "7120–25",
           "note": "Not reached.",
           "tags": []
         },
         {
           "es": 6982,
           "kind": "L",
-          "label": "6982\u201393",
+          "label": "6982–93",
           "note": "Not reached.",
           "tags": []
         }

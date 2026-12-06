@@ -24,14 +24,14 @@ class I1_GammaLevels(unittest.TestCase):
         self.assertEqual((L["SPX"]["2026-12-07"]["flip"], L["SPX"]["2026-12-07"]["magnet"], L["SPX"]["2026-12-07"]["regime"]), (7387.21, 7300.0, "NEG"))
         self.assertEqual(L["SPY"]["2026-12-18"]["regime"], "NEG")
         self.assertEqual(L["SPX"]["2026-12-07"]["net_gex"], "−$985.5M")
-        self.assertIsNone(L["NDX"]["2026-12-07"])  # no free NDX board at the Friday close; page shows awaiting update
+        self.assertEqual((L["NDX"]["2026-12-07"]["flip"], L["NDX"]["2026-12-07"]["magnet"], L["NDX"]["2026-12-07"]["regime"]), (27082.87, 27000.0, "NEG"))
+        self.assertEqual(L["NDX"]["2026-12-07"]["net_gex"], "−$45.0M")
 
     def test_tables_cover_every_ticker_and_expiry(self):
         for s in ("SPX", "SPY", "QQQ", "NDX"):
             for ex in ("12/7", "12/18"):
                 self.assertRegex(WEEKLY, rf"<td>{s}</td><td>{ex}</td>")
-        self.assertIn("awaiting update", WEEKLY)
-        for s in ("SPX", "SPY", "QQQ"):
+        for s in ("SPX", "SPY", "QQQ", "NDX"):
             self.assertRegex(DAILY, rf"<td>{s}</td><td>12/7</td>")
         self.assertIn("Fri 12/4 close", DAILY); self.assertIn("FRI 12/4 CLOSE", WEEKLY); self.assertIn("Fri 12/4 close", CMD["gamma"]["h"])
 
@@ -49,9 +49,12 @@ class I2_EsNqConversion(unittest.TestCase):
         es = [r for r in CMD["tiles"] if r["h"].startswith("ES")][0]
         self.assertIn("magnet 7305.93", es["rows"][0][1])  # 12/7 7300 + 5.93
 
-    def test_nq_awaits_without_sourced_basis_and_no_equity_es(self):
-        self.assertIsNone(D["nq_basis"])
-        self.assertIn("NQ", DAILY); self.assertIn("no sourced NQ–NDX basis", DAILY)
+    def test_nq_uses_sourced_basis_and_no_equity_es(self):
+        self.assertEqual(D["nq_basis"], 29.11)
+        self.assertIn("NQ", DAILY)
+        self.assertNotIn("no sourced NQ–NDX basis", DAILY)
+        self.assertIn("<td>27029.11</td>", DAILY)  # NDX 12/7 magnet 27000 + 29.11
+        self.assertIn("<td>27111.98</td>", DAILY)  # NDX 12/7 flip 27082.87 + 29.11
         self.assertNotIn("69.49", ALL)
 
 
