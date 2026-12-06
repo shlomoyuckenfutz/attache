@@ -1,123 +1,26 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-07",
   "prior_week": [
-    "2026-11-23",
-    "2026-11-24",
-    "2026-11-25",
-    "2026-11-27"
-  ],
-  "plan_week": [
     "2026-11-30",
     "2026-12-01",
     "2026-12-02",
     "2026-12-03",
     "2026-12-04"
   ],
+  "plan_week": [
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11"
+  ],
   "have_actual": true,
   "symbols_prior": {
-    "es": {
-      "high": 7320.75,
-      "low": 6982.5,
-      "last": 7308.25,
-      "path": "BULL",
-      "phase1": "HIT",
-      "phase1_zone": [
-        7211.0,
-        7305.0
-      ],
-      "phase1_high": 7320.75,
-      "phase2": "MISSED",
-      "phase2_zone": [
-        6982.0,
-        6898.0
-      ],
-      "days": [
-        {
-          "date": "2026-11-23",
-          "hi": 7313.25,
-          "lo": 7082.5,
-          "last": 7267.0,
-          "event": false
-        },
-        {
-          "date": "2026-11-24",
-          "hi": 7271.5,
-          "lo": 7120.5,
-          "last": 7141.75,
-          "event": false
-        },
-        {
-          "date": "2026-11-25",
-          "hi": 7253.75,
-          "lo": 6982.5,
-          "last": 7247.75,
-          "event": true
-        },
-        {
-          "date": "2026-11-27",
-          "hi": 7320.75,
-          "lo": 7222.75,
-          "last": 7308.25,
-          "event": false
-        }
-      ],
-      "n_bars": 140
-    },
-    "spy": {
-      "high": 731.3,
-      "low": 695.469970703125,
-      "last": 731.3,
-      "path": "BULL",
-      "phase1": "HIT",
-      "phase1_zone": [
-        718.0,
-        727.98
-      ],
-      "phase1_high": 731.3,
-      "phase2": "MISSED",
-      "phase2_zone": [
-        695.45,
-        686.75
-      ],
-      "days": [
-        {
-          "date": "2026-11-23",
-          "hi": 728.67,
-          "lo": 713.53,
-          "last": 721.98,
-          "event": false
-        },
-        {
-          "date": "2026-11-24",
-          "hi": 722.11,
-          "lo": 712.14,
-          "last": 716.72,
-          "event": false
-        },
-        {
-          "date": "2026-11-25",
-          "hi": 719.04,
-          "lo": 695.47,
-          "last": 718.83,
-          "event": true
-        },
-        {
-          "date": "2026-11-27",
-          "hi": 731.3,
-          "lo": 719.61,
-          "last": 731.3,
-          "event": false
-        }
-      ],
-      "n_bars": 72
-    }
-  },
-  "symbols_plan": {
     "es": {
       "high": 7438.25,
       "low": 7278.25,
       "last": 7305.0,
-      "path": "BEAR",
+      "path": "CHOP / MIXED",
       "phase1": "HIT",
       "phase1_zone": [
         7408.0,
@@ -172,7 +75,7 @@
       "high": 746.6931,
       "low": 723.0,
       "last": 723.3,
-      "path": "BEAR",
+      "path": "CHOP / MIXED",
       "phase1": "HIT",
       "phase1_zone": [
         738.45,
@@ -224,5 +127,6 @@
       "n_bars": 98
     }
   },
-  "note": "Prior week = Nov 23\u201327 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Nov 30\u2013Dec 4 actual so far + forward paths only on empty day columns."
+  "symbols_plan": {},
+  "note": "Prior week = Nov 30\u2013Dec 4 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Dec 7\u201311 forward paths; last week (Nov 30\u2013Dec 4) is the plan-vs-actual chart."
 }

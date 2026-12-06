@@ -1,90 +1,90 @@
 {
   "schema": 1,
   "daily": {
-    "session": "2026-12-03",
-    "title": "Claims, ISM services & the gatekeeper",
+    "session": "2026-12-07",
+    "title": "7321 is the line \u00b7 FOMC week",
     "rows": [
       {
         "k": "close",
-        "lb": "Wed 12/2 close",
-        "t": "SPX 7,401.26 (−0.04%) · SPY 738.86 · QQQ 666.26 (−0.56%) · NDX 27,367.55 · VIX 18.38 · ES 7414.25 (regular session 7393–7438.25)"
+        "lb": "Fri 12/4 close",
+        "t": "SPX 7,297.07 (\u22121.47%) \u00b7 SPY 728.08 \u00b7 QQQ 654.41 (\u22122.64%) \u00b7 VIX 21.67 \u00b7 ES 7303.00 (regular session 7278.25\u20137384.00)"
       },
       {
         "k": "week",
-        "lb": "This week so far",
-        "t": "7327 held Monday (low 7314.50). Tuesday high 7428.25 and Wednesday high 7438.25 both broke 7420 and closed back inside 7408–7420 (Tue 7418, Wed 7414.25). After the 3:00 PM PT reopen ES undercut 7408 to 7375.50, then reversed and is tagging 7420 overnight (high 7424 as of 8:40 PM PT) — not a hold. Watch 7397."
+        "lb": "Last week",
+        "t": "Mid-week rally tagged 7408\u20137420 Tuesday, Wednesday and Thursday (highs 7428.25 / 7438.25 / 7432.25) and never held 7420 on a close. 7327 held Monday, then was lost Friday (regular-session low 7278.25, close 7303). Jobs report (payrolls \u22126,000) flushed the week back to the starting line: SPX 7297.07 vs Friday 11/27 7297.49."
       },
       {
         "k": "board",
-        "lb": "Wednesday board",
-        "t": "Thursday SPX: call wall and magnet 7410, put wall 7400, flip ≈ 7358.8, positive gamma. All-dates flip ≈ 7408.7 (≈ ES 7419.5, right at 7420), call wall 7425, put wall 7400. SPY Thursday: call wall 740, put wall 738, flip ≈ 735.8."
+        "lb": "Friday board (free read)",
+        "t": "Dealer gamma is negative. SPX all-dates flip \u2248 7370.9, call wall 7350, put wall 7290, magnet 7320, net \u2212$13.3B. Monday SPX: flip \u2248 7387, call wall 7300, put wall 7275, magnet 7300. SPY Monday: flip \u2248 734.67, call wall 733, put wall 728, magnet 730."
       },
       {
         "k": "data",
         "lb": "Data",
-        "t": "Thu 5:30 AM PT claims · 7:00 AM PT ISM services and factory orders · Fri 5:30 AM PT jobs report"
+        "t": "Sun futures reopen 3:00 PM PT \u00b7 Mon consumer credit 12:00 PM PT \u00b7 Tue FOMC begins, productivity and trade balance 5:30 AM PT \u00b7 Wed FOMC 11:00 AM PT and presser 11:30 AM PT \u00b7 Thu CPI and claims 5:30 AM PT"
       },
       {
         "k": "implied",
-        "lb": "Expected range Thu 12/3 (Wed close)",
-        "t": "SPY 734.31–743.41 (±0.62%) · SPX 7354–7448 · QQQ 659.02–673.50 (±1.09%) · ES ≈ 7365–7459"
+        "lb": "Expected range Mon 12/7 (Fri close)",
+        "t": "SPY 720.89\u2013735.27 (\u00b10.99%) \u00b7 SPX 7225.02\u20137369.12 \u00b7 QQQ 643.95\u2013664.87 (\u00b11.60%) \u00b7 ES \u2248 7231\u20137375"
       },
       {
         "k": "res",
         "lb": "Resistance",
-        "t": "SPY 738.45–739.65 (ES 7408–7420) · 741.26 dark-pool line · 741.32 Wednesday high · 7463 / 7502 / 7519 above 7430"
+        "t": "SPY 729.88 (ES 7321) \u00b7 737.46 (ES 7397) \u00b7 736.20 Friday high \u00b7 747.74 / 749.63 / 751.73 (ES 7500 / 7519 / 7540)"
       },
       {
         "k": "dec",
         "lb": "Decision",
-        "t": "ES 7408–7420 gatekeeper ≈ SPY 738.45–739.65 · 7420 hold still opens the Santa rally · 7327 major support ≈ SPY 730.37 · watch 7397 (hold → 7430 / 7463 / 7502; lose → 7370 / 7315)"
+        "t": "ES 7321 \u2248 SPY 729.88 \u00b7 break and hold opens 7397, then 7500 / 7519 / 7540 \u00b7 stay under and 7225 / 7214 come first \u00b7 7225 \u2248 SPY 720.31 has to hold for the rebound path"
       },
       {
         "k": "sup",
         "lb": "Support",
-        "t": "SPY 738.86 Wednesday close / new dark-pool line · 737.64 dark-pool line · 736.75 Wednesday low · 733.60 200-day · 730.37 (ES 7327)"
+        "t": "SPY 728.08 Friday close / 728.05 dark-pool line \u00b7 725.67 Friday low / 725.49 dark-pool line \u00b7 720.31 (ES 7225) \u00b7 719.21 (ES 7214) \u00b7 709.82 (ES 7120) \u00b7 705.83 (ES 7080)"
       },
       {
         "k": "macro",
         "lb": "This week",
-        "t": "Tue ISM 55.4 and JOLTS 7.739M · Wed ADP 76K (Oct revised to 67K) · Thu claims and ISM services · Fri jobs report 5:30 AM PT · FOMC Dec 8–9"
+        "t": "Mon consumer credit \u00b7 Tue FOMC begins \u00b7 Wed FOMC decision 11:00 AM PT \u00b7 Thu CPI and claims 5:30 AM PT \u00b7 Fri weekly expiration"
       }
     ]
   },
   "weekly": {
-    "week_start": "2026-11-30",
-    "week_end": "2026-12-04",
+    "week_start": "2026-12-07",
+    "week_end": "2026-12-11",
     "title": "Week bias & volatility",
     "rows": [
       {
         "k": "flip",
         "lb": "Bias flip",
-        "t": "Lean bullish above a 7420 hold (Santa rally door: 7500, then 7540) · 7327 has held and remains the key downside line · lose 7408 and 7393 / 7390 and 7362–65 come first · a loss of 7327 brings 7314.50, 7305–09 and 7286–87 back"
+        "t": "Cautious below 7321 \u00b7 break and hold of 7321 opens 7397, then 7500 / 7519 / 7540 \u00b7 lose 7225 / 7214 and 7120 / 7080 come first \u00b7 FOMC Wed 11:00 AM PT is the week's pivot event"
       },
       {
         "k": "vol",
         "lb": "Volatility",
-        "t": "VIX 18.38 at the Wednesday close (19.26 Tuesday, 21.96 Monday, 23.81 Friday)"
+        "t": "VIX 21.67 at the Friday close (18.46 Thursday, 18.38 Wednesday). Friday's jobs flush ended the mid-week vol crush."
       },
       {
         "k": "data",
         "lb": "Data",
-        "t": "Mon Chicago PMI (done) · Tue ISM manufacturing 55.4 and JOLTS 7.739M (done) · Wed ADP 76K (done) · Thu claims and ISM services · Fri jobs report 5:30 AM PT"
+        "t": "Sun futures reopen 3:00 PM PT \u00b7 Mon consumer credit 12:00 PM PT \u00b7 Tue FOMC begins, productivity 5:30 AM PT \u00b7 Wed FOMC 11:00 AM PT and presser 11:30 AM PT \u00b7 Thu CPI and claims 5:30 AM PT"
       },
       {
         "k": "holiday",
         "lb": "Fed",
-        "t": "FOMC Dec 8–9 · quiet period from Sat 11/28 · CPI Thu Dec 10"
+        "t": "FOMC Dec 8\u20139 \u00b7 decision Wednesday 11:00 AM PT \u00b7 press conference 11:30 AM PT \u00b7 CPI Thursday 5:30 AM PT"
       },
       {
         "k": "season",
         "lb": "Seasonality",
-        "t": "Week 49 higher 8 of the last 10 years for SPY (median +0.37%) · December higher 7 of 10 (median +1.62%) · history, not a forecast"
+        "t": "Week 50 \u00b7 December \u00b7 history, not a forecast"
       },
       {
         "k": "range",
         "lb": "Week range",
-        "t": "Fri close read to Fri 12/4: SPX 7122.59–7472.39 (±2.40%) · SPY 710.71–745.93 (±2.42%) · QQQ 627.48–674.50 · NDX 25,770.64–27,682.14"
+        "t": "Fri close read to Fri 12/11: SPX 7139.95\u20137454.19 (\u00b12.15%) \u00b7 SPY 712.36\u2013743.80 (\u00b12.16%) \u00b7 QQQ 632.36\u2013676.46 \u00b7 ES \u2248 7146\u20137460"
       }
     ]
   }

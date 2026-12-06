@@ -62,57 +62,10 @@ def _load_dp_convert():
     return float(c.get("spy_per_spx", 0.0997)), float(c.get("es_minus_spx", 34.5))
 SPY_PER_SPX, ES_MINUS_SPX = _load_dp_convert()
 
-# ── Week of Nov 23 (last week) — PLAN vs ACTUAL (Friday's plan levels as published Thu 11/26) ──
-PRIOR_WEEK = [dt.date(2026, 11, 23), dt.date(2026, 11, 24), dt.date(2026, 11, 25),
-              dt.date(2026, 11, 27)]
+# ── Week of Nov 30 (last week) — PLAN vs ACTUAL (published 7327 / 7408–7420 plan) ──
+PRIOR_WEEK = [dt.date(2026, 11, 30), dt.date(2026, 12, 1), dt.date(2026, 12, 2),
+              dt.date(2026, 12, 3), dt.date(2026, 12, 4)]
 PRIOR_ZONES = {
-  "spy": {"bull": (718.0, 727.98), "bear": (695.45, 686.75),
-          "bull_lab": "over 718 call wall → Monday high 727.98", "bear_lab": "below 695.45 → 686.75 Friday 11/20 low"},
-  "es":  {"bull": (7211.0, 7305.0), "bear": (6982.0, 6898.0),
-          "bull_lab": "reclaim 7211–23 → 7240, 7272–78, then 7305–09", "bear_lab": "lose 7160–65, then 6982–93 → 6897"},
-  "qqq": None,
-  "nq":  None,
-}
-PRIOR_SPEC = {
- "es": dict(sym="ES=F", title="/ES  ·  week of Nov 23 (plan vs actual · Fri plan levels)", fut=True, lv=[
-   (7305,"R","7305–09 control · Mon high 7313"),(7277,"R","7272–78"),(7240,"R","7240–45 Tue high"),
-   (7217,"R","7211–23 · Wed high 7214"),(7163,"S","7160–65"),
-   (7122,"S","7120–25"),(7086,"S","7086"),(7027,"S","7025–29"),
-   (6982,"S","6982–93 Wed low / Sunday FB"),(6963,"P","6960–66 unused pivot"),(6898,"S","6897–98 Fri 11/20 low"),(6846,"S","6841–51")],
-   zones=[], bull=[7217,7240,7277,7305], bear=[7163,6982,6963,6898]),
- "nq": dict(sym="NQ=F", title="/NQ  ·  week of Nov 23 (levels · no paths)", fut=True, lv=[
-   (27137,"R","27137 Mon high"),(26509.75,"R","26510 Tue high"),
-   (25027.5,"S","25027 Wed low"),(24976.5,"S","24976.5 Fri 11/20 low")],
-   zones=[], bull=[], bear=[]),
- "spy": dict(sym="SPY", title="SPY  ·  week of Nov 23 (plan vs actual · Fri plan levels)", fut=False, lv=[
-   (727.98,"R","727.98 Mon high"),(721.5,"R","721.5 Friday flip"),(718.66,"R","718.66 dark-pool line"),
-   (718,"R","718 Friday call wall"),(716.70,"P","716.70 Wed close"),
-   (715.02,"S","715.02 dark-pool line"),(700,"S","700 put wall"),(695.45,"S","695.45 Wed low"),(686.75,"S","686.75 Fri 11/20 low")],
-   zones=[], bull=[716.70,718,727.98], bear=[716.70,700,686.75]),
- "qqq": dict(sym="QQQ", title="QQQ  ·  week of Nov 23 (levels · no paths)", fut=False, lv=[
-   (657.53,"R","657.53 Mon high"),(650,"R","650 Friday call wall"),(647.7,"R","647.7 Friday flip"),
-   (640,"R","640 biggest strike"),(633.93,"P","633.93 Wed close"),
-   (607.76,"S","607.76 Wed low"),(606.23,"S","606.23 Fri 11/20 low")],
-   zones=[], bull=[], bear=[]),
-}
-PRIOR_EVENT = {  # Wed: PCE · GDP · claims 5:30 AM PT — edge ticks only
-  "day": dt.date(2026, 11, 25),
-  "label": "PCE · GDP · claims Wed 5:30 AM PT",
-  "frac_fut": 0.6, "frac_cash": 0.05,
-}
-PRIOR_DAY_NOTES = {
-  0: "7313 tag",
-  1: "Conf Bd",
-  2: "PCE·GDP",
-  3: "½ day",
-}
-
-
-# ── Week of Nov 30 (this week: month-end Monday, jobs report Friday) — forward PLAN ──
-# Sourced levels only (weekly plan + Mon Daily pivot). Paths start at the Mon pivot and move forward only.
-PLAN_WEEK_FWD = [dt.date(2026, 11, 30), dt.date(2026, 12, 1), dt.date(2026, 12, 2),
-                 dt.date(2026, 12, 3), dt.date(2026, 12, 4)]
-FWD_ZONES = {
   "spy": {"bull": (738.45, 741.32), "bear": (736.96, 733.6),
           "bull_lab": "reclaim 738.45–739.65 (ES 7408–7420) → 741.32 / 741.26, then hold 739.65 (ES 7420)", "bear_lab": "lose 738.45 → 737.64, 736.75 / 736.96, then 733.60"},
   "es":  {"bull": (7408.0, 7438.0), "bear": (7393.0, 7363.0),
@@ -120,43 +73,99 @@ FWD_ZONES = {
   "qqq": None,
   "nq":  None,
 }
-FWD_SPEC = {
- "es": dict(sym="ES=F", title="/ES  ·  week of Nov 30 (update Wed 12/2 close)", fut=True, lv=[
-   (7540,"R","7540 Santa rally target 2"),(7500,"R","7500 Santa rally target 1"),
-   (7438,"R","7438.25 Wed high"),(7430,"R","7430 acceptance over 7420"),
-   (7420,"R","7420 gatekeeper · tagged Tue/Wed, not held on the close"),(7408,"P","7408 gatekeeper · close was above, reopen under"),
-   (7393,"S","7393 Wed low"),(7390,"S","7390"),(7363,"S","7362–65"),(7327,"S","7327 major support · held Mon"),
-   (7315,"S","7314.50 Mon low"),(7307,"S","7305–09"),(7287,"S","7286–87"),(7275,"S","7272–78"),(7251,"S","7250–52"),(7217,"S","7211–23 · 7214 gap")],
+PRIOR_SPEC = {
+ "es": dict(sym="ES=F", title="/ES  ·  week of Nov 30 (plan vs actual)", fut=True, lv=[
+   (7540,"R","7540 Santa rally target 2 · not reached"),(7500,"R","7500 Santa rally target 1 · not reached"),
+   (7438,"R","7438.25 Wed high"),(7432,"R","7432.25 Thu high"),(7428,"R","7428.25 Tue high"),
+   (7420,"R","7420 gatekeeper · tagged Tue/Wed/Thu, never held on a close"),(7408,"P","7408 gatekeeper · lost Friday"),
+   (7393,"S","7393 Wed low"),(7384,"S","7384 Fri high"),(7363,"S","7362–65"),
+   (7327,"S","7327 major support · held Mon, lost Fri close 7303"),
+   (7315,"S","7314.50 Mon low · Thu overnight 7315.50"),(7303,"S","7303 Fri close"),
+   (7278,"S","7278.25 Fri regular-session low"),(7217,"S","7211–23 · 7214 gap · not reached in regular hours")],
    zones=[], bull=[7408,7420,7438,7500], bear=[7408,7393,7363,7327]),
  "nq": dict(sym="NQ=F", title="/NQ  ·  week of Nov 30 (levels · no paths)", fut=True, lv=[
-   (27613.25,"R","27613.25 Tue high"),(27553,"R","27553 Wed high"),(27415,"P","27415 Wed close area"),
-   (27239,"S","27239 Wed low / Mon high"),(26893,"S","26892.75 Mon low")],
+   (27792.75,"R","27792.75 Thu high"),(27613.25,"R","27613.25 Tue high"),(27553,"R","27553 Wed high"),
+   (27306.75,"R","27306.75 Fri high"),(26924.50,"P","26924.50 Fri close"),
+   (26818.75,"S","26818.75 Fri low"),(26893,"S","26892.75 Mon low")],
    zones=[], bull=[], bear=[]),
- "spy": dict(sym="SPY", title="SPY  ·  week of Nov 30 (update Wed 12/2 close)", fut=False, lv=[
-   (747.64,"R","747.64 (ES 7500)"),(741.32,"R","741.32 Wed high"),(741.26,"R","741.26 dark-pool line · double rejection Wed"),
-   (739.65,"R","739.65 (ES 7420 gatekeeper)"),(738.45,"P","738.45 (ES 7408 gatekeeper)"),(738.86,"S","738.86 Wed close"),
-   (737.64,"S","737.64 dark-pool line"),(736.75,"S","736.75 Wed low"),(733.60,"S","733.60 200-day"),(730.37,"S","730.37 (ES 7327)")],
+ "spy": dict(sym="SPY", title="SPY  ·  week of Nov 30 (plan vs actual)", fut=False, lv=[
+   (747.64,"R","747.64 (ES 7500) · not reached"),(741.32,"R","741.32 Wed high"),(740.74,"R","740.74 Thu high"),
+   (739.65,"R","739.65 (ES 7420 gatekeeper) · tagged, not held"),(738.45,"P","738.45 (ES 7408 gatekeeper)"),
+   (736.20,"S","736.20 Fri high"),(733.60,"S","733.60 200-day · lost Friday"),
+   (730.37,"S","730.37 (ES 7327) · lost Friday"),(728.08,"S","728.08 Fri close"),(725.67,"S","725.67 Fri low")],
    zones=[], bull=[738.45,739.65,741.32,747.64], bear=[738.45,737.64,736.75,733.60]),
  "qqq": dict(sym="QQQ", title="QQQ  ·  week of Nov 30 (levels · no paths)", fut=False, lv=[
-   (671.01,"R","671.01 Tue high"),(670,"R","670 Thursday call wall"),(669.61,"R","669.61 Wed high"),
-   (666.26,"P","666.26 Wed close"),(662.01,"S","662.01 Wed low"),(661,"S","661 Thursday put wall"),
-   (659.50,"S","659.50 Tue low"),(653.39,"S","653.39 Mon low")],
+   (675.47,"R","675.47 Thu high"),(671.01,"R","671.01 Tue high"),(669.61,"R","669.61 Wed high"),
+   (663.93,"R","663.93 Fri high"),(654.41,"P","654.41 Fri close"),
+   (652.06,"S","652.06 Fri low"),(653.39,"S","653.39 Mon low")],
    zones=[], bull=[], bear=[]),
 }
-FWD_EVENT = {  # Fri: jobs report 5:30 AM PT — edge ticks only
+PRIOR_EVENT = {  # Fri: jobs report 5:30 AM PT — edge ticks only
   "day": dt.date(2026, 12, 4),
   "label": "Jobs report Fri 5:30 AM PT",
   "frac_fut": 0.6, "frac_cash": 0.05,
 }
-FWD_DAY_NOTES = {
+PRIOR_DAY_NOTES = {
   0: "month-end",
   1: "ISM·JOLTS",
   2: "ADP",
-  3: "ISM svcs",
+  3: "claims·ISM",
   4: "NFP",
 }
-FWD_BOX = ["bias: lean bullish above a 7420 hold · 7327 held · 7408–7420 reached, not held on the close · Wed high 7438.25 / low 7393",
-           "catalysts: Thu claims · ISM services · Fri jobs report 5:30 AM PT"]
+
+
+# ── Week of Dec 7 (this week: FOMC Wednesday, CPI Thursday) — forward PLAN ──
+# Sourced levels only. Paths start at the Monday decision and move forward only.
+PLAN_WEEK_FWD = [dt.date(2026, 12, 7), dt.date(2026, 12, 8), dt.date(2026, 12, 9),
+                 dt.date(2026, 12, 10), dt.date(2026, 12, 11)]
+FWD_ZONES = {
+  "spy": {"bull": (729.88, 737.46), "bear": (720.31, 709.82),
+          "bull_lab": "break and hold 729.88 (ES 7321) → 737.46 (ES 7397), then 747.74 / 751.73", "bear_lab": "stay under 729.88 → 720.31 / 719.21 (ES 7225 / 7214), then 709.82 / 705.83"},
+  "es":  {"bull": (7321.0, 7397.0), "bear": (7225.0, 7120.0),
+          "bull_lab": "break and hold 7321 → 7397, then 7500 / 7519 / 7540", "bear_lab": "stay under 7321 → 7225 / 7214, then 7120 / 7080"},
+  "qqq": None,
+  "nq":  None,
+}
+FWD_SPEC = {
+ "es": dict(sym="ES=F", title="/ES  ·  week of Dec 7 (Fri 12/4 close)", fut=True, lv=[
+   (7540,"R","7540 weekly extreme / NVPOC"),(7519,"R","7519"),(7500,"R","7500"),
+   (7397,"R","7397 50% retrace / 200-day area"),(7384,"R","7384 Fri high · daily OTFD end"),
+   (7321,"P","7321 this week's line · inside-week high / YTD VWAP ~7316"),
+   (7303,"S","7303 Fri close"),(7278,"S","7278.25 Fri regular-session low"),
+   (7225,"S","7225 must hold for the rebound path"),(7214,"S","7214 bull gap"),
+   (7120,"S","7120"),(7080,"S","7080 weekly extreme low")],
+   zones=[], bull=[7321,7397,7500,7540], bear=[7321,7225,7214,7120,7080]),
+ "nq": dict(sym="NQ=F", title="/NQ  ·  week of Dec 7 (levels · no paths)", fut=True, lv=[
+   (27792.75,"R","27792.75 Thu high"),(27306.75,"R","27306.75 Fri high"),
+   (26924.50,"P","26924.50 Fri close"),(26818.75,"S","26818.75 Fri low")],
+   zones=[], bull=[], bear=[]),
+ "spy": dict(sym="SPY", title="SPY  ·  week of Dec 7 (Fri 12/4 close)", fut=False, lv=[
+   (751.73,"R","751.73 (ES 7540)"),(749.63,"R","749.63 (ES 7519)"),(747.74,"R","747.74 (ES 7500)"),
+   (737.46,"R","737.46 (ES 7397)"),(736.20,"R","736.20 Fri high"),
+   (729.88,"P","729.88 (ES 7321) this week's line"),(728.08,"S","728.08 Fri close"),
+   (725.67,"S","725.67 Fri low · 725.49 dark-pool line"),
+   (720.31,"S","720.31 (ES 7225)"),(719.21,"S","719.21 (ES 7214)"),
+   (709.82,"S","709.82 (ES 7120)"),(705.83,"S","705.83 (ES 7080)")],
+   zones=[], bull=[729.88,737.46,747.74,751.73], bear=[729.88,720.31,719.21,709.82]),
+ "qqq": dict(sym="QQQ", title="QQQ  ·  week of Dec 7 (levels · no paths)", fut=False, lv=[
+   (663.93,"R","663.93 Fri high"),(654.41,"P","654.41 Fri close"),
+   (652.06,"S","652.06 Fri low"),(646,"S","646"),(636,"S","636–633"),(616,"S","616"),(606,"S","606 major higher low")],
+   zones=[], bull=[], bear=[]),
+}
+FWD_EVENT = {  # Wed: FOMC decision 11:00 AM PT — edge ticks only
+  "day": dt.date(2026, 12, 9),
+  "label": "FOMC decision Wed 11:00 AM PT",
+  "frac_fut": 0.72, "frac_cash": 0.69,
+}
+FWD_DAY_NOTES = {
+  0: "credit",
+  1: "FOMC begins",
+  2: "FOMC",
+  3: "CPI",
+  4: "week exp",
+}
+FWD_BOX = ["bias: cautious below 7321 · Friday closed 7303, back inside the prior inside week · break and hold 7321 opens 7397, then 7500 / 7519 / 7540",
+           "catalysts: Sun futures reopen 3:00 PM PT · Wed FOMC 11:00 AM PT · Thu CPI 5:30 AM PT"]
 
 def _download(sym):
     """Free free_data 30m with extended hours; clean seam/garbage-wick artifacts."""
@@ -780,15 +789,15 @@ def main():
 
     scores = {}
     failures = []
-    # 1) Last week PLAN vs ACTUAL (Nov 23–27)
-    print("=== PRIOR WEEK (Nov 23–27) PLAN vs ACTUAL ===")
+    # 1) Last week PLAN vs ACTUAL (Nov 30–Dec 4)
+    print("=== PRIOR WEEK (Nov 30–Dec 4) PLAN vs ACTUAL ===")
     for k, sp in PRIOR_SPEC.items():
         try:
             p, sc = chart(k, sp, PRIOR_WEEK, PRIOR_ZONES, PRIOR_EVENT,
                           out_path=str(prior_dir / f"{k}.png"),
                           day_notes=PRIOR_DAY_NOTES,
                           mode="actual",
-                          box_title="Nov 23–27 · plan vs actual")
+                          box_title="Nov 30–Dec 4 · plan vs actual")
             print("prior", p)
             shutil.copy(p, wdir / f"{k}.png")  # default weekly charts = last week actual
             if sc:
@@ -798,8 +807,8 @@ def main():
             print(msg, flush=True)
             failures.append(msg)
 
-    # 2) This week PLAN (Nov 30–Dec 4) — actual candles so far + forward paths on empty days
-    print("=== FORWARD WEEK (Nov 30–Dec 4) PLAN ===")
+    # 2) This week PLAN (Dec 7–11) — forward paths on empty days
+    print("=== FORWARD WEEK (Dec 7–11) PLAN ===")
     fwd_scores = {}
     # FREEZE_SCORECARD=1: re-draw levels/paths but keep the published plan-week scorecard as-is
     frozen = {}
@@ -814,7 +823,7 @@ def main():
                           out_path=str(plan_dir / f"{k}.png"),
                           day_notes=FWD_DAY_NOTES,
                           mode="plan",
-                          box_title="Nov 30–Dec 4 · week plan",
+                          box_title="Dec 7–11 · week plan",
                           frozen_sc=frozen.get(k))
             print("plan", p)
             shutil.copy(p, Path(OUT) / f"{k}.png")  # daily page = this week's chart (new candles)
@@ -833,8 +842,8 @@ def main():
         "have_actual": bool(scores),
         "symbols_prior": scores,
         "symbols_plan": fwd_scores,
-        "note": "Prior week = Nov 23–27 PLAN vs ACTUAL (cleaned free_data bars). "
-                "Plan week = Nov 30–Dec 4 actual so far + forward paths only on empty day columns.",
+        "note": "Prior week = Nov 30–Dec 4 PLAN vs ACTUAL (cleaned free_data bars). "
+                "Plan week = Dec 7–11 forward paths; last week (Nov 30–Dec 4) is the plan-vs-actual chart.",
     }, indent=2), encoding="utf-8")
     try:
         (Path(__file__).resolve().parent.parent / "cache").mkdir(parents=True, exist_ok=True); Path(__file__).resolve().parent.parent.joinpath("cache/fomc_zone_status.json").write_text(
@@ -842,7 +851,7 @@ def main():
     except Exception:
         pass
     print("daily/weekly charts ->", OUT, "archive", arch)
-    print("weekly/charts (prior actual) + weekly/charts/plan (Nov 30 forward)")
+    print("weekly/charts (prior actual) + weekly/charts/plan (Dec 7 forward)")
     if failures:
         print("ERROR: chart build failed for:", "; ".join(failures), flush=True)
         raise SystemExit(1)

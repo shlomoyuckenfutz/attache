@@ -121,15 +121,19 @@ def charts_html():
         figs = _figs(prior_dir, href, have_prior)
         out.append(
             '<section class="sec" id="plan-charts"><h2>LAST WEEK · PLAN vs ACTUAL</h2>'
-            '<p>Week of <b>Nov 23–27</b> (Thanksgiving: Thu closed, Fri half day): the plan levels published for that week (Friday\'s plan, posted Thu 11/26) against the actual 30m candles. '
-            'Amber = week before; white = that week\'s actual 30m. '
-            'Green/red bands = plan bull / bear zones. Levels as right-edge ticks. Each day labeled hi / lo / close. Tap a chart to enlarge.</p>'
+            '<p>Week of <b>Nov 30–Dec 4</b> (jobs report Fri 5:30 AM PT): the plan levels published for that week (7327 major support, 7408–7420 gatekeeper, 7420 hold = Santa rally) against the completed 30m candles. '
+            '7327 held Monday (low 7314.50, recovered) and was lost Friday (regular-session low 7278.25, close 7303). '
+            '7408–7420 was tagged Tuesday, Wednesday and Thursday (highs 7428.25 / 7438.25 / 7432.25) and never held on a close. The Santa-rally path did not trigger. Friday\'s jobs report (payrolls −6,000) flushed the week back to the starting line. '
+            'Amber = week before; white = that week\'s actual 30m. Green/red bands = plan bull / bear zones. Levels as right-edge ticks. Each day labeled hi / lo / close. Tap a chart to enlarge.</p>'
             f'<div class="chg">{figs}</div></section>')
     if have_plan:
         figs = _figs(plan, "charts/plan", have_plan)
         out.append(
             '<section class="sec" id="plan-forward"><h2>THIS WEEK · PLAN</h2>'
-            '<p>Week of <b>Nov 30–Dec 4</b> (jobs report Fri 5:30 AM PT) — update Wed 12/2 close. Lean bullish above a 7420 hold; 7327 is still the major support line and it has held. Price reached the 7408–7420 gatekeeper Tuesday (high 7428.25, close 7418) and Wednesday (high 7438.25, low 7393, close 7414.25); both sessions broke 7420 and closed back inside the zone. After the 3:00 PM PT reopen ES undercut 7408 to 7375.50, then reversed and is tagging 7420 overnight (high 7424 as of 8:40 PM PT) — not a hold. Watch 7397. A break and hold of 7420 still opens the door to a Santa rally toward 7438.25 / 7430, then 7463 / 7502 / 7519, then 7540; stay under 7408 → 7397, 7393, 7390, then 7370 and 7362–65. Amber = prior week actual; white = this week\'s actual 30m so far; empty day columns show the <b>bull (green) and bear (red) paths</b> forward only — no lines through candles. Nasdaq charts show levels only. Tap a chart to enlarge.</p>'
+            '<p>Week of <b>Dec 7–11</b> (FOMC Wed 11:00 AM PT · CPI Thu 5:30 AM PT) — update Sun 12/6, Friday close. 7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. '
+            'Short-term lean is cautious below 7321 until it breaks and holds. Break and hold of 7321 opens 7397, then 7500 / 7519 / 7540. Stay under 7321 and 7225 / 7214 come first; lose that area and 7120 / 7080 are in play. '
+            'Last week\'s 7327 / 7408–7420 / 7420-hold anchors are not this week\'s lines. Size down into Wednesday\'s decision. Futures reopen Sunday 3:00 PM PT. '
+            'Amber = prior week actual; white = this week\'s actual 30m so far; empty day columns show the <b>bull (green) and bear (red) paths</b> forward only — no lines through candles. Nasdaq charts show levels only. Tap a chart to enlarge.</p>'
             f'<div class="chg">{figs}</div></section>')
     return "".join(out)
 

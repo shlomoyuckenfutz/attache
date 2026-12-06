@@ -1,358 +1,337 @@
 {
- "date": "2026-12-02",
- "title": "Wednesday 12/2 SPY close review",
- "base": "Same view as yesterday: back end of the week and possibly Monday/Tuesday pulls back to 733 with a stretch to 728 but no lower, likely a bear trap. Prevailing thesis is a dovish Fed surprise that crushes vol and rips toward 756 by or before December OpEx, with large call sweeps as the tell. Today closed at the new 738.86 dark pool, which is likely sells; volume thin ahead of FOMC.",
- "alternative": "If we do not pull back into FOMC and vol keeps compressing, the market is too complacent around the Fed and the next leg down can start from the decision, with a new low possible before year-end.",
- "trigger": "Failure to pull back into FOMC while vol keeps compressing flips to the larger-down path.",
- "direction": "DOWN",
- "levels": [
-  {
-   "spy": 756.0,
-   "es": 7586.25,
-   "kind": "PRICE",
-   "n": 1,
-   "in_take": true
+  "date": "2026-12-03",
+  "title": "Thursday 12/3 SPY close review",
+  "base": "Holding pattern into the jobs report. Same paths as Wednesday: the 733 cluster is the lower pin, with a stretch to the 729.26 dark-pool line (tagged pre-market Thursday) \u2014 a path valid only until FOMC. Thursday closed flat (SPY 739.18) after technical damage at the open on the 200-day and 20-day; a new 738.71 dark-pool print (1.4B) added to the 738 cluster. Volume only slightly higher. The 20-day death-crossed the 200-day. Institutions still not participating in size.",
+  "alternative": "Stay glued to the 738 cluster and chop into FOMC, which would keep vol subdued and set up a downturn after the decision \u2014 versus the current lean, which sets up a run toward 750 after FOMC.",
+  "trigger": "Jobs report (Friday) and whether the 733 / 729.26 pullback prints before FOMC; a hot print that the market takes poorly was flagged as a third path (write-up cut off there).",
+  "direction": "DOWN",
+  "levels": [
+    {
+      "spy": 750.0,
+      "es": 7522.52,
+      "kind": "PRICE",
+      "n": 1,
+      "in_take": true
+    },
+    {
+      "spy": 739.18,
+      "es": 7414.0,
+      "kind": "PRICE",
+      "n": 1,
+      "in_take": false
+    },
+    {
+      "spy": 738.86,
+      "es": 7410.79,
+      "kind": "DARK POOL",
+      "n": 1,
+      "in_take": false
+    },
+    {
+      "spy": 738.71,
+      "es": 7409.29,
+      "kind": "DARK POOL",
+      "n": 1,
+      "in_take": false
+    },
+    {
+      "spy": 733.0,
+      "es": 7352.01,
+      "kind": "PRICE",
+      "n": 1,
+      "in_take": true
+    },
+    {
+      "spy": 729.26,
+      "es": 7314.5,
+      "kind": "DARK POOL",
+      "n": 1,
+      "in_take": true
+    }
+  ],
+  "factor": 0.099701,
+  "history": [
+    {
+      "date": "2026-10-07",
+      "call": "UP",
+      "next": "2026-10-08",
+      "pct": -0.42,
+      "hit": false
+    },
+    {
+      "date": "2026-10-08",
+      "call": "UP",
+      "next": "2026-10-09",
+      "pct": 0.6,
+      "hit": true
+    },
+    {
+      "date": "2026-10-09",
+      "call": "DOWN",
+      "next": "2026-10-12",
+      "pct": -0.06,
+      "hit": true
+    },
+    {
+      "date": "2026-10-12",
+      "call": "DOWN",
+      "next": "2026-10-13",
+      "pct": -0.01,
+      "hit": true
+    },
+    {
+      "date": "2026-10-13",
+      "call": "DOWN",
+      "next": "2026-10-14",
+      "pct": -1.08,
+      "hit": true
+    },
+    {
+      "date": "2026-10-14",
+      "call": "UP",
+      "next": "2026-10-15",
+      "pct": 0.28,
+      "hit": true
+    },
+    {
+      "date": "2026-10-15",
+      "call": "FLAT",
+      "next": "2026-10-16",
+      "pct": -1.11,
+      "hit": false
+    },
+    {
+      "date": "2026-10-16",
+      "call": "UP",
+      "next": "2026-10-19",
+      "pct": 0.42,
+      "hit": true
+    },
+    {
+      "date": "2026-10-19",
+      "call": "UP",
+      "next": "2026-10-20",
+      "pct": 0.34,
+      "hit": true
+    },
+    {
+      "date": "2026-10-20",
+      "call": "DOWN",
+      "next": "2026-10-21",
+      "pct": 0.53,
+      "hit": false
+    },
+    {
+      "date": "2026-10-21",
+      "call": "DOWN",
+      "next": "2026-10-22",
+      "pct": -1.18,
+      "hit": true
+    },
+    {
+      "date": "2026-10-22",
+      "call": "UP",
+      "next": "2026-10-23",
+      "pct": -0.52,
+      "hit": false
+    },
+    {
+      "date": "2026-10-23",
+      "call": "UP",
+      "next": "2026-10-26",
+      "pct": 0.71,
+      "hit": true
+    },
+    {
+      "date": "2026-10-26",
+      "call": "FLAT",
+      "next": "2026-10-27",
+      "pct": 0.56,
+      "hit": false
+    },
+    {
+      "date": "2026-10-27",
+      "call": "DOWN",
+      "next": "2026-10-28",
+      "pct": 0.34,
+      "hit": false
+    },
+    {
+      "date": "2026-10-28",
+      "call": "DOWN",
+      "next": "2026-10-29",
+      "pct": -0.38,
+      "hit": true
+    },
+    {
+      "date": "2026-10-29",
+      "call": "DOWN",
+      "next": "2026-10-30",
+      "pct": -1.77,
+      "hit": true
+    },
+    {
+      "date": "2026-10-30",
+      "call": "DOWN",
+      "next": "2026-11-02",
+      "pct": -0.48,
+      "hit": true
+    },
+    {
+      "date": "2026-11-02",
+      "call": "DOWN",
+      "next": "2026-11-03",
+      "pct": 0.3,
+      "hit": false
+    },
+    {
+      "date": "2026-11-03",
+      "call": "DOWN",
+      "next": "2026-11-04",
+      "pct": 1.65,
+      "hit": false
+    },
+    {
+      "date": "2026-11-04",
+      "call": "FLAT",
+      "next": "2026-11-05",
+      "pct": -4.41,
+      "hit": false
+    },
+    {
+      "date": "2026-11-05",
+      "call": "UP",
+      "next": "2026-11-06",
+      "pct": 0.31,
+      "hit": true
+    },
+    {
+      "date": "2026-11-06",
+      "call": "DOWN",
+      "next": "2026-11-09",
+      "pct": 2.37,
+      "hit": false
+    },
+    {
+      "date": "2026-11-09",
+      "call": "FLAT",
+      "next": "2026-11-10",
+      "pct": -0.37,
+      "hit": false
+    },
+    {
+      "date": "2026-11-11",
+      "call": "DOWN",
+      "next": "2026-11-12",
+      "pct": -0.35,
+      "hit": true
+    },
+    {
+      "date": "2026-11-12",
+      "call": "DOWN",
+      "next": "2026-11-13",
+      "pct": -0.36,
+      "hit": true
+    },
+    {
+      "date": "2026-11-13",
+      "call": "FLAT",
+      "next": "2026-11-16",
+      "pct": -1.91,
+      "hit": false
+    },
+    {
+      "date": "2026-11-16",
+      "call": "UP",
+      "next": "2026-11-17",
+      "pct": -1.01,
+      "hit": false
+    },
+    {
+      "date": "2026-11-17",
+      "call": "UP",
+      "next": "2026-11-18",
+      "pct": -0.31,
+      "hit": false
+    },
+    {
+      "date": "2026-11-18",
+      "call": "UP",
+      "next": "2026-11-19",
+      "pct": -1.96,
+      "hit": false
+    },
+    {
+      "date": "2026-11-19",
+      "call": "UP",
+      "next": "2026-11-20",
+      "pct": -3.64,
+      "hit": false
+    },
+    {
+      "date": "2026-11-20",
+      "call": "DOWN",
+      "next": "2026-11-23",
+      "pct": 4.71,
+      "hit": false
+    },
+    {
+      "date": "2026-11-23",
+      "call": "FLAT",
+      "next": "2026-11-24",
+      "pct": -0.49,
+      "hit": false
+    },
+    {
+      "date": "2026-11-24",
+      "call": "DOWN",
+      "next": "2026-11-25",
+      "pct": -0.29,
+      "hit": true
+    },
+    {
+      "date": "2026-11-25",
+      "call": "DOWN",
+      "next": "2026-11-27",
+      "pct": 1.62,
+      "hit": false
+    },
+    {
+      "date": "2026-11-27",
+      "call": "DOWN",
+      "next": "2026-11-30",
+      "pct": 0.63,
+      "hit": false
+    },
+    {
+      "date": "2026-12-01",
+      "call": "FLAT",
+      "next": "2026-12-02",
+      "pct": -0.03,
+      "hit": true
+    },
+    {
+      "date": "2026-12-02",
+      "call": "DOWN",
+      "next": "2026-12-03",
+      "pct": 0.04,
+      "hit": false
+    },
+    {
+      "date": "2026-12-03",
+      "call": "DOWN",
+      "next": "2026-12-04",
+      "pct": -1.5,
+      "hit": true
+    }
+  ],
+  "hit_rate": {
+    "hits": 18,
+    "n": 39,
+    "rate": 46.2
   },
-  {
-   "spy": 755.0,
-   "es": 7576.21,
-   "kind": "PRICE",
-   "n": 2,
-   "in_take": true
-  },
-  {
-   "spy": 750.0,
-   "es": 7526.04,
-   "kind": "WALL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 740.48,
-   "es": 7430.51,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 739.0,
-   "es": 7415.66,
-   "kind": "GAMMA/GEX",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 738.86,
-   "es": 7414.25,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 738.0,
-   "es": 7405.62,
-   "kind": "DARK POOL",
-   "n": 2,
-   "in_take": false
-  },
-  {
-   "spy": 733.0,
-   "es": 7355.45,
-   "kind": "PRICE",
-   "n": 1,
-   "in_take": true
-  },
-  {
-   "spy": 728.0,
-   "es": 7305.28,
-   "kind": "PRICE",
-   "n": 1,
-   "in_take": true
-  },
-  {
-   "spy": 700.0,
-   "es": 7024.3,
-   "kind": "GAMMA/GEX",
-   "n": 1,
-   "in_take": false
-  }
- ],
- "factor": 0.099654,
- "history": [
-  {
-   "date": "2026-10-07",
-   "call": "UP",
-   "next": "2026-10-08",
-   "pct": -0.42,
-   "hit": false
-  },
-  {
-   "date": "2026-10-08",
-   "call": "UP",
-   "next": "2026-10-09",
-   "pct": 0.6,
-   "hit": true
-  },
-  {
-   "date": "2026-10-09",
-   "call": "DOWN",
-   "next": "2026-10-12",
-   "pct": -0.06,
-   "hit": true
-  },
-  {
-   "date": "2026-10-12",
-   "call": "DOWN",
-   "next": "2026-10-13",
-   "pct": -0.01,
-   "hit": true
-  },
-  {
-   "date": "2026-10-13",
-   "call": "DOWN",
-   "next": "2026-10-14",
-   "pct": -1.08,
-   "hit": true
-  },
-  {
-   "date": "2026-10-14",
-   "call": "UP",
-   "next": "2026-10-15",
-   "pct": 0.28,
-   "hit": true
-  },
-  {
-   "date": "2026-10-15",
-   "call": "FLAT",
-   "next": "2026-10-16",
-   "pct": -1.11,
-   "hit": false
-  },
-  {
-   "date": "2026-10-16",
-   "call": "UP",
-   "next": "2026-10-19",
-   "pct": 0.42,
-   "hit": true
-  },
-  {
-   "date": "2026-10-19",
-   "call": "UP",
-   "next": "2026-10-20",
-   "pct": 0.34,
-   "hit": true
-  },
-  {
-   "date": "2026-10-20",
-   "call": "DOWN",
-   "next": "2026-10-21",
-   "pct": 0.53,
-   "hit": false
-  },
-  {
-   "date": "2026-10-21",
-   "call": "DOWN",
-   "next": "2026-10-22",
-   "pct": -1.18,
-   "hit": true
-  },
-  {
-   "date": "2026-10-22",
-   "call": "UP",
-   "next": "2026-10-23",
-   "pct": -0.52,
-   "hit": false
-  },
-  {
-   "date": "2026-10-23",
-   "call": "UP",
-   "next": "2026-10-26",
-   "pct": 0.71,
-   "hit": true
-  },
-  {
-   "date": "2026-10-26",
-   "call": "FLAT",
-   "next": "2026-10-27",
-   "pct": 0.56,
-   "hit": false
-  },
-  {
-   "date": "2026-10-27",
-   "call": "DOWN",
-   "next": "2026-10-28",
-   "pct": 0.34,
-   "hit": false
-  },
-  {
-   "date": "2026-10-28",
-   "call": "DOWN",
-   "next": "2026-10-29",
-   "pct": -0.38,
-   "hit": true
-  },
-  {
-   "date": "2026-10-29",
-   "call": "DOWN",
-   "next": "2026-10-30",
-   "pct": -1.77,
-   "hit": true
-  },
-  {
-   "date": "2026-10-30",
-   "call": "DOWN",
-   "next": "2026-11-02",
-   "pct": -0.48,
-   "hit": true
-  },
-  {
-   "date": "2026-11-02",
-   "call": "DOWN",
-   "next": "2026-11-03",
-   "pct": 0.3,
-   "hit": false
-  },
-  {
-   "date": "2026-11-03",
-   "call": "DOWN",
-   "next": "2026-11-04",
-   "pct": 1.65,
-   "hit": false
-  },
-  {
-   "date": "2026-11-04",
-   "call": "FLAT",
-   "next": "2026-11-05",
-   "pct": -4.41,
-   "hit": false
-  },
-  {
-   "date": "2026-11-05",
-   "call": "UP",
-   "next": "2026-11-06",
-   "pct": 0.31,
-   "hit": true
-  },
-  {
-   "date": "2026-11-06",
-   "call": "DOWN",
-   "next": "2026-11-09",
-   "pct": 2.37,
-   "hit": false
-  },
-  {
-   "date": "2026-11-09",
-   "call": "FLAT",
-   "next": "2026-11-10",
-   "pct": -0.37,
-   "hit": false
-  },
-  {
-   "date": "2026-11-11",
-   "call": "DOWN",
-   "next": "2026-11-12",
-   "pct": -0.35,
-   "hit": true
-  },
-  {
-   "date": "2026-11-12",
-   "call": "DOWN",
-   "next": "2026-11-13",
-   "pct": -0.36,
-   "hit": true
-  },
-  {
-   "date": "2026-11-13",
-   "call": "FLAT",
-   "next": "2026-11-16",
-   "pct": -1.91,
-   "hit": false
-  },
-  {
-   "date": "2026-11-16",
-   "call": "UP",
-   "next": "2026-11-17",
-   "pct": -1.01,
-   "hit": false
-  },
-  {
-   "date": "2026-11-17",
-   "call": "UP",
-   "next": "2026-11-18",
-   "pct": -0.31,
-   "hit": false
-  },
-  {
-   "date": "2026-11-18",
-   "call": "UP",
-   "next": "2026-11-19",
-   "pct": -1.96,
-   "hit": false
-  },
-  {
-   "date": "2026-11-19",
-   "call": "UP",
-   "next": "2026-11-20",
-   "pct": -3.64,
-   "hit": false
-  },
-  {
-   "date": "2026-11-20",
-   "call": "DOWN",
-   "next": "2026-11-23",
-   "pct": 4.71,
-   "hit": false
-  },
-  {
-   "date": "2026-11-23",
-   "call": "FLAT",
-   "next": "2026-11-24",
-   "pct": -0.49,
-   "hit": false
-  },
-  {
-   "date": "2026-11-24",
-   "call": "DOWN",
-   "next": "2026-11-25",
-   "pct": -0.29,
-   "hit": true
-  },
-  {
-   "date": "2026-11-25",
-   "call": "DOWN",
-   "next": "2026-11-27",
-   "pct": 1.62,
-   "hit": false
-  },
-  {
-   "date": "2026-11-27",
-   "call": "DOWN",
-   "next": "2026-11-30",
-   "pct": 0.63,
-   "hit": false
-  },
-  {
-   "date": "2026-12-01",
-   "call": "FLAT",
-   "next": "2026-12-02",
-   "pct": -0.03,
-   "hit": true
-  },
-  {
-   "date": "2026-12-02",
-   "call": "DOWN",
-   "next": null,
-   "pct": null,
-   "hit": null
-  }
- ],
- "hit_rate": {
-  "hits": 17,
-  "n": 37,
-  "rate": 45.9
- },
- "built": "2026-12-02",
- "intraday": [],
- "intraday_date": null,
- "curated": true
+  "built": "2026-12-06",
+  "intraday": [],
+  "intraday_date": null,
+  "curated": true
 }

@@ -7,50 +7,50 @@ from tests import test_public_names as N
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = json.loads((ROOT / "pipeline/inputs/plans/addenda.json").read_text())
-PD = "2026-12-03"  # addenda session; Daily plan.json moves with the live date
+PD = "2026-12-07"  # addenda session; Daily plan.json moves with the live date
 DB, WB = A.daily_block(DATA, PD), A.weekly_block(DATA, PD)
 txt = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h))
 
 
 class Daily(unittest.TestCase):
-    def test_renders_for_thu_with_every_figure(self):
-        self.assertEqual(PD, "2026-12-03")
+    def test_renders_for_mon_with_every_figure(self):
+        self.assertEqual(PD, "2026-12-07")
         t = txt(DB)
-        self.assertIn("CLAIMS, ISM SERVICES &amp; THE GATEKEEPER · THU 12/3", DB)
-        for s in ["SPX 7,401.26 (−0.04%)", "SPY 738.86", "QQQ 666.26", "ES 7414.25", "VIX 18.38",
-                  "7327 held", "7438.25", "7428.25", "call wall and magnet 7410", "claims",
-                  "SPY 734.31–743.41 (±0.62%)", "741.26 dark-pool line", "737.64 dark-pool line",
-                  "736.75 Wednesday low", "jobs report"]:
+        self.assertIn("7321 IS THE LINE · FOMC WEEK · MON 12/7", DB)
+        for s in ["SPX 7,297.07 (−1.47%)", "SPY 728.08", "QQQ 654.41", "ES 7303.00", "VIX 21.67",
+                  "ES 7321", "7397", "7225", "7214", "FOMC",
+                  "SPY 720.89–735.27 (±0.99%)", "728.05 dark-pool line", "725.49 dark-pool line",
+                  "725.67 Friday low", "CPI"]:
             self.assertIn(s, t, s)
 
     def test_hidden_on_other_sessions(self):
-        self.assertEqual(A.daily_block(DATA, "2026-12-02"), "")
+        self.assertEqual(A.daily_block(DATA, "2026-12-04"), "")
         self.assertEqual(A.daily_block({}, PD), "")
         self.assertEqual(A.daily_block(DATA, None), "")
 
 
 class Weekly(unittest.TestCase):
     def test_renders_for_week_with_every_figure(self):
-        wb = A.weekly_block(DATA, "2026-11-30")
+        wb = A.weekly_block(DATA, "2026-12-07")
         t = txt(wb)
-        self.assertIn("WEEK BIAS &amp; VOLATILITY · NOV 30–DEC 4", wb)
-        for s in ["Lean bullish above a 7420 hold", "VIX 18.38 at the Wednesday close", "23.81 Friday", "Fri jobs report 5:30 AM PT", "FOMC Dec 8–9",
-                  "8 of the last 10 years", "SPX 7122.59–7472.39 (±2.40%)"]:
+        self.assertIn("WEEK BIAS &amp; VOLATILITY · DEC 7–11", wb)
+        for s in ["Cautious below 7321", "VIX 21.67 at the Friday close", "18.46 Thursday", "FOMC Wed 11:00 AM PT", "FOMC Dec 8–9",
+                  "Week 50", "SPX 7139.95–7454.19 (±2.15%)"]:
             self.assertIn(s, t, s)
-        self.assertEqual(A.weekly_block(DATA, "2026-12-04"), wb)
+        self.assertEqual(A.weekly_block(DATA, "2026-12-11"), wb)
         self.assertNotIn("backwardation", wb.lower()); self.assertNotIn("contango", wb.lower())
 
     def test_hidden_outside_week(self):
-        self.assertEqual(A.weekly_block(DATA, "2026-11-27"), ""); self.assertEqual(A.weekly_block(DATA, "2026-12-07"), "")
-        bad = json.loads(json.dumps(DATA)); bad["weekly"]["week_end"] = "2026-12-11"
-        self.assertEqual(A.weekly_block(bad, "2026-11-30"), "")
+        self.assertEqual(A.weekly_block(DATA, "2026-12-04"), ""); self.assertEqual(A.weekly_block(DATA, "2026-12-14"), "")
+        bad = json.loads(json.dumps(DATA)); bad["weekly"]["week_end"] = "2026-12-18"
+        self.assertEqual(A.weekly_block(bad, "2026-12-07"), "")
 
 
 class Wording(unittest.TestCase):
     def test_biggest_strike_not_called_a_put_wall(self):
         t = txt(DB)
-        self.assertIn("put wall 7400", t)
-        self.assertNotRegex(t, r"put wall 7410\b|7410 put wall")
+        self.assertIn("put wall 7275", t)
+        self.assertNotRegex(t, r"put wall 7300\b|7300 put wall")
 
     def test_stale_spy_awaiting_line_gone_from_source_and_page(self):
         import build_daily
@@ -78,7 +78,7 @@ class Hygiene(unittest.TestCase):
 
     def test_patch_idempotent_and_placed_before_positioning(self):
         import tempfile
-        for page, blk in (("daily", DB), ("weekly", A.weekly_block(DATA, "2026-11-30"))):
+        for page, blk in (("daily", DB), ("weekly", A.weekly_block(DATA, "2026-12-07"))):
             src = (ROOT / page / "index.html").read_text()
             with tempfile.TemporaryDirectory() as td:
                 p = Path(td) / "i.html"; p.write_text(src)
@@ -101,7 +101,7 @@ class Rendered(unittest.TestCase):
         base = os.environ.get("SITE_URL")
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            for page, sid, head in (("daily", "cpi-spy-levels", "CLAIMS, ISM SERVICES"), ("weekly", "week-bias-vol", "WEEK BIAS & VOLATILITY")):
+            for page, sid, head in (("daily", "cpi-spy-levels", "7321 IS THE LINE"), ("weekly", "week-bias-vol", "WEEK BIAS & VOLATILITY")):
                 pg = b.new_page(viewport={"width": 1200, "height": 900})
                 errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(f"{base}{page}/?cb=1" if base else (ROOT / page / "index.html").as_uri(), wait_until="load")

@@ -1,227 +1,162 @@
 {
   "schema": 1,
-  "asof": "2026-12-02",
-  "asof_label": "Wed 12/2 close",
-  "note": "Options positioning read after the Wed 12/2 close (open interest as last published; it refreshes before Thursday's open, so walls can move). Descriptive only, not a forecast. 'Biggest strike' = the heaviest-gamma strike for that expiry. Call wall = heaviest call-gamma strike at or above price; put wall = heaviest put-gamma strike at or below price. Regime = dealer gamma at the close price. Near-dated boards are positive gamma. SPX Thursday 12/03: call wall and magnet 7410, put wall 7400, flip ≈ 7358.8, net +$3.8B. SPX all-dates net +$3.7B, flip ≈ 7408.7 (maps to about ES 7419.5, right at the 7420 gatekeeper), call wall 7425, put wall 7400. Week 12/04: call wall 7405, put wall and magnet 7400, flip ≈ 7365.2. SPY Thursday: call wall and magnet 740, put wall 738, flip ≈ 735.8, net +$338.9M. All-dates net +$1.3B, flip ≈ 737.1, call wall 740, put wall 735. QQQ Thursday: call wall 670, put wall 661, flip ≈ 662.1; all-dates flip ≈ 665.5 with price just over it. VIX closed 18.38 (19.26 Tuesday, 21.96 Monday). ES has no index board; ES levels are SPX + 10.8 (Wed 12/2 regular-session median). ES 7414.25 at the 1:00 PM PT close.",
+  "asof": "2026-12-04",
+  "asof_label": "Fri 12/4 close \u00b7 free read Sun 12/6",
+  "note": "Options positioning from a free chain read after the Friday 12/4 close (open interest as last published over the weekend). Descriptive only, not a forecast. Dealer gamma is negative with price under the flip. SPX all-dates flip \u2248 7370.9, call wall 7350, put wall 7290, magnet 7320, net \u2212$13.3B. Monday 12/07 SPX: flip \u2248 7387, call wall 7300, put wall 7275, magnet 7300, net \u2212$985.5M. SPY Monday: flip \u2248 734.67, call wall 733, put wall 728, magnet 730, net \u2212$720.5M. All-dates SPY flip \u2248 739.6, call wall 750, put wall 715, magnet 730, net \u2212$5.6B. QQQ Monday: flip \u2248 668.62, call wall 670, put wall 649, magnet 649; all-dates flip \u2248 670.15, net \u2212$2.8B. VIX closed 21.67. ES has no index board; ES levels are SPX + 5.93 (Fri 12/4 regular-session). ES 7303.00 at the regular-session close. This replaces the last full paid board (Wed 12/2 close); expired 12/3 and 12/4 daily walls are no longer shown as current.",
   "close": {
-    "SPX": 7401.26,
-    "SPY": 738.86,
-    "QQQ": 666.26,
-    "NDX": 27367.55
+    "SPX": 7297.07,
+    "SPY": 728.08,
+    "QQQ": 654.41
   },
   "basis": {
-    "ES_minus_SPX": 10.8,
+    "ES_minus_SPX": 5.93,
     "NQ_minus_NDX": null
   },
   "expiries": [
-    "2026-12-03",
-    "2026-12-04",
+    "2026-12-07",
     "2026-12-18"
   ],
   "levels": {
     "SPX": {
-      "2026-12-03": {
-        "flip": 7358.8,
-        "magnet": 7410.0,
-        "put_wall": 7400.0,
-        "call_wall": 7410.0,
-        "net_gex": "+$3.8B",
-        "regime": "POS"
-      },
-      "2026-12-04": {
-        "flip": 7365.2,
-        "magnet": 7400.0,
-        "put_wall": 7400.0,
-        "call_wall": 7405.0,
-        "net_gex": "+$1.8B",
-        "regime": "POS"
+      "2026-12-07": {
+        "flip": 7387.21,
+        "magnet": 7300.0,
+        "put_wall": 7275.0,
+        "call_wall": 7300.0,
+        "net_gex": "\u2212$985.5M",
+        "regime": "NEG"
       },
       "2026-12-18": {
-        "flip": 7385.7,
-        "magnet": 7450.0,
-        "put_wall": 7400.0,
-        "call_wall": 7420.0,
-        "net_gex": "-$7.3B",
+        "flip": 7370.92,
+        "magnet": 7320.0,
+        "put_wall": 7290.0,
+        "call_wall": 7350.0,
+        "net_gex": "\u2212$13.3B",
         "regime": "NEG"
       }
     },
     "SPY": {
-      "2026-12-03": {
-        "flip": 735.8,
-        "magnet": 740.0,
-        "put_wall": 738.0,
-        "call_wall": 740.0,
-        "net_gex": "+$338.9M",
-        "regime": "POS"
-      },
-      "2026-12-04": {
-        "flip": 732.8,
-        "magnet": 740.0,
-        "put_wall": 735.0,
-        "call_wall": 740.0,
-        "net_gex": "+$1.7B",
-        "regime": "POS"
+      "2026-12-07": {
+        "flip": 734.67,
+        "magnet": 730.0,
+        "put_wall": 728.0,
+        "call_wall": 733.0,
+        "net_gex": "\u2212$720.5M",
+        "regime": "NEG"
       },
       "2026-12-18": {
-        "flip": 745.0,
-        "magnet": 750.0,
-        "put_wall": 730.0,
+        "flip": 739.6,
+        "magnet": 730.0,
+        "put_wall": 715.0,
         "call_wall": 750.0,
-        "net_gex": "-$1.0B",
+        "net_gex": "\u2212$5.6B",
         "regime": "NEG"
       }
     },
     "QQQ": {
-      "2026-12-03": {
-        "flip": 662.1,
-        "magnet": 665.0,
-        "put_wall": 661.0,
+      "2026-12-07": {
+        "flip": 668.62,
+        "magnet": 649.0,
+        "put_wall": 649.0,
         "call_wall": 670.0,
-        "net_gex": "+$126.9M",
-        "regime": "POS"
-      },
-      "2026-12-04": {
-        "flip": 661.2,
-        "magnet": 670.0,
-        "put_wall": 650.0,
-        "call_wall": 670.0,
-        "net_gex": "+$314.5M",
-        "regime": "POS"
-      },
-      "2026-12-18": {
-        "flip": 671.0,
-        "magnet": 680.0,
-        "put_wall": 660.0,
-        "call_wall": 680.0,
-        "net_gex": "-$468.4M",
+        "net_gex": "\u2212$657.7M",
         "regime": "NEG"
-      }
-    },
-    "NDX": {
-      "2026-12-03": {
-        "flip": 26703.4,
-        "magnet": 27700.0,
-        "put_wall": 27000.0,
-        "call_wall": 27700.0,
-        "net_gex": "+$83.8M",
-        "regime": "POS"
-      },
-      "2026-12-04": {
-        "flip": 26673.3,
-        "magnet": 27100.0,
-        "put_wall": 26500.0,
-        "call_wall": 27750.0,
-        "net_gex": "+$321.1M",
-        "regime": "POS"
       },
       "2026-12-18": {
-        "flip": 27897.3,
-        "magnet": 25850.0,
-        "put_wall": 27000.0,
-        "call_wall": 28000.0,
-        "net_gex": "-$451.2M",
+        "flip": 670.15,
+        "magnet": 650.0,
+        "put_wall": 650.0,
+        "call_wall": 680.0,
+        "net_gex": "\u2212$2.8B",
         "regime": "NEG"
       }
     }
   },
   "weekly_em": {
-    "expiry": "2026-12-04",
-    "asof_label": "Fri 11/27 close",
+    "expiry": "2026-12-11",
+    "asof_label": "Fri 12/4 close",
     "rows": [
       {
         "symbol": "SPX",
-        "pct": 2.4,
-        "lower": 7122.59,
-        "upper": 7472.39
+        "pct": 2.15,
+        "lower": 7139.95,
+        "upper": 7454.19
       },
       {
         "symbol": "SPY",
-        "pct": 2.42,
-        "lower": 710.71,
-        "upper": 745.93
+        "pct": 2.16,
+        "lower": 712.36,
+        "upper": 743.8
       },
       {
         "symbol": "QQQ",
-        "pct": 3.61,
-        "lower": 627.48,
-        "upper": 674.5
-      },
-      {
-        "symbol": "NDX",
-        "pct": 3.58,
-        "lower": 25770.64,
-        "upper": 27682.14
+        "pct": 3.37,
+        "lower": 632.36,
+        "upper": 676.46
       }
     ]
   },
   "calendar": [
     {
-      "date": "2026-12-03",
-      "utc": "2026-12-03T13:30:00Z",
-      "pt": "5:30 AM PT",
-      "name": "Jobless claims",
-      "detail": "Weekly initial jobless claims · forecast about 193K, prior 189K"
-    },
-    {
-      "date": "2026-12-03",
-      "utc": "2026-12-03T15:00:00Z",
-      "pt": "7:00 AM PT",
-      "name": "ISM services · factory orders",
-      "detail": "ISM services PMI (Nov) forecast 54.5, prior 54.5 · factory orders (Oct)"
-    },
-    {
-      "date": "2026-12-04",
-      "utc": "2026-12-04T13:30:00Z",
-      "pt": "5:30 AM PT",
-      "name": "Employment situation",
-      "detail": "November jobs report · payrolls forecast 90K (prior 165K) · unemployment 4.1% · hourly earnings 0.3%"
-    },
-    {
-      "date": "2026-12-04",
-      "utc": "2026-12-04T15:00:00Z",
-      "pt": "7:00 AM PT",
-      "name": "Michigan sentiment",
-      "detail": "University of Michigan consumer sentiment, preliminary (Dec) · forecast 52.6, prior 51.5"
+      "date": "2026-12-07",
+      "utc": "2026-12-07T20:00:00Z",
+      "pt": "12:00 PM PT",
+      "name": "Consumer credit",
+      "detail": "Consumer credit (Oct)"
     },
     {
       "date": "2026-12-08",
       "utc": "2026-12-08T00:00:00Z",
       "pt": "all day",
       "name": "FOMC begins",
-      "detail": "FOMC meeting Dec 8–9 (Fed quiet period from Sat 11/28)"
+      "detail": "FOMC meeting Dec 8\u20139"
+    },
+    {
+      "date": "2026-12-08",
+      "utc": "2026-12-08T13:30:00Z",
+      "pt": "5:30 AM PT",
+      "name": "Productivity \u00b7 trade balance",
+      "detail": "Nonfarm productivity and unit labor costs \u00b7 international trade balance"
+    },
+    {
+      "date": "2026-12-09",
+      "utc": "2026-12-09T19:00:00Z",
+      "pt": "11:00 AM PT",
+      "name": "FOMC decision",
+      "detail": "FOMC statement and rate decision \u00b7 press conference 11:30 AM PT \u00b7 SEP / dot plot"
     },
     {
       "date": "2026-12-10",
       "utc": "2026-12-10T13:30:00Z",
       "pt": "5:30 AM PT",
-      "name": "CPI",
-      "detail": "Consumer price index (Nov)"
+      "name": "CPI \u00b7 claims",
+      "detail": "Consumer price index (Nov) \u00b7 weekly jobless claims \u00b7 real earnings"
     }
   ],
   "flow": {
-    "scope": "options tape, Wed 12/2 session",
-    "net": "+$94.7M (SPY)",
-    "lean": "mixed",
-    "prints": null,
-    "calls": "$261.0M",
-    "puts": "$255.8M",
-    "put_call": "0.98",
-    "asof_label": "Wed 12/2",
+    "scope": "options tape, Fri 12/4 close \u00b7 free read Sun 12/6",
+    "net": "\u2212$983.9M (SPY)",
+    "lean": "bearish",
+    "prints": 3176036,
+    "calls": "$363.6M",
+    "puts": "$643.5M",
+    "put_call": "1.77",
+    "asof_label": "Fri 12/4 close",
     "spy_notable": [],
-    "spy_directional": "SPY calls slightly led puts on premium (put/call 0.98, net +$94.7M). QQQ went the other way: puts led, put/call 1.96, net −$227.4M. SPX net +$888.6M with put/call 1.38. Wednesday chopped inside the 7408–7420 gatekeeper after a 7438.25 high and a 7393 low."
+    "spy_directional": "SPY puts led calls (put/call 1.77), net \u2212$983.9M. QQQ put/call 2.80, net \u2212$1.1B. SPX put/call 2.39, net \u2212$2.8B."
   },
   "seasonality": {
     "SPY": {
-      "week": "Week 49 (Nov 30–Dec 4): higher 8 of the last 10 years · median +0.37% · average +0.29% · history, not a forecast",
-      "month": "December: median +1.62% · higher 7 of the last 10 years"
+      "week": "Week 50 (Dec 7\u201311) \u00b7 history, not a forecast",
+      "month": "December: median +1.62% \u00b7 higher 7 of the last 10 years"
     },
     "SPX": {
-      "week": "Week 49: higher 8 of 10 years · median +0.33% · average +0.26%",
-      "month": "December: median +1.40% · higher 6 of 10 years"
+      "week": "Week 50 \u00b7 history, not a forecast",
+      "month": "December: median +1.40% \u00b7 higher 6 of 10 years"
     },
     "QQQ": {
-      "week": "Week 49: higher 7 of 10 years · median +0.79% · average +0.60%",
-      "month": "December: median +0.87% · higher 7 of 10 years"
+      "week": "Week 50 \u00b7 history, not a forecast",
+      "month": "December: median +0.87% \u00b7 higher 7 of 10 years"
     }
   }
 }
