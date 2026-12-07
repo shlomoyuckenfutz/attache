@@ -38,8 +38,11 @@ jobs:
           end=$(( $(date -u +%s) + 345*60 ))
           while [ "$(date -u +%s)" -lt "$end" ]; do
             last=$(gh run list -R "$REPO" --workflow attache-refresh.yml --limit 1 --json createdAt -q '.[0].createdAt // ""' 2>/dev/null || echo "")
-            busy=$(gh run list -R "$REPO" --workflow attache-refresh.yml --limit 5 --json status \
-                   -q '[.[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length' 2>/dev/null || echo 0)
+            # Only runs created in the last 40 min count as active. A refresh can't live longer than its 25-min
+            # timeout, so anything older is a ghost (Mon 12/7: a dispatch sat "queued" with no jobs from 11:25 AM PT
+            # and blocked every re-dispatch, so no refresh ran until the 3:11 PM PT schedule).
+            busy=$(gh run list -R "$REPO" --workflow attache-refresh.yml --limit 5 --json status,createdAt \
+                   -q '[.[] | select((.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending") and ((now - (.createdAt|fromdateiso8601)) < 2400))] | length' 2>/dev/null || echo 0)
             now=$(date -u +%s)
             if [ -n "$last" ]; then age=$(( now - $(date -u -d "$last" +%s) )); else age=999999; fi
             dow=$(TZ=America/Los_Angeles date +%u); hm=$((10#$(TZ=America/Los_Angeles date +%H%M)))
