@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-03",
+  "as_of": "2026-12-07",
   "trades": [
     {
       "date": "2026-11-01",
@@ -2502,6 +2502,42 @@
       "net": 1550.0,
       "risk": 300.0,
       "equity": 50657.97
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7305,
+      "entry": 4.75,
+      "q_out": null,
+      "exit": null,
+      "q_out_pl": null,
+      "net": null,
+      "risk": null,
+      "equity": null
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7300,
+      "entry": 4.05,
+      "q_out": 4.9,
+      "exit": null,
+      "q_out_pl": 85.0,
+      "net": null,
+      "risk": null,
+      "equity": null
     }
   ]
 }
