@@ -2533,11 +2533,11 @@
       "strike": 7300,
       "entry": 4.05,
       "q_out": 4.9,
-      "exit": 2,
+      "exit": 4.9,
       "q_out_pl": 85.0,
-      "net": -205.0,
+      "net": 85.0,
       "risk": 205.0,
-      "equity": 50157.97
+      "equity": 50447.97
     },
     {
       "date": "2026-12-07",
@@ -2555,7 +2555,7 @@
       "q_out_pl": 70.0,
       "net": 390.0,
       "risk": 2.1,
-      "equity": 50547.97
+      "equity": 50837.97
     },
     {
       "date": "2026-12-07",
@@ -2573,7 +2573,7 @@
       "q_out_pl": 10.0,
       "net": -24.0,
       "risk": 20.0,
-      "equity": 50523.97
+      "equity": 50813.97
     },
     {
       "date": "2026-12-07",
@@ -2591,7 +2591,7 @@
       "q_out_pl": 14.0,
       "net": 71.0,
       "risk": 40.0,
-      "equity": 50594.97
+      "equity": 50884.97
     },
     {
       "date": "2026-12-07",
@@ -2609,7 +2609,7 @@
       "q_out_pl": 80.0,
       "net": 145.0,
       "risk": 2.3,
-      "equity": 50739.97
+      "equity": 51029.97
     },
     {
       "date": "2026-12-07",
@@ -2622,12 +2622,12 @@
       "pt_val": null,
       "strike": 7240,
       "entry": 6.65,
-      "q_out": null,
-      "exit": null,
-      "q_out_pl": null,
-      "net": null,
+      "q_out": 7.05,
+      "exit": 10.3,
+      "q_out_pl": 40.0,
+      "net": 365.0,
       "risk": null,
-      "equity": null
+      "equity": 51394.97
     },
     {
       "date": "2026-12-07",
@@ -2640,12 +2640,12 @@
       "pt_val": null,
       "strike": 643,
       "entry": 2.09,
-      "q_out": null,
-      "exit": null,
-      "q_out_pl": null,
-      "net": null,
+      "q_out": 2.32,
+      "exit": 3.15,
+      "q_out_pl": 23.0,
+      "net": 106.0,
       "risk": null,
-      "equity": null
+      "equity": 51500.97
     }
   ]
 }
