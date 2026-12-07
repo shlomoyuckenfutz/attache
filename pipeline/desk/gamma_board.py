@@ -470,7 +470,7 @@ def spy_week_levels(path: Path | None = None):
 def map_page(data, plan, spy_week=None, built=""):
     a = data.get("asof_label", "") if data else ""
     title = "ATTACHÉ — GAMMA MAP"
-    head = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    head = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">'
             f'<title>{title}</title>{MAP_CSS}</head><body><main>')
     if not data:
         return head + f'<h1>GAMMA MAP</h1><p class="hd">{AWAIT}</p></main></body></html>'
