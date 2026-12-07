@@ -2,21 +2,21 @@
   "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
   "plan": {
     "for_session": "2026-12-07",
-    "asof_label": "Sun 12/6 2:50 PM PT · Friday close · Monday map",
+    "asof_label": "Mon 12/7 6:15 AM PT · overnight read · Monday map",
     "bias": "LEAN CAUTIOUS BELOW 7321",
-    "headline": "Mon 12/7 — 7321 is the line · first upside 7350 then 7397 · FOMC Wed 11:00 AM PT · CPI Thu",
-    "context": "Friday closed ES 7303, back inside the prior inside week and below 7321. Last week's 7327 line was lost on the close; 7420 was tagged Tuesday, Wednesday and Thursday and never held. Monday's map: a 7321 hold opens 7350 then 7397; a stay-under opens 7284 / 7255 then 7225 / 7214. Futures reopen Sunday 3:00 PM PT. A 23-hour cash session begins Sunday 6:00 PM PT. FOMC is Wednesday 11:00 AM PT.",
+    "headline": "Mon 12/7 — ES ~7268 pre-open, under 7321 · 7316 today's split · 7264 / 7255 support · FOMC Wed 11:00 AM PT · CPI Thu",
+    "context": "Overnight (Globex from Sunday 3:00 PM PT, through 6:00 AM PT): ES high 7331.00 (Sun ~3:50 PM PT), low 7264.00 (Sun ~5:10 PM PT). The reopen poked above 7321 and failed within the hour. After the 6:00 PM PT session start the high was 7319.75 (~1:25 AM PT) — 7321 never re-tagged. ES 7267.75 at 6:00 AM PT, about 53 points under 7321 and back on the overnight low (7265.50 at 5:55 AM PT). Premarket SPY 725.16 (high 729.86 / low 724.52), QQQ 647.55 (high 655.25 / low 646.36), NQ 26584.75. VIX 22.91 at 5:54 AM PT — right at the 22.98 weakness mark. NVDA and TSLA are weak premarket.",
     "above": {
       "label": "7321",
       "es": 7321,
-      "note": "This week's line. Break and hold opens 7350, then 7397, then 7500 / 7519 / 7540. An overnight tag is not a hold.",
-      "then": "then 7350 · 7397 · 7500 · 7519 · 7540"
+      "note": "This week's line. The reopen tagged 7331 and failed under it within the hour. Reclaim 7282 → 7295 → 7316 first; only a break and hold of 7321 opens 7350, then 7397.",
+      "then": "first 7282 · 7295 · 7316 · then 7350 · 7397 · 7500 · 7519 · 7540"
     },
     "below": {
       "label": "7321",
       "es": 7321,
-      "note": "Friday closed under it at 7303. Stay under and 7284 / 7255 come first, then 7225 / 7214.",
-      "then": "then 7284 · 7255 · 7225 · 7214 · 7120 · 7080 · 7021 · 6954"
+      "note": "ES ~7268 at 6:00 AM PT, under it all night after the reopen. 7264 / 7255 first (watch traps), then 7225 / 7214.",
+      "then": "then 7264 · 7255 · 7225 · 7214 · 7200 · 7120 · 7080 · 7021 · 6954"
     },
     "levels": [
       {
@@ -81,7 +81,7 @@
         "es": 7316,
         "kind": "L",
         "label": "7316",
-        "note": "Year-to-date VWAP, just under 7321.",
+        "note": "Today's bull/bear split. Bears below, bulls above.",
         "tags": []
       },
       {
@@ -92,6 +92,13 @@
         "tags": []
       },
       {
+        "es": 7295,
+        "kind": "L",
+        "label": "7295",
+        "note": "First target after a 7282 reclaim.",
+        "tags": []
+      },
+      {
         "es": 7284,
         "kind": "L",
         "label": "7284",
@@ -99,10 +106,24 @@
         "tags": []
       },
       {
+        "es": 7282,
+        "kind": "L",
+        "label": "7282",
+        "note": "Reclaim trigger → 7295 / 7316.",
+        "tags": []
+      },
+      {
         "es": 7278,
         "kind": "L",
         "label": "7278.25",
         "note": "Friday's regular-session low.",
+        "tags": []
+      },
+      {
+        "es": 7264,
+        "kind": "L",
+        "label": "7264",
+        "note": "Overnight low area (7264.00 / 7265.50). Support with 7255; watch traps.",
         "tags": []
       },
       {
@@ -160,12 +181,13 @@
   },
   "scenarios": {
     "for_session": "2026-12-07",
-    "asof_label": "Sun 12/6 2:50 PM PT",
+    "asof_label": "Mon 12/7 6:15 AM PT",
     "cards": [
       {
         "cls": "upb",
         "title": "BULL · break and hold 7321",
         "steps": [
+          "Reclaim 7282 → 7295 → 7316 first.",
           "Break and hold 7321 (and 7316) → 7350 (last week's VAL), then 7397 / 7395. An overnight tag is not a hold.",
           "Acceptance above 7397 opens 7500 / 7519, then 7540."
         ],
@@ -184,6 +206,7 @@
         "cls": "dnb",
         "title": "BEAR · stay under 7321",
         "steps": [
+          "Under 7282 / 7316 → 7264 / 7255 (watch traps), then 7225 / 7214. Naked volume points near 7215 / 7200.",
           "Stay under 7321 → 7284 / 7255, then 7225 / 7214 (the bull gap).",
           "Lose 7225 / 7214 → 7120 / 7080, then 7021 / 6954."
         ],
@@ -219,8 +242,10 @@
   },
   "reads": {
     "for_session": "2026-12-07",
-    "asof_label": "Friday 12/4 close through Sun 12/6 2:50 PM PT",
+    "asof_label": "Friday 12/4 close through Mon 12/7 6:15 AM PT",
     "bullets": [
+      "<b>Overnight:</b> Overnight (Globex from Sunday 3:00 PM PT, through 6:00 AM PT): ES high 7331.00 (Sun ~3:50 PM PT), low 7264.00 (Sun ~5:10 PM PT). The reopen poked above 7321 and failed within the hour. After the 6:00 PM PT session start the high was 7319.75 (~1:25 AM PT) — 7321 never re-tagged. ES 7267.75 at 6:00 AM PT, about 53 points under 7321 and back on the overnight low (7265.50 at 5:55 AM PT). Premarket SPY 725.16 (high 729.86 / low 724.52), QQQ 647.55 (high 655.25 / low 646.36), NQ 26584.75. VIX 22.91 at 5:54 AM PT — right at the 22.98 weakness mark. NVDA and TSLA are weak premarket.",
+      "<b>Today:</b> 7316 is the split — bears below, bulls above. Slow, choppy tape; don't overtrade it. 7264 / 7255 support, 7225 below; 7282 reclaim → 7295 / 7316.",
       "<b>Last week:</b> 7327 held Monday (low 7314.50, recovered). Tuesday, Wednesday and Thursday all tagged 7420 (highs 7428.25 / 7438.25 / 7432.25) and closed back at 7418 / 7414.25 / 7414 — never a closing hold. Thursday's overnight session tagged 7315.50. Friday's jobs report (payrolls −6,000) lost 7327: regular-session low 7278.25, close 7303. The Santa-rally path did not trigger.",
       "<b>Friday close:</b> SPX 7297.07, SPY 728.08 (−1.50%), QQQ 654.41 (−2.64%), VIX 21.67, ES 7303.00 (regular session 7278.25–7384.00). Week from Friday 11/27: SPX 7297.49 → 7297.07, SPY 728.32 → 728.08, QQQ 650.99 → 654.41, VIX 23.81 → 21.67. Cash closed under the 200-day (~7367 SPX / ~735 SPY).",
       "<b>This week's plan:</b> 7321 is the line (inside-week high / YTD VWAP near 7316). Friday closed under it. Monday's map: break and hold of 7321 opens 7350, then 7397, then 7500 / 7519 / 7540. Stay under 7321 → 7284 / 7255, then 7225 / 7214; lose that area and 7120 / 7080 come in. 7225 has to hold if the rebound path is going to run. VIX confirmation: hold above 7397 with VIX below 20.36 = strength; hold below 7214 with VIX above 22.98 = weakness. Size down into Wednesday's FOMC and Thursday's CPI.",
@@ -362,11 +387,11 @@
     }
   },
   "vix": {
-    "asof": "2026-12-04",
-    "asof_label": "Fri 12/4 close",
+    "asof": "2026-12-07",
+    "asof_label": "Mon 12/7 5:54 AM PT premarket",
     "put_wall": 18,
     "wall": 30,
-    "note": "Closed 21.67 (18.46 Thursday, 18.38 Wednesday, 23.81 Friday 11/27). Friday's jobs flush ended the mid-week vol crush. Confirmation marks: VIX below 20.36 with a hold above 7397 reads as strength; VIX above 22.98 with a hold below 7214 reads as weakness. December walls at the last full read were still boxed 18–30."
+    "note": "22.91 at 5:54 AM PT (overnight low 21.33), up from Friday's 21.67 close and right at the 22.98 weakness mark. Closed 21.67 (18.46 Thursday, 18.38 Wednesday, 23.81 Friday 11/27). Friday's jobs flush ended the mid-week vol crush. Confirmation marks: VIX below 20.36 with a hold above 7397 reads as strength; VIX above 22.98 with a hold below 7214 reads as weakness. December walls at the last full read were still boxed 18–30."
   },
   "flow": {
     "asof": "2026-12-04",
@@ -377,14 +402,14 @@
     "sector_note": "SPY net −$983.9M, put/call 1.77. QQQ put/call 2.80, net −$1.1B. SPX net −$2.8B, put/call 2.39."
   },
   "topics": {
-    "asof": "2026-12-06",
-    "asof_label": "reads through Sun 12/6 2:50 PM PT",
+    "asof": "2026-12-07",
+    "asof_label": "reads through Mon 12/7 6:15 AM PT",
     "items": [
       {
         "group": "levels",
         "name": "ES levels plan",
         "status": "fresh",
-        "text": "7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. Monday's map: break and hold of 7321 opens 7350, then 7397, then 7500 / 7519 / 7540. Stay under 7321 → 7284 / 7255, then 7225 / 7214; lose that area and 7120 / 7080 come in. Last week's 7327 / 7408–7420 anchors are not this week's lines.",
+        "text": "Pre-open: ES ~7268, under 7321 all night after a failed reopen tag of 7331. 7316 today's split; 7264 / 7255 support; 7282 reclaim → 7295 / 7316. 7321 is the line this week. Friday closed ES 7303, back inside the prior inside week and below 7321. Monday's map: break and hold of 7321 opens 7350, then 7397, then 7500 / 7519 / 7540. Stay under 7321 → 7284 / 7255, then 7225 / 7214; lose that area and 7120 / 7080 come in. Last week's 7327 / 7408–7420 anchors are not this week's lines.",
         "where": "Plan · Ladder"
       },
       {
