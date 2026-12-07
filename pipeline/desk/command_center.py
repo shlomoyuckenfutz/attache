@@ -386,7 +386,7 @@ def build(S, now=None):
         _im_day = {0: "Monday", 1: "Tuesday", 2: "Wednesday", 3: "Thursday", 4: "Friday"}.get(date.fromisoformat(_sf).weekday(), "Next")
     except Exception:
         _im_day = "Next"
-    em_note = (f'Week bands are the Fri 11/27 close read to Fri 12/4. {E(_im_day)} session bands are from the {E(im_asof) or "chain"} snapshot '
+    em_note = ((f'Week bands are the {E(wem["asof_label"])} read to {E(dlab(wem["expiry"]))}. ' if (wem.get("asof_label") and wem.get("expiry")) else '') + f'{E(_im_day)} session bands are from the {E(im_asof) or "chain"} snapshot '
                f'(SPX {fnum(C.im_spot("SPX"))} · SPY {fnum(C.im_spot("SPY"))} · QQQ {fnum(C.im_spot("QQQ"))}). Not a guaranteed limit.') if (C.im_ok or wem.get("rows")) else "Expected-move bands awaiting update."
     vx = sw.get("vix") or {}
     vv = C.vix["last"] if C.vix else None

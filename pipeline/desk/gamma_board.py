@@ -452,11 +452,16 @@ def spy_week_levels(path: Path | None = None):
     if not m:
         return []
     out = []
+    cur = None
     for line in m.group(1).splitlines():
-        kind = "res" if "Resist" in line else "pivot" if "Pivot" in line else "sup" if "Support" in line else None
+        u = line.strip().upper()
+        if u in ("RESISTANCE", "PIVOT", "SUPPORT"):  # header-line format: values on the following line
+            cur = {"RESISTANCE": "res", "PIVOT": "pivot", "SUPPORT": "sup"}[u]
+            continue
+        kind = "res" if "Resist" in line else "pivot" if "Pivot" in line else "sup" if "Support" in line else cur
         if not kind:
             continue
-        for a, b in re.findall(r"(\d{3}(?:\.\d+)?)(?:\s*[–-]\s*(\d{3}(?:\.\d+)?))?", line.split(":", 1)[-1]):
+        for a, b in re.findall(r"(?<![\d.])(\d{3}(?:\.\d+)?)(?![\d])(?:\s*[–-]\s*(\d{3}(?:\.\d+)?))?", re.sub(r"\(ES \d{4}\)", "", line.split(":", 1)[-1])):
             lo, hi = float(a), float(b or a)
             out.append((min(lo, hi), max(lo, hi), f"{a}{'–' + b if b else ''}", kind))
     return out
@@ -502,7 +507,7 @@ def map_page(data, plan, spy_week=None, built=""):
         if sym == "ES":
             sub.append(f"ES ≈ SPX + {f(data['es_basis'], 2)} (plan basis) · SPX close {f(spot, 2)} + basis ≈ {f(spot_v, 2)} (not an ES print)")
         elif sym == "NQ":
-            sub.append(f"NQ ≈ NDX + {f(data['nq_basis'], 2)} (Fri regular-session basis) · NDX close {f(spot, 2)} + basis ≈ {f(spot_v, 2)} (not an NQ print)")
+            sub.append(f"NQ ≈ NDX + {f(data['nq_basis'], 2)} ({(_iso(data.get('asof')).strftime('%a') + ' ') if _iso(data.get('asof')) else ''}regular-session basis) · NDX close {f(spot, 2)} + basis ≈ {f(spot_v, 2)} (not an NQ print)")
         else:
             sub.append(f"close {f(spot_v, 2)}" if spot_v is not None else f"close {AWAIT}")
         if missing:

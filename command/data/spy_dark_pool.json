@@ -1,29 +1,29 @@
 {
   "label": "Dark Pool",
   "symbol": "SPY",
-  "updated": "2026-12-04",
-  "asof_note": "Spot is the Friday 12/4 close (SPY 728.08, SPX 7297.07, ES 7303.00). Conversion ES = SPX + 5.93 (Friday regular-session). The level list is split into Major and Minor, with near-duplicate lines merged (latest date, largest print kept). Prints from Thursday 12/3 through Friday 12/4 tagged levels already in the table: 739.11 (Thursday high 740.74), 737.64 (approached Friday, high 736.20), 731.58 (Friday), 728.05 (Friday close 728.08), and 725.49 (Friday low 725.67). A Thursday 738.71 print sits in the existing 738 cluster and was not added as a new unique line. No new unique lines were added (still 44 major / 30 minor). Nearest line above the close is 728.74 ($0.66); the close sat on 728.05 ($0.03). Touch/bounce stats keep their prior window.",
+  "updated": "2026-12-07",
+  "asof_note": "Spot is the Monday 12/7 close (SPY 721.14, SPX 7222.54, ES 7231.50). Conversion ES = SPX + 8.96 (Monday regular-session). The level list is split into Major and Minor, with near-duplicate lines merged (latest date, largest print kept). Monday (range 718.92–725.64) traded through 725.49, 724.50, 723.61, 722.57, 721.76, 720.66 and 719.87; the low held just above 718.66. No new unique dark-pool lines printed Monday from free sources (still 44 major / 30 minor). Nearest line above the close is 721.76 ($0.62); nearest below is 720.66 ($0.48). Touch/bounce stats keep their prior window.",
   "convert": {
-    "spy_per_spx": 0.099777,
-    "es_minus_spx": 5.93,
-    "asof": "2026-12-04",
+    "spy_per_spx": 0.099846,
+    "es_minus_spx": 8.96,
+    "asof": "2026-12-07",
     "closes": {
-      "SPY": 728.08,
-      "SPX": 7297.07,
-      "asof": "2026-12-04 close"
+      "SPY": 721.14,
+      "SPX": 7222.54,
+      "asof": "2026-12-07 close"
     },
     "prior": {
-      "spy_per_spx": 0.099829,
-      "es_minus_spx": 10.8,
-      "asof": "2026-12-02",
+      "spy_per_spx": 0.099777,
+      "es_minus_spx": 5.93,
+      "asof": "2026-12-04",
       "closes": {
-        "SPY": 738.86,
-        "SPX": 7401.26,
-        "asof": "2026-12-02 close"
+        "SPY": 728.08,
+        "SPX": 7297.07,
+        "asof": "2026-12-04 close"
       },
-      "note": "SPX = SPY \u00f7 0.099829; ES = SPX + 10.8 (Wed 2026-12-02 regular-session median). Closes: SPY 738.86, SPX 7401.26, ES 7414.25 (1:00 PM PT)."
+      "note": "SPX = SPY ÷ 0.099777; ES = SPX + 5.93 (Fri 2026-12-04 regular-session). Closes: SPY 728.08, SPX 7297.07, ES 7303.00."
     },
-    "note": "SPX = SPY \u00f7 0.099777; ES = SPX + 5.93 (Fri 2026-12-04 regular-session). Closes: SPY 728.08, SPX 7297.07, ES 7303.00."
+    "note": "SPX = SPY ÷ 0.099846; ES = SPX + 8.96 (Mon 2026-12-07 regular-session). Closes: SPY 721.14, SPX 7222.54, ES 7231.50."
   },
   "levels": [
     {
@@ -33,8 +33,8 @@
       "source_date": "2026-11-04",
       "note": "top line above the 11/4 high wick",
       "tier": "major",
-      "spx": 7781.15,
-      "es": 7787.08
+      "spx": 7775.79,
+      "es": 7784.75
     },
     {
       "spy": 773.38,
@@ -43,8 +43,8 @@
       "source_date": "2026-11-04",
       "note": "overhead",
       "tier": "major",
-      "spx": 7751.08,
-      "es": 7757.01
+      "spx": 7745.75,
+      "es": 7754.71
     },
     {
       "spy": 772.42,
@@ -53,8 +53,8 @@
       "source_date": "2026-11-04",
       "note": "overhead",
       "tier": "major",
-      "spx": 7741.46,
-      "es": 7747.39
+      "spx": 7736.13,
+      "es": 7745.09
     },
     {
       "spy": 771.22,
@@ -63,8 +63,8 @@
       "source_date": "2026-11-04",
       "note": "overhead cluster",
       "tier": "major",
-      "spx": 7729.43,
-      "es": 7735.36
+      "spx": 7724.11,
+      "es": 7733.07
     },
     {
       "spy": 770.33,
@@ -73,8 +73,8 @@
       "source_date": "2026-11-04",
       "note": "overhead cluster",
       "tier": "major",
-      "spx": 7720.51,
-      "es": 7726.44
+      "spx": 7715.2,
+      "es": 7724.16
     },
     {
       "spy": 769.73,
@@ -83,18 +83,18 @@
       "source_date": "2026-11-04",
       "note": "overhead cluster",
       "tier": "major",
-      "spx": 7714.5,
-      "es": 7720.43
+      "spx": 7709.19,
+      "es": 7718.15
     },
     {
       "spy": 769.55,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
-      "note": "furthest 0DTE make from the 11/4 overlay \u00b7 also the prior-week 769.45 desk seed",
+      "note": "furthest 0DTE make from the 11/4 overlay · also the prior-week 769.45 desk seed",
       "tier": "minor",
-      "spx": 7712.7,
-      "es": 7718.63
+      "spx": 7707.39,
+      "es": 7716.35
     },
     {
       "spy": 768.61,
@@ -103,8 +103,8 @@
       "source_date": "2026-11-04",
       "note": "rejected repeatedly 11/4; ceiling into the close",
       "tier": "major",
-      "spx": 7703.28,
-      "es": 7709.21
+      "spx": 7697.97,
+      "es": 7706.93
     },
     {
       "spy": 767.41,
@@ -113,8 +113,8 @@
       "source_date": "2026-11-04",
       "note": "11/4 session / AH tag near the close zone",
       "tier": "minor",
-      "spx": 7691.25,
-      "es": 7697.18
+      "spx": 7685.95,
+      "es": 7694.91
     },
     {
       "spy": 767.12,
@@ -123,8 +123,8 @@
       "source_date": "2026-11-04",
       "note": "retested the 11/4 afternoon; magnet into the close / AH",
       "tier": "major",
-      "spx": 7688.34,
-      "es": 7694.27
+      "spx": 7683.05,
+      "es": 7692.01
     },
     {
       "spy": 765.59,
@@ -133,8 +133,8 @@
       "source_date": "2026-11-04",
       "note": "support under the 11/4 close",
       "tier": "major",
-      "spx": 7673.01,
-      "es": 7678.94
+      "spx": 7667.73,
+      "es": 7676.69
     },
     {
       "spy": 765.4,
@@ -143,8 +143,8 @@
       "source_date": "2026-11-04",
       "note": "prior-week desk seed",
       "tier": "minor",
-      "spx": 7671.1,
-      "es": 7677.03
+      "spx": 7665.82,
+      "es": 7674.78
     },
     {
       "spy": 764.37,
@@ -153,8 +153,8 @@
       "source_date": "2026-11-13",
       "note": "support; still on the 11/13 ladder",
       "tier": "major",
-      "spx": 7660.78,
-      "es": 7666.71
+      "spx": 7655.51,
+      "es": 7664.47
     },
     {
       "spy": 762.27,
@@ -163,8 +163,8 @@
       "source_date": "2026-11-13",
       "note": "support; traded 11/11, still on the 11/13 ladder",
       "tier": "major",
-      "spx": 7639.73,
-      "es": 7645.66
+      "spx": 7634.48,
+      "es": 7643.44
     },
     {
       "spy": 759.57,
@@ -173,18 +173,18 @@
       "source_date": "2026-11-13",
       "note": "held as support 11/11; still on the 11/13 ladder",
       "tier": "major",
-      "spx": 7612.67,
-      "es": 7618.6
+      "spx": 7607.43,
+      "es": 7616.39
     },
     {
       "spy": 758.02,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder; also a prior-week seed",
+      "note": "Nov 2–6 plan ladder; also a prior-week seed",
       "tier": "minor",
-      "spx": 7597.14,
-      "es": 7603.07
+      "spx": 7591.91,
+      "es": 7600.87
     },
     {
       "spy": 757.84,
@@ -193,8 +193,8 @@
       "source_date": "2026-11-13",
       "note": "on the 11/4 and 11/13 ladders",
       "tier": "major",
-      "spx": 7595.34,
-      "es": 7601.27
+      "spx": 7590.11,
+      "es": 7599.07
     },
     {
       "spy": 757.43,
@@ -203,18 +203,18 @@
       "source_date": "2026-10-30",
       "note": "double bounce / reclaim (prior)",
       "tier": "minor",
-      "spx": 7591.23,
-      "es": 7597.16
+      "spx": 7586.0,
+      "es": 7594.96
     },
     {
       "spy": 757.0,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder; also the prior-week 757.12 desk seed",
+      "note": "Nov 2–6 plan ladder; also the prior-week 757.12 desk seed",
       "tier": "minor",
-      "spx": 7586.92,
-      "es": 7592.85
+      "spx": 7581.69,
+      "es": 7590.65
     },
     {
       "spy": 756.33,
@@ -223,18 +223,18 @@
       "source_date": "2026-11-12",
       "note": "hit 11/3; traded again 11/12",
       "tier": "major",
-      "spx": 7580.2,
-      "es": 7586.13
+      "spx": 7574.98,
+      "es": 7583.94
     },
     {
       "spy": 755.28,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder",
+      "note": "Nov 2–6 plan ladder",
       "tier": "minor",
-      "spx": 7569.68,
-      "es": 7575.61
+      "spx": 7564.47,
+      "es": 7573.43
     },
     {
       "spy": 754.6,
@@ -243,8 +243,8 @@
       "source_date": "2026-11-16",
       "note": "held 11/3; still on the mid-November ladder",
       "tier": "major",
-      "spx": 7562.86,
-      "es": 7568.79
+      "spx": 7557.66,
+      "es": 7566.62
     },
     {
       "spy": 754.07,
@@ -253,8 +253,8 @@
       "source_date": "2026-10-30",
       "note": "double print; fail opens an air pocket (prior)",
       "tier": "minor",
-      "spx": 7557.55,
-      "es": 7563.48
+      "spx": 7552.35,
+      "es": 7561.31
     },
     {
       "spy": 751.04,
@@ -263,8 +263,8 @@
       "source_date": "2026-11-16",
       "note": "hit 11/5; still on the mid-November ladder",
       "tier": "major",
-      "spx": 7527.18,
-      "es": 7533.11
+      "spx": 7522.0,
+      "es": 7530.96
     },
     {
       "spy": 750.16,
@@ -273,8 +273,8 @@
       "source_date": "2026-11-16",
       "note": "on the mid-November ladder",
       "tier": "major",
-      "spx": 7518.36,
-      "es": 7524.29
+      "spx": 7513.19,
+      "es": 7522.15
     },
     {
       "spy": 748.17,
@@ -283,8 +283,8 @@
       "source_date": "2026-11-16",
       "note": "held 11/10 and 11/13; still on the mid-November ladder",
       "tier": "major",
-      "spx": 7498.42,
-      "es": 7504.35
+      "spx": 7493.26,
+      "es": 7502.22
     },
     {
       "spy": 747.13,
@@ -293,8 +293,8 @@
       "source_date": "2026-11-16",
       "note": "tested 11/10; rejected 11/16",
       "tier": "major",
-      "spx": 7488.0,
-      "es": 7493.93
+      "spx": 7482.84,
+      "es": 7491.8
     },
     {
       "spy": 746.77,
@@ -303,8 +303,8 @@
       "source_date": "2026-10-30",
       "note": "air-pocket target (prior)",
       "tier": "minor",
-      "spx": 7484.39,
-      "es": 7490.32
+      "spx": 7479.24,
+      "es": 7488.2
     },
     {
       "spy": 745.47,
@@ -313,8 +313,8 @@
       "source_date": "2026-11-16",
       "note": "held 11/10; still on the mid-November ladder",
       "tier": "major",
-      "spx": 7471.36,
-      "es": 7477.29
+      "spx": 7466.22,
+      "es": 7475.18
     },
     {
       "spy": 744.36,
@@ -323,8 +323,8 @@
       "source_date": "2026-11-16",
       "note": "pump off it 11/4; bounce 11/16",
       "tier": "major",
-      "spx": 7460.23,
-      "es": 7466.16
+      "spx": 7455.1,
+      "es": 7464.06
     },
     {
       "spy": 742.28,
@@ -333,18 +333,18 @@
       "source_date": "2026-11-17",
       "note": "on the mid-November ladder",
       "tier": "major",
-      "spx": 7439.39,
-      "es": 7445.32
+      "spx": 7434.27,
+      "es": 7443.23
     },
     {
       "spy": 741.83,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "tier": "minor",
-      "spx": 7434.88,
-      "es": 7440.81
+      "spx": 7429.76,
+      "es": 7438.72
     },
     {
       "spy": 741.54,
@@ -353,8 +353,8 @@
       "source_date": "2026-11-05",
       "note": "11/5 $115.5M print",
       "tier": "minor",
-      "spx": 7431.97,
-      "es": 7437.9
+      "spx": 7426.86,
+      "es": 7435.82
     },
     {
       "spy": 741.26,
@@ -363,18 +363,18 @@
       "source_date": "2026-11-17",
       "note": "on the mid-November ladder",
       "tier": "major",
-      "spx": 7429.16,
-      "es": 7435.09
+      "spx": 7424.05,
+      "es": 7433.01
     },
     {
       "spy": 739.72,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
-      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1\u00a2 cluster)",
+      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1¢ cluster)",
       "tier": "minor",
-      "spx": 7413.73,
-      "es": 7419.66
+      "spx": 7408.63,
+      "es": 7417.59
     },
     {
       "spy": 739.11,
@@ -383,8 +383,8 @@
       "source_date": "2026-11-19",
       "note": "support 11/16; rejected 11/19",
       "tier": "major",
-      "spx": 7407.62,
-      "es": 7413.55
+      "spx": 7402.52,
+      "es": 7411.48
     },
     {
       "spy": 737.64,
@@ -393,58 +393,58 @@
       "source_date": "2026-11-16",
       "note": "next level down with 739.11 on 11/16",
       "tier": "major",
-      "spx": 7392.88,
-      "es": 7398.81
+      "spx": 7387.79,
+      "es": 7396.75
     },
     {
       "spy": 737.23,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 $66.6M print \u00b7 also the filled 737.10 print",
+      "note": "11/5 $66.6M print · also the filled 737.10 print",
       "tier": "minor",
-      "spx": 7388.77,
-      "es": 7394.7
+      "spx": 7383.69,
+      "es": 7392.65
     },
     {
       "spy": 736.49,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "tier": "minor",
-      "spx": 7381.36,
-      "es": 7387.29
+      "spx": 7376.28,
+      "es": 7385.24
     },
     {
       "spy": 735.41,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 $941.9M print \u2014 largest that session; overhead pivot",
+      "note": "11/5 $941.9M print — largest that session; overhead pivot",
       "tier": "minor",
-      "spx": 7370.53,
-      "es": 7376.46
+      "spx": 7365.46,
+      "es": 7374.42
     },
     {
       "spy": 734.37,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "tier": "minor",
-      "spx": 7360.11,
-      "es": 7366.04
+      "spx": 7355.04,
+      "es": 7364.0
     },
     {
       "spy": 734.16,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-18",
-      "note": "held the 11/6 open; resistance 11/17\u201311/18",
+      "note": "held the 11/6 open; resistance 11/17–11/18",
       "tier": "major",
-      "spx": 7358.01,
-      "es": 7363.94
+      "spx": 7352.94,
+      "es": 7361.9
     },
     {
       "spy": 733.09,
@@ -453,28 +453,28 @@
       "source_date": "2026-11-05",
       "note": "11/5 close-zone print",
       "tier": "minor",
-      "spx": 7347.28,
-      "es": 7353.21
+      "spx": 7342.22,
+      "es": 7351.18
     },
     {
       "spy": 732.21,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-18",
-      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) \u00b7 also an 11/5 AH fill at 732.05",
+      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) · also an 11/5 AH fill at 732.05",
       "tier": "minor",
-      "spx": 7338.46,
-      "es": 7344.39
+      "spx": 7333.41,
+      "es": 7342.37
     },
     {
       "spy": 731.85,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-19",
-      "note": "late-registered print 11/19 (12:50 PM PT wick) \u00b7 also an 11/5 AH fill at 731.78",
+      "note": "late-registered print 11/19 (12:50 PM PT wick) · also an 11/5 AH fill at 731.78",
       "tier": "minor",
-      "spx": 7334.85,
-      "es": 7340.78
+      "spx": 7329.81,
+      "es": 7338.77
     },
     {
       "spy": 731.58,
@@ -483,8 +483,8 @@
       "source_date": "2026-11-17",
       "note": "hit 11/17",
       "tier": "major",
-      "spx": 7332.15,
-      "es": 7338.08
+      "spx": 7327.1,
+      "es": 7336.06
     },
     {
       "spy": 730.02,
@@ -493,18 +493,18 @@
       "source_date": "2026-11-05",
       "note": "11/5 AH print filled (near the 730 gamma zone)",
       "tier": "minor",
-      "spx": 7316.51,
-      "es": 7322.44
+      "spx": 7311.48,
+      "es": 7320.44
     },
     {
       "spy": 729.26,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
-      "note": "older (July) line \u00b7 held 11/17 and 11/18, last line of defense that week",
+      "note": "older (July) line · held 11/17 and 11/18, last line of defense that week",
       "tier": "minor",
-      "spx": 7308.9,
-      "es": 7314.83
+      "spx": 7303.87,
+      "es": 7312.83
     },
     {
       "spy": 729.08,
@@ -513,8 +513,8 @@
       "source_date": "2026-11-05",
       "note": "11/5 AH print filled",
       "tier": "minor",
-      "spx": 7307.09,
-      "es": 7313.02
+      "spx": 7302.06,
+      "es": 7311.02
     },
     {
       "spy": 728.74,
@@ -523,8 +523,8 @@
       "source_date": "2026-11-05",
       "note": "11/5 AH print filled",
       "tier": "minor",
-      "spx": 7303.68,
-      "es": 7309.61
+      "spx": 7298.66,
+      "es": 7307.62
     },
     {
       "spy": 728.05,
@@ -533,8 +533,8 @@
       "source_date": "2026-11-05",
       "note": "11/5 AH print filled (near the AH low 727.41)",
       "tier": "minor",
-      "spx": 7296.77,
-      "es": 7302.7
+      "spx": 7291.75,
+      "es": 7300.71
     },
     {
       "spy": 727.83,
@@ -543,8 +543,8 @@
       "source_date": "2026-11-05",
       "note": "next unfilled downside print",
       "tier": "minor",
-      "spx": 7294.56,
-      "es": 7300.49
+      "spx": 7289.54,
+      "es": 7298.5
     },
     {
       "spy": 725.97,
@@ -553,8 +553,8 @@
       "source_date": "2026-11-05",
       "note": "unfilled downside print",
       "tier": "minor",
-      "spx": 7275.92,
-      "es": 7281.85
+      "spx": 7270.91,
+      "es": 7279.87
     },
     {
       "spy": 725.49,
@@ -563,8 +563,8 @@
       "source_date": "2026-11-24",
       "note": "on the 11/6 and 11/24 ladders",
       "tier": "major",
-      "spx": 7271.11,
-      "es": 7277.04
+      "spx": 7266.11,
+      "es": 7275.07
     },
     {
       "spy": 724.5,
@@ -573,8 +573,8 @@
       "source_date": "2026-11-05",
       "note": "unfilled downside print",
       "tier": "minor",
-      "spx": 7261.19,
-      "es": 7267.12
+      "spx": 7256.19,
+      "es": 7265.15
     },
     {
       "spy": 723.61,
@@ -583,8 +583,8 @@
       "source_date": "2026-11-24",
       "note": "on the 11/24 ladder",
       "tier": "major",
-      "spx": 7252.27,
-      "es": 7258.2
+      "spx": 7247.28,
+      "es": 7256.24
     },
     {
       "spy": 722.57,
@@ -593,8 +593,8 @@
       "source_date": "2026-11-05",
       "note": "unfilled downside print",
       "tier": "minor",
-      "spx": 7241.85,
-      "es": 7247.78
+      "spx": 7236.86,
+      "es": 7245.82
     },
     {
       "spy": 721.76,
@@ -603,8 +603,8 @@
       "source_date": "2026-10-31",
       "note": "desk line",
       "tier": "minor",
-      "spx": 7233.73,
-      "es": 7239.66
+      "spx": 7228.75,
+      "es": 7237.71
     },
     {
       "spy": 720.66,
@@ -613,8 +613,8 @@
       "source_date": "2026-11-24",
       "note": "rejected and retested 11/24; mark this line",
       "tier": "major",
-      "spx": 7222.7,
-      "es": 7228.63
+      "spx": 7217.73,
+      "es": 7226.69
     },
     {
       "spy": 719.87,
@@ -623,8 +623,8 @@
       "source_date": "2026-11-05",
       "note": "unfilled print (near the 720 gamma / monthly 50-day zone)",
       "tier": "minor",
-      "spx": 7214.79,
-      "es": 7220.72
+      "spx": 7209.82,
+      "es": 7218.78
     },
     {
       "spy": 718.66,
@@ -633,8 +633,8 @@
       "source_date": "2026-11-24",
       "note": "traded 11/19 on the second leg down; still on the 11/24 ladder",
       "tier": "major",
-      "spx": 7202.66,
-      "es": 7208.59
+      "spx": 7197.7,
+      "es": 7206.66
     },
     {
       "spy": 715.02,
@@ -643,8 +643,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/24 and 11/25 ladders",
       "tier": "major",
-      "spx": 7166.18,
-      "es": 7172.11
+      "spx": 7161.25,
+      "es": 7170.21
     },
     {
       "spy": 714.14,
@@ -653,8 +653,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/24 and 11/25 ladders",
       "tier": "major",
-      "spx": 7157.36,
-      "es": 7163.29
+      "spx": 7152.43,
+      "es": 7161.39
     },
     {
       "spy": 711.4,
@@ -663,8 +663,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/24 and 11/25 ladders",
       "tier": "major",
-      "spx": 7129.9,
-      "es": 7135.83
+      "spx": 7124.99,
+      "es": 7133.95
     },
     {
       "spy": 710.21,
@@ -673,8 +673,8 @@
       "source_date": "2026-11-25",
       "note": "traded 11/25; on the 11/24 and 11/25 ladders",
       "tier": "major",
-      "spx": 7117.97,
-      "es": 7123.9
+      "spx": 7113.07,
+      "es": 7122.03
     },
     {
       "spy": 708.52,
@@ -683,8 +683,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 7101.03,
-      "es": 7106.96
+      "spx": 7096.15,
+      "es": 7105.11
     },
     {
       "spy": 706.18,
@@ -693,8 +693,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 7077.58,
-      "es": 7083.51
+      "spx": 7072.71,
+      "es": 7081.67
     },
     {
       "spy": 704.03,
@@ -703,8 +703,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 7056.03,
-      "es": 7061.96
+      "spx": 7051.18,
+      "es": 7060.14
     },
     {
       "spy": 701.75,
@@ -713,8 +713,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 7033.18,
-      "es": 7039.11
+      "spx": 7028.34,
+      "es": 7037.3
     },
     {
       "spy": 699.92,
@@ -723,8 +723,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 7014.84,
-      "es": 7020.77
+      "spx": 7010.01,
+      "es": 7018.97
     },
     {
       "spy": 695.21,
@@ -733,8 +733,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 6967.64,
-      "es": 6973.57
+      "spx": 6962.84,
+      "es": 6971.8
     },
     {
       "spy": 694.06,
@@ -743,8 +743,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 6956.11,
-      "es": 6962.04
+      "spx": 6951.32,
+      "es": 6960.28
     },
     {
       "spy": 691.9,
@@ -753,8 +753,8 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 6934.46,
-      "es": 6940.39
+      "spx": 6929.69,
+      "es": 6938.65
     },
     {
       "spy": 690.36,
@@ -763,15 +763,15 @@
       "source_date": "2026-11-25",
       "note": "on the 11/25 ladder",
       "tier": "major",
-      "spx": 6919.03,
-      "es": 6924.96
+      "spx": 6914.26,
+      "es": 6923.22
     }
   ],
   "rows": [
     {
       "spy": 776.38,
-      "spx": 7781.15,
-      "es": 7787.08,
+      "spx": 7775.79,
+      "es": 7784.75,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -781,8 +781,8 @@
     },
     {
       "spy": 773.38,
-      "spx": 7751.08,
-      "es": 7757.01,
+      "spx": 7745.75,
+      "es": 7754.71,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -792,8 +792,8 @@
     },
     {
       "spy": 772.42,
-      "spx": 7741.46,
-      "es": 7747.39,
+      "spx": 7736.13,
+      "es": 7745.09,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -803,8 +803,8 @@
     },
     {
       "spy": 771.22,
-      "spx": 7729.43,
-      "es": 7735.36,
+      "spx": 7724.11,
+      "es": 7733.07,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -814,8 +814,8 @@
     },
     {
       "spy": 770.33,
-      "spx": 7720.51,
-      "es": 7726.44,
+      "spx": 7715.2,
+      "es": 7724.16,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -825,8 +825,8 @@
     },
     {
       "spy": 769.73,
-      "spx": 7714.5,
-      "es": 7720.43,
+      "spx": 7709.19,
+      "es": 7718.15,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -836,19 +836,19 @@
     },
     {
       "spy": 769.55,
-      "spx": 7712.7,
-      "es": 7718.63,
+      "spx": 7707.39,
+      "es": 7716.35,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
-      "note": "furthest 0DTE make from the 11/4 overlay \u00b7 also the prior-week 769.45 desk seed",
+      "note": "furthest 0DTE make from the 11/4 overlay · also the prior-week 769.45 desk seed",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 768.61,
-      "spx": 7703.28,
-      "es": 7709.21,
+      "spx": 7697.97,
+      "es": 7706.93,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -858,8 +858,8 @@
     },
     {
       "spy": 767.41,
-      "spx": 7691.25,
-      "es": 7697.18,
+      "spx": 7685.95,
+      "es": 7694.91,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -869,8 +869,8 @@
     },
     {
       "spy": 767.12,
-      "spx": 7688.34,
-      "es": 7694.27,
+      "spx": 7683.05,
+      "es": 7692.01,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -880,8 +880,8 @@
     },
     {
       "spy": 765.59,
-      "spx": 7673.01,
-      "es": 7678.94,
+      "spx": 7667.73,
+      "es": 7676.69,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -891,8 +891,8 @@
     },
     {
       "spy": 765.4,
-      "spx": 7671.1,
-      "es": 7677.03,
+      "spx": 7665.82,
+      "es": 7674.78,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-04",
@@ -902,8 +902,8 @@
     },
     {
       "spy": 764.37,
-      "spx": 7660.78,
-      "es": 7666.71,
+      "spx": 7655.51,
+      "es": 7664.47,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-13",
@@ -913,8 +913,8 @@
     },
     {
       "spy": 762.27,
-      "spx": 7639.73,
-      "es": 7645.66,
+      "spx": 7634.48,
+      "es": 7643.44,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-13",
@@ -924,8 +924,8 @@
     },
     {
       "spy": 759.57,
-      "spx": 7612.67,
-      "es": 7618.6,
+      "spx": 7607.43,
+      "es": 7616.39,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-13",
@@ -935,19 +935,19 @@
     },
     {
       "spy": 758.02,
-      "spx": 7597.14,
-      "es": 7603.07,
+      "spx": 7591.91,
+      "es": 7600.87,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder; also a prior-week seed",
+      "note": "Nov 2–6 plan ladder; also a prior-week seed",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 757.84,
-      "spx": 7595.34,
-      "es": 7601.27,
+      "spx": 7590.11,
+      "es": 7599.07,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-13",
@@ -957,8 +957,8 @@
     },
     {
       "spy": 757.43,
-      "spx": 7591.23,
-      "es": 7597.16,
+      "spx": 7586.0,
+      "es": 7594.96,
       "status": "prior",
       "color": "purple-dim",
       "source_date": "2026-10-30",
@@ -968,19 +968,19 @@
     },
     {
       "spy": 757.0,
-      "spx": 7586.92,
-      "es": 7592.85,
+      "spx": 7581.69,
+      "es": 7590.65,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder; also the prior-week 757.12 desk seed",
+      "note": "Nov 2–6 plan ladder; also the prior-week 757.12 desk seed",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 756.33,
-      "spx": 7580.2,
-      "es": 7586.13,
+      "spx": 7574.98,
+      "es": 7583.94,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-12",
@@ -990,19 +990,19 @@
     },
     {
       "spy": 755.28,
-      "spx": 7569.68,
-      "es": 7575.61,
+      "spx": 7564.47,
+      "es": 7573.43,
       "status": "current",
       "color": "purple",
       "source_date": "2026-10-31",
-      "note": "Nov 2\u20136 plan ladder",
+      "note": "Nov 2–6 plan ladder",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 754.6,
-      "spx": 7562.86,
-      "es": 7568.79,
+      "spx": 7557.66,
+      "es": 7566.62,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1012,8 +1012,8 @@
     },
     {
       "spy": 754.07,
-      "spx": 7557.55,
-      "es": 7563.48,
+      "spx": 7552.35,
+      "es": 7561.31,
       "status": "prior",
       "color": "purple-dim",
       "source_date": "2026-10-30",
@@ -1023,8 +1023,8 @@
     },
     {
       "spy": 751.04,
-      "spx": 7527.18,
-      "es": 7533.11,
+      "spx": 7522.0,
+      "es": 7530.96,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1034,8 +1034,8 @@
     },
     {
       "spy": 750.16,
-      "spx": 7518.36,
-      "es": 7524.29,
+      "spx": 7513.19,
+      "es": 7522.15,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1045,8 +1045,8 @@
     },
     {
       "spy": 748.17,
-      "spx": 7498.42,
-      "es": 7504.35,
+      "spx": 7493.26,
+      "es": 7502.22,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1056,8 +1056,8 @@
     },
     {
       "spy": 747.13,
-      "spx": 7488.0,
-      "es": 7493.93,
+      "spx": 7482.84,
+      "es": 7491.8,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1067,8 +1067,8 @@
     },
     {
       "spy": 746.77,
-      "spx": 7484.39,
-      "es": 7490.32,
+      "spx": 7479.24,
+      "es": 7488.2,
       "status": "prior",
       "color": "purple-dim",
       "source_date": "2026-10-30",
@@ -1078,8 +1078,8 @@
     },
     {
       "spy": 745.47,
-      "spx": 7471.36,
-      "es": 7477.29,
+      "spx": 7466.22,
+      "es": 7475.18,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1089,8 +1089,8 @@
     },
     {
       "spy": 744.36,
-      "spx": 7460.23,
-      "es": 7466.16,
+      "spx": 7455.1,
+      "es": 7464.06,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1100,8 +1100,8 @@
     },
     {
       "spy": 742.28,
-      "spx": 7439.39,
-      "es": 7445.32,
+      "spx": 7434.27,
+      "es": 7443.23,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
@@ -1111,19 +1111,19 @@
     },
     {
       "spy": 741.83,
-      "spx": 7434.88,
-      "es": 7440.81,
+      "spx": 7429.76,
+      "es": 7438.72,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 741.54,
-      "spx": 7431.97,
-      "es": 7437.9,
+      "spx": 7426.86,
+      "es": 7435.82,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1133,8 +1133,8 @@
     },
     {
       "spy": 741.26,
-      "spx": 7429.16,
-      "es": 7435.09,
+      "spx": 7424.05,
+      "es": 7433.01,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
@@ -1144,19 +1144,19 @@
     },
     {
       "spy": 739.72,
-      "spx": 7413.73,
-      "es": 7419.66,
+      "spx": 7408.63,
+      "es": 7417.59,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
-      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1\u00a2 cluster)",
+      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1¢ cluster)",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 739.11,
-      "spx": 7407.62,
-      "es": 7413.55,
+      "spx": 7402.52,
+      "es": 7411.48,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-19",
@@ -1166,8 +1166,8 @@
     },
     {
       "spy": 737.64,
-      "spx": 7392.88,
-      "es": 7398.81,
+      "spx": 7387.79,
+      "es": 7396.75,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-16",
@@ -1177,63 +1177,63 @@
     },
     {
       "spy": 737.23,
-      "spx": 7388.77,
-      "es": 7394.7,
+      "spx": 7383.69,
+      "es": 7392.65,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 $66.6M print \u00b7 also the filled 737.10 print",
+      "note": "11/5 $66.6M print · also the filled 737.10 print",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 736.49,
-      "spx": 7381.36,
-      "es": 7387.29,
+      "spx": 7376.28,
+      "es": 7385.24,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 735.41,
-      "spx": 7370.53,
-      "es": 7376.46,
+      "spx": 7365.46,
+      "es": 7374.42,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 $941.9M print \u2014 largest that session; overhead pivot",
+      "note": "11/5 $941.9M print — largest that session; overhead pivot",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 734.37,
-      "spx": 7360.11,
-      "es": 7366.04,
+      "spx": 7355.04,
+      "es": 7364.0,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 734.16,
-      "spx": 7358.01,
-      "es": 7363.94,
+      "spx": 7352.94,
+      "es": 7361.9,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-18",
-      "note": "held the 11/6 open; resistance 11/17\u201311/18",
+      "note": "held the 11/6 open; resistance 11/17–11/18",
       "type": "current",
       "tier": "major"
     },
     {
       "spy": 733.09,
-      "spx": 7347.28,
-      "es": 7353.21,
+      "spx": 7342.22,
+      "es": 7351.18,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1243,30 +1243,30 @@
     },
     {
       "spy": 732.21,
-      "spx": 7338.46,
-      "es": 7344.39,
+      "spx": 7333.41,
+      "es": 7342.37,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-18",
-      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) \u00b7 also an 11/5 AH fill at 732.05",
+      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) · also an 11/5 AH fill at 732.05",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 731.85,
-      "spx": 7334.85,
-      "es": 7340.78,
+      "spx": 7329.81,
+      "es": 7338.77,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-19",
-      "note": "late-registered print 11/19 (12:50 PM PT wick) \u00b7 also an 11/5 AH fill at 731.78",
+      "note": "late-registered print 11/19 (12:50 PM PT wick) · also an 11/5 AH fill at 731.78",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 731.58,
-      "spx": 7332.15,
-      "es": 7338.08,
+      "spx": 7327.1,
+      "es": 7336.06,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
@@ -1276,8 +1276,8 @@
     },
     {
       "spy": 730.02,
-      "spx": 7316.51,
-      "es": 7322.44,
+      "spx": 7311.48,
+      "es": 7320.44,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1287,19 +1287,19 @@
     },
     {
       "spy": 729.26,
-      "spx": 7308.9,
-      "es": 7314.83,
+      "spx": 7303.87,
+      "es": 7312.83,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-17",
-      "note": "older (July) line \u00b7 held 11/17 and 11/18, last line of defense that week",
+      "note": "older (July) line · held 11/17 and 11/18, last line of defense that week",
       "type": "current",
       "tier": "minor"
     },
     {
       "spy": 729.08,
-      "spx": 7307.09,
-      "es": 7313.02,
+      "spx": 7302.06,
+      "es": 7311.02,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1309,8 +1309,8 @@
     },
     {
       "spy": 728.74,
-      "spx": 7303.68,
-      "es": 7309.61,
+      "spx": 7298.66,
+      "es": 7307.62,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1320,8 +1320,8 @@
     },
     {
       "spy": 728.05,
-      "spx": 7296.77,
-      "es": 7302.7,
+      "spx": 7291.75,
+      "es": 7300.71,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1331,8 +1331,8 @@
     },
     {
       "spy": 727.83,
-      "spx": 7294.56,
-      "es": 7300.49,
+      "spx": 7289.54,
+      "es": 7298.5,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1342,8 +1342,8 @@
     },
     {
       "spy": 725.97,
-      "spx": 7275.92,
-      "es": 7281.85,
+      "spx": 7270.91,
+      "es": 7279.87,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1353,8 +1353,8 @@
     },
     {
       "spy": 725.49,
-      "spx": 7271.11,
-      "es": 7277.04,
+      "spx": 7266.11,
+      "es": 7275.07,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-24",
@@ -1364,8 +1364,8 @@
     },
     {
       "spy": 724.5,
-      "spx": 7261.19,
-      "es": 7267.12,
+      "spx": 7256.19,
+      "es": 7265.15,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1375,8 +1375,8 @@
     },
     {
       "spy": 723.61,
-      "spx": 7252.27,
-      "es": 7258.2,
+      "spx": 7247.28,
+      "es": 7256.24,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-24",
@@ -1386,8 +1386,8 @@
     },
     {
       "spy": 722.57,
-      "spx": 7241.85,
-      "es": 7247.78,
+      "spx": 7236.86,
+      "es": 7245.82,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1397,8 +1397,8 @@
     },
     {
       "spy": 721.76,
-      "spx": 7233.73,
-      "es": 7239.66,
+      "spx": 7228.75,
+      "es": 7237.71,
       "status": "prior",
       "color": "teal",
       "source_date": "2026-10-31",
@@ -1408,8 +1408,8 @@
     },
     {
       "spy": 720.66,
-      "spx": 7222.7,
-      "es": 7228.63,
+      "spx": 7217.73,
+      "es": 7226.69,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-24",
@@ -1419,8 +1419,8 @@
     },
     {
       "spy": 719.87,
-      "spx": 7214.79,
-      "es": 7220.72,
+      "spx": 7209.82,
+      "es": 7218.78,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-05",
@@ -1430,8 +1430,8 @@
     },
     {
       "spy": 718.66,
-      "spx": 7202.66,
-      "es": 7208.59,
+      "spx": 7197.7,
+      "es": 7206.66,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-24",
@@ -1441,8 +1441,8 @@
     },
     {
       "spy": 715.02,
-      "spx": 7166.18,
-      "es": 7172.11,
+      "spx": 7161.25,
+      "es": 7170.21,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1452,8 +1452,8 @@
     },
     {
       "spy": 714.14,
-      "spx": 7157.36,
-      "es": 7163.29,
+      "spx": 7152.43,
+      "es": 7161.39,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1463,8 +1463,8 @@
     },
     {
       "spy": 711.4,
-      "spx": 7129.9,
-      "es": 7135.83,
+      "spx": 7124.99,
+      "es": 7133.95,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1474,8 +1474,8 @@
     },
     {
       "spy": 710.21,
-      "spx": 7117.97,
-      "es": 7123.9,
+      "spx": 7113.07,
+      "es": 7122.03,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1485,8 +1485,8 @@
     },
     {
       "spy": 708.52,
-      "spx": 7101.03,
-      "es": 7106.96,
+      "spx": 7096.15,
+      "es": 7105.11,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1496,8 +1496,8 @@
     },
     {
       "spy": 706.18,
-      "spx": 7077.58,
-      "es": 7083.51,
+      "spx": 7072.71,
+      "es": 7081.67,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1507,8 +1507,8 @@
     },
     {
       "spy": 704.03,
-      "spx": 7056.03,
-      "es": 7061.96,
+      "spx": 7051.18,
+      "es": 7060.14,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1518,8 +1518,8 @@
     },
     {
       "spy": 701.75,
-      "spx": 7033.18,
-      "es": 7039.11,
+      "spx": 7028.34,
+      "es": 7037.3,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1529,8 +1529,8 @@
     },
     {
       "spy": 699.92,
-      "spx": 7014.84,
-      "es": 7020.77,
+      "spx": 7010.01,
+      "es": 7018.97,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1540,8 +1540,8 @@
     },
     {
       "spy": 695.21,
-      "spx": 6967.64,
-      "es": 6973.57,
+      "spx": 6962.84,
+      "es": 6971.8,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1551,8 +1551,8 @@
     },
     {
       "spy": 694.06,
-      "spx": 6956.11,
-      "es": 6962.04,
+      "spx": 6951.32,
+      "es": 6960.28,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1562,8 +1562,8 @@
     },
     {
       "spy": 691.9,
-      "spx": 6934.46,
-      "es": 6940.39,
+      "spx": 6929.69,
+      "es": 6938.65,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1573,8 +1573,8 @@
     },
     {
       "spy": 690.36,
-      "spx": 6919.03,
-      "es": 6924.96,
+      "spx": 6914.26,
+      "es": 6923.22,
       "status": "current",
       "color": "purple",
       "source_date": "2026-11-25",
@@ -1588,7 +1588,7 @@
     "timeframe": "4H",
     "feed": "iex",
     "session": "through 2026-11-30 close",
-    "note": "exchange 30m bars resampled to RTH 4H buckets (09:30\u201313:30, 13:30\u201316:00 ET) \u00b7 10/30\u219211/11 candles from 1m bars, same buckets \u00b7 11/11\u219211/20 candles from 1m bars, same buckets \u00b7 11/25\u219211/30 candles from 30m bars, same buckets",
+    "note": "exchange 30m bars resampled to RTH 4H buckets (09:30–13:30, 13:30–16:00 ET) · 10/30→11/11 candles from 1m bars, same buckets · 11/11→11/20 candles from 1m bars, same buckets · 11/25→11/30 candles from 30m bars, same buckets",
     "candles": [
       {
         "t": "2026-08-03T09:30:00-04:00",
@@ -2928,9 +2928,9 @@
       }
     ]
   },
-  "spot": 728.08,
-  "spot_asof": "2026-12-04 close",
-  "spot_note": "Friday 12/4 close",
+  "spot": 721.14,
+  "spot_asof": "2026-12-07 close",
+  "spot_note": "Monday 12/7 close",
   "stats_window": {
     "symbol": "SPY",
     "timeframe": "5Min",
@@ -2940,9 +2940,9 @@
     "bar_count": 10842,
     "definitions": {
       "touch": "5m bar high/low within $0.10 of level",
-      "bounce": "rejected and moved \u2265$0.50 away without closing through",
+      "bounce": "rejected and moved ≥$0.50 away without closing through",
       "break": "5m close through level and holds 2+ subsequent bars on through side",
-      "avg_bounce_reaction": "mean max excursion away from level after bounce (\u2265$0.50)",
+      "avg_bounce_reaction": "mean max excursion away from level after bounce (≥$0.50)",
       "avg_break_follow": "mean max excursion through level in ~1h after break holds"
     }
   },
@@ -3109,7 +3109,7 @@
       "avg_bounce_reaction": 1.63,
       "avg_break_follow": 1.72,
       "last_touch": "2026-10-29T19:55:00Z",
-      "note": "furthest 0DTE make from the 11/4 overlay \u00b7 also the prior-week 769.45 desk seed",
+      "note": "furthest 0DTE make from the 11/4 overlay · also the prior-week 769.45 desk seed",
       "dist": -30.69,
       "side": "BELOW",
       "cross": false,
@@ -3343,7 +3343,7 @@
       "avg_bounce_reaction": 1.65,
       "avg_break_follow": 2.31,
       "last_touch": "2026-10-30T16:40:00Z",
-      "note": "Nov 2\u20136 plan ladder; also a prior-week seed",
+      "note": "Nov 2–6 plan ladder; also a prior-week seed",
       "dist": -19.16,
       "side": "BELOW",
       "cross": false,
@@ -3362,7 +3362,7 @@
       "status": "current",
       "dist": -18.98,
       "side": "BELOW",
-      "note": "on the 11/4 and 11/13 ladders \u00b7 no touch in the baked window",
+      "note": "on the 11/4 and 11/13 ladders · no touch in the baked window",
       "cross": false,
       "above_min": null,
       "below_min": null,
@@ -3412,7 +3412,7 @@
       "avg_bounce_reaction": 1.55,
       "avg_break_follow": 2.49,
       "last_touch": "2026-10-30T16:35:00Z",
-      "note": "Nov 2\u20136 plan ladder; also the prior-week 757.12 desk seed",
+      "note": "Nov 2–6 plan ladder; also the prior-week 757.12 desk seed",
       "dist": -18.14,
       "side": "BELOW",
       "cross": false,
@@ -3464,7 +3464,7 @@
       "avg_bounce_reaction": 2.16,
       "avg_break_follow": 1.77,
       "last_touch": "2026-10-30T19:50:00Z",
-      "note": "Nov 2\u20136 plan ladder",
+      "note": "Nov 2–6 plan ladder",
       "dist": -16.42,
       "side": "BELOW",
       "cross": false,
@@ -3613,7 +3613,7 @@
       "status": "current",
       "dist": -8.27,
       "side": "BELOW",
-      "note": "tested 11/10; rejected 11/16 \u00b7 no touch in the baked window",
+      "note": "tested 11/10; rejected 11/16 · no touch in the baked window",
       "cross": false,
       "above_min": null,
       "below_min": null,
@@ -3732,7 +3732,7 @@
       "es": 7441.81,
       "type": "current",
       "status": "current",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "dist": -2.97,
       "side": "BELOW",
       "cross": false,
@@ -3801,7 +3801,7 @@
       "avg_bounce_reaction": 2.73,
       "avg_break_follow": 3.17,
       "last_touch": "2026-07-31T15:30:00Z",
-      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1\u00a2 cluster)",
+      "note": "$2.3B print 11/16 and $1.4B print 11/17 (1¢ cluster)",
       "dist": -0.86,
       "side": "BELOW",
       "cross": false,
@@ -3870,7 +3870,7 @@
       "es": 7395.73,
       "type": "current",
       "status": "current",
-      "note": "11/5 $66.6M print \u00b7 also the filled 737.10 print",
+      "note": "11/5 $66.6M print · also the filled 737.10 print",
       "dist": 1.63,
       "side": "ABOVE",
       "cross": false,
@@ -3887,7 +3887,7 @@
       "es": 7388.32,
       "type": "current",
       "status": "current",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "dist": 2.37,
       "side": "ABOVE",
       "cross": false,
@@ -3904,7 +3904,7 @@
       "es": 7377.5,
       "type": "current",
       "status": "current",
-      "note": "11/5 $941.9M print \u2014 largest that session; overhead pivot",
+      "note": "11/5 $941.9M print — largest that session; overhead pivot",
       "dist": 3.45,
       "side": "ABOVE",
       "cross": false,
@@ -3921,7 +3921,7 @@
       "es": 7367.08,
       "type": "current",
       "status": "current",
-      "note": "11/5 print \u2014 filled",
+      "note": "11/5 print — filled",
       "dist": 4.49,
       "side": "ABOVE",
       "cross": false,
@@ -3947,7 +3947,7 @@
       "avg_bounce_reaction": 2.67,
       "avg_break_follow": 2.95,
       "last_touch": "2026-07-29T19:30:00Z",
-      "note": "held the 11/6 open; resistance 11/17\u201311/18",
+      "note": "held the 11/6 open; resistance 11/17–11/18",
       "dist": 4.7,
       "side": "ABOVE",
       "cross": false,
@@ -3990,7 +3990,7 @@
       "avg_bounce_reaction": 3.77,
       "avg_break_follow": 2.88,
       "last_touch": "2026-07-29T19:45:00Z",
-      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) \u00b7 also an 11/5 AH fill at 732.05",
+      "note": "$1.3B print 11/17 and $1.1B print 11/18 (above the close and below the 200-day, likely sells) · also an 11/5 AH fill at 732.05",
       "dist": 6.65,
       "side": "ABOVE",
       "cross": false,
@@ -4016,7 +4016,7 @@
       "avg_bounce_reaction": 3.35,
       "avg_break_follow": 3.57,
       "last_touch": "2026-07-29T19:45:00Z",
-      "note": "late-registered print 11/19 (12:50 PM PT wick) \u00b7 also an 11/5 AH fill at 731.78",
+      "note": "late-registered print 11/19 (12:50 PM PT wick) · also an 11/5 AH fill at 731.78",
       "dist": 7.01,
       "side": "ABOVE",
       "cross": false,
@@ -4085,7 +4085,7 @@
       "avg_bounce_reaction": 3.64,
       "avg_break_follow": 4.56,
       "last_touch": "2026-07-29T19:55:00Z",
-      "note": "older (July) line \u00b7 held 11/17 and 11/18, last line of defense that week",
+      "note": "older (July) line · held 11/17 and 11/18, last line of defense that week",
       "dist": 9.6,
       "side": "ABOVE",
       "cross": false,

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updated_pt": "2026-12-06 08:59 PT",
-  "note": "Monday 12/7 session bands are read from the Fri 12/4 close (ATM straddle, ref = Friday regular-session close). The week-to-Friday 12/11 bands are the same Friday close read. Week bands are the whole-week range to Friday, not daily limits.",
+  "updated_pt": "2026-12-07 15:00 PT",
+  "note": "Tuesday 12/8 session bands are read from the Mon 12/7 close (ATM straddle, ref = Monday regular-session close). The week-to-Friday 12/11 band is the same Monday close read. Week bands are the whole-week range to Friday, not daily limits.",
   "daily": [
     {
       "symbol": "SPY",
@@ -43,7 +43,7 @@
       "lower": 713.4,
       "upper": 722.02,
       "move_pct": 0.6,
-      "note": "remaining-day straddle as of 11:10 AM PT, ref 717.71 \u2014 the cash session already traded 695.45\u2013718.18"
+      "note": "remaining-day straddle as of 11:10 AM PT, ref 717.71 — the cash session already traded 695.45–718.18"
     },
     {
       "symbol": "SPY",
@@ -84,6 +84,14 @@
       "upper": 735.27,
       "move_pct": 0.99,
       "note": "Fri 12/4 close read, ref 728.08 (ATM 728 straddle 7.19)"
+    },
+    {
+      "symbol": "SPY",
+      "session": "2026-12-08",
+      "lower": 715.82,
+      "upper": 726.46,
+      "move_pct": 0.74,
+      "note": "Mon 12/7 close read, ref 721.14 (ATM straddle 5.32)"
     }
   ],
   "weekly": [
@@ -124,10 +132,10 @@
       "symbol": "SPY",
       "week_start": "2026-12-07",
       "week_end": "2026-12-11",
-      "lower": 712.36,
-      "upper": 743.8,
-      "move_pct": 2.16,
-      "note": "Fri 12/4 close read to Fri 12/11 (ATM 728 straddle 15.72)"
+      "lower": 708.51,
+      "upper": 733.77,
+      "move_pct": 1.75,
+      "note": "Mon 12/7 close read to Fri 12/11 (ATM straddle 12.63)"
     }
   ]
 }
