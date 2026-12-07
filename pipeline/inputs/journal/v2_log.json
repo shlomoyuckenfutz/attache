@@ -2538,6 +2538,24 @@
       "net": null,
       "risk": null,
       "equity": null
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Put",
+      "side": "Short",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7200,
+      "entry": 4.25,
+      "q_out": 4.95,
+      "exit": null,
+      "q_out_pl": 70.0,
+      "net": null,
+      "risk": null,
+      "equity": null
     }
   ]
 }
