@@ -130,8 +130,8 @@
   "symbols_plan": {
     "es": {
       "high": 7319.75,
-      "low": 7277.75,
-      "last": 7284.75,
+      "low": 7266.0,
+      "last": 7270.25,
       "path": "BEAR",
       "phase1": "MISSED",
       "phase1_zone": [
@@ -148,12 +148,12 @@
         {
           "date": "2026-12-07",
           "hi": 7319.75,
-          "lo": 7277.75,
-          "last": 7284.75,
+          "lo": 7266.0,
+          "last": 7270.25,
           "event": false
         }
       ],
-      "n_bars": 11
+      "n_bars": 13
     }
   },
   "note": "Prior week = Nov 30\u2013Dec 4 PLAN vs ACTUAL (cleaned free_data bars). Plan week = Dec 7\u201311 forward paths; last week (Nov 30\u2013Dec 4) is the plan-vs-actual chart."
