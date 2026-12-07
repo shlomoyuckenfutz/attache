@@ -2010,9 +2010,9 @@
       "pt_val": null,
       "strike": 615,
       "entry": 4.51,
-      "q_out": 3.89,
+      "q_out": null,
       "exit": null,
-      "q_out_pl": -62.0,
+      "q_out_pl": null,
       "net": null,
       "risk": 250.0,
       "equity": null
@@ -2028,9 +2028,9 @@
       "pt_val": null,
       "strike": 510,
       "entry": 4.69,
-      "q_out": 3.7,
+      "q_out": null,
       "exit": null,
-      "q_out_pl": -99.0,
+      "q_out_pl": null,
       "net": null,
       "risk": 250.0,
       "equity": null
@@ -2551,11 +2551,29 @@
       "strike": 7200,
       "entry": 4.25,
       "q_out": 4.95,
-      "exit": null,
+      "exit": 5.4,
       "q_out_pl": 70.0,
-      "net": null,
+      "net": 115.0,
       "risk": null,
-      "equity": null
+      "equity": 50772.97
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "AVGO",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 317.5,
+      "entry": 0.42,
+      "q_out": 0.52,
+      "exit": 0.18,
+      "q_out_pl": 10.0,
+      "net": -24.0,
+      "risk": null,
+      "equity": 50748.97
     }
   ]
 }
