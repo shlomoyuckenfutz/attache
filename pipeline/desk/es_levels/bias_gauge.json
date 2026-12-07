@@ -1,31 +1,31 @@
 {
- "score": -64,
+ "score": -70,
  "label": "BEARISH",
  "px": 721.31,
- "asof": "12-07 10:45 PT",
+ "asof": "12-07 15:12 PT",
  "feed": "delayed",
- "built": "12-07 11:02 PT",
+ "built": "12-07 15:13 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "721.31 vs 722.07",
+   "x": "721.31 vs 721.54",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
-   "v": 1,
-   "x": "9=720.94 21=720.81",
+   "v": 0,
+   "x": "9=721.55 21=721.34",
    "w": 1.0
   },
   {
    "k": "ORB15",
    "d": "price vs today's 15-min opening range",
    "v": -1,
-   "x": "BELOW LOW 722.08\u2013725.64 \u00b7 confirmed break (\u00d73)",
-   "w": 4.5
+   "x": "BELOW LOW 722.08\u2013725.64",
+   "w": 1.5
   },
   {
    "k": "ON RANGE",
@@ -38,21 +38,21 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "721.31 vs flip 734.42",
+   "x": "721.31 vs flip 735.92",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "644.19 vs 664.3",
+   "x": "644.06 vs 665.48",
    "w": 0.75
   },
   {
    "k": "DEALER DELTA",
    "d": "SPY dealer-pressure delta lean (\u22121\u2026+1; \u00b10.10 dead zone)",
    "v": -1,
-   "x": "-0.54",
+   "x": "-0.49",
    "w": 0.75
   },
   {
@@ -79,8 +79,8 @@
   {
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
-   "v": 1,
-   "x": "718.27\u2013722.22",
+   "v": 0,
+   "x": "714.9\u2013727.38",
    "w": 1.0
   },
   {
@@ -94,12 +94,12 @@
    "k": "NEWS",
    "d": "news-plan bias",
    "v": 0,
-   "x": "LEAN CAUTIOUS BELOW 7321",
+   "x": "LEAN CAUTIOUS BELOW 7264",
    "w": 1.0
   }
  ],
  "news": {
-  "dir": "LEAN CAUTIOUS BELOW 7321",
-  "why": "Monday pre-open (6:15 AM PT): ES sits near 7268, about 53 points under 7321, on the overnight low. The reopen tagged 7331 and failed back under 7321 within the hour; the overnight session never got back to it. Today's split is 7316 \u2014 bears below, bulls above. First support 7264 / 7255, then 7225. 7282 is the first reclaim; it opens 7295 and 7316. VIX is 22.91, right at the 22.98 weakness mark. The weekly line is still 7321 \u2014 the prior inside-week high, Friday's afternoon rally high, and the area of the year-to-date VWAP near 7316. Friday closed ES 7303, back inside the prior inside week and below 7321. Short-term lean is cautious below 7321 until it breaks and holds. Monday's map: break and hold of 7321 opens 7350 (last week's VAL) first, then 7397 (the 50% retracement / 200-day area), then 7500 / 7519 / 7540. Stay under 7321 and 7284 / 7255 come first, then 7225 / 7214 (the bull gap); lose that area and 7120 / 7080 are in play. 7225 must hold if the rebound is going to get going. VIX confirmation: a hold above 7397 with VIX below 20.36 reads as strength; a hold below 7214 with VIX above 22.98 reads as weakness. A crowded 2018-style lower-low path is not the base case; the public lean is a higher low on this pullback, with deeper support near SPY 705 / ES 7080. Last week's 7327 / 7408\u20137420 / 7420-hold anchors are context only: 7327 was lost on Friday's close, and 7420 was tagged Tuesday, Wednesday and Thursday but never held on a close. The Santa-rally path did not trigger. Friday's November jobs report (payrolls \u22126,000) flushed the mid-week rally back to the starting line: SPX 7297.07 vs Friday 11/27 7297.49, SPY 728.08 vs 728.32, QQQ 654.41 vs 650.99, VIX 23.81 \u2192 21.67 (Thursday 18.46, Friday 21.67). Cash closed under the 200-day (~7367 SPX / ~735 SPY). FOMC is Wednesday at 11:00 AM PT (statement; press conference 11:30 AM PT); CPI and claims are Thursday 5:30 AM PT. Size down into the decision. Futures reopen Sunday 3:00 PM PT. A 23-hour cash and index-options session begins Sunday 6:00 PM PT. SPX = ES \u2212 5.93 and SPY = ES \u00d7 0.099696 (Friday regular-session basis): 7321 \u2248 SPX 7315.07 / SPY 729.88 \u00b7 7350 \u2248 SPX 7344.07 / SPY 732.77 \u00b7 7397 \u2248 SPX 7391.07 / SPY 737.46 \u00b7 7284 \u2248 SPX 7278.07 / SPY 726.19 \u00b7 7255 \u2248 SPX 7249.07 / SPY 723.24 \u00b7 7225 \u2248 SPX 7219.07 / SPY 720.31 \u00b7 7214 \u2248 SPX 7208.07 / SPY 719.21."
+  "dir": "LEAN CAUTIOUS BELOW 7264",
+  "why": "Tuesday plan (Mon 12/7 3:00 PM PT). 7225 is Tuesday's pivot and 7255 / 7264 is the shelf that must recover before any bounce can stick; bears keep full control under 7316, and 7321 is still the weekly line overhead. Monday: ES regular session 7268.50 open, 7277.00 high (6:35 AM PT), 7209.50 low (11:55 AM PT), 7231.50 close \u2014 the 7214 bull gap filled and momentum stalled there. Sunday's reopen tagged 7331 and failed under 7321 within the hour; 7321 never came back. SPX 7222.54 (\u22121.02%, range 7200.67\u20137265.63) \u00b7 SPY 721.14 (\u22120.95%, 718.92\u2013725.64) \u00b7 QQQ 644.16 (\u22121.57%, 641.28\u2013648.66) \u00b7 NDX 26454.18 (\u22121.64%) \u00b7 NQ 26490.75 (26373.50\u201326679.00) \u00b7 VIX 23.26 (+1.59, high 24.71). Semis and megacap chips led the drop; VIX closed above the 22.98 weakness mark, but ES did not hold below 7214. Hold 7225 and bounces can work to 7242, then 7255 / 7264; reclaiming 7264 opens 7277 / 7283, 7295 and 7316. Lose 7225 and 7214 / 7209.50, then 7200, come back; under 7200 the next magnet is 7172 (SPY 715, Tuesday put wall). Swing structure (SPY): 718\u2013716 next support, then 702; the 695 higher low must hold or 686 comes into play. QQQ: 646 lost, 640 then 636\u2013633 support, 616, and the 606 double bottom. Dealer gamma is negative on every index for Tuesday; SPX 7200 holds the most negative gamma. Expected move Tuesday: SPY 715.82\u2013726.46 (\u00b10.74%), SPX 7170.27\u20137274.82, QQQ 636.25\u2013652.07. FOMC Wednesday 11:00 AM PT (press conference 11:30 AM PT), CPI Thursday 5:30 AM PT. Into the decision the preferred stance is light or flat \u2014 capital preservation until the presser and its reaction. Futures reopen 3:00 PM PT. SPX = ES \u2212 8.96 and SPY = ES \u00d7 0.099722 (Monday regular-session basis): 7316 \u2248 SPX 7307.04 \u00b7 SPY 729.57 \u00b7 7264 \u2248 SPX 7255.04 \u00b7 SPY 724.38 \u00b7 7225 \u2248 SPX 7216.04 \u00b7 SPY 720.49 \u00b7 7200 \u2248 SPX 7191.04 \u00b7 SPY 718.00 \u00b7 7172 \u2248 SPX 7163.04 \u00b7 SPY 715.21."
  }
 }
