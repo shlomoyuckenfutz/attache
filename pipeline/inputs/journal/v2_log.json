@@ -2662,7 +2662,7 @@
       "exit": 10.3,
       "q_out_pl": 40.0,
       "net": 365.0,
-      "risk": null,
+      "risk": 330.0,
       "equity": 51394.97
     },
     {
@@ -2680,7 +2680,7 @@
       "exit": 3.15,
       "q_out_pl": 23.0,
       "net": 106.0,
-      "risk": null,
+      "risk": 100.0,
       "equity": 51500.97
     },
     {
@@ -2698,7 +2698,7 @@
       "exit": 9.1,
       "q_out_pl": 105.0,
       "net": 465.0,
-      "risk": null,
+      "risk": 225.0,
       "equity": 51965.97
     },
     {
@@ -2713,11 +2713,47 @@
       "strike": 7220,
       "entry": 5.8,
       "q_out": 6.5,
-      "exit": 8.25,
+      "exit": 11.6,
       "q_out_pl": 70.0,
-      "net": 245.0,
-      "risk": null,
-      "equity": 52210.97
+      "net": 580.0,
+      "risk": 285.0,
+      "equity": 52545.97
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7225,
+      "entry": 5.75,
+      "q_out": 6.55,
+      "exit": 11.55,
+      "q_out_pl": 80.0,
+      "net": 580.0,
+      "risk": 300.0,
+      "equity": 53125.97
+    },
+    {
+      "date": "2026-12-07",
+      "sym": "/ES",
+      "root": "ES",
+      "inst": "Futures",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": 50,
+      "strike": 7211,
+      "entry": 7211,
+      "q_out": 7220,
+      "exit": 7229,
+      "q_out_pl": 450.0,
+      "net": 900.0,
+      "risk": 500.0,
+      "equity": 54025.97
     }
   ]
 }
