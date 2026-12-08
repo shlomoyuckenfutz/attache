@@ -1,54 +1,39 @@
-"""Bloomberg By Attaché: monitor quotes, chart series and desk side panels (free delayed data only).
+"""Bloomberg By Attaché: monitor quotes, chart series, desk side panels and view data (free delayed data only).
 
-Writes <site>/bloomberg/d/<DIR>/q.json (monitor + panels) and s_<KEY>.json (chart series per symbol).
+Writes <site>/bloomberg/d/<DIR>/q.json (monitor + panels), s_<KEY>.json (chart series per symbol) and
+v_<view>.json for the BRDTH, SENT, GRPS, SEAS, MACRO, CREDIT, FUT and GLOBAL views.
 DIR is derived from the page passcode hash, so the page only learns the path after unlock.
 Every quote carries its own as-of (epoch seconds); the page renders PT and labels anything stale with its date.
 No vendor, source or handle names are written to the output. Missing values become "awaiting update" on the page.
+
+Refresh tiers (state in <DIR>/t.json):
+  every run          quotes, 5-minute bars, monitor, desk panels, world sessions
+  daily after close  breadth, sentiment, groups, seasonality, credit, curves (first run after 1:15 PM PT each day,
+                     or when a file is missing)
+  on release         weekly positioning report and official macro releases: checked when the last check is older than
+                     6 hours; files rewrite only with newer data
+A failed fetch never blanks a panel: the last good file stays in place with its own as-of.
 
 usage: python3 bbg_terminal.py [SITE_ROOT]
 """
 from __future__ import annotations
 import json, math, os, re, sys, time, io, csv
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, date
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 SITE = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ORB_SITE", HERE.parents[1]))
 OUT = SITE / "bloomberg" / "d" / "8856ac75088608a9"
 PT = ZoneInfo("America/Los_Angeles")
 
-# key, feed symbol, display name, group, kind (px|yld), decimals, clock (rth|24h|daily)
-SYMS = [
-    ("ES", "ES=F", "S&P 500 E-mini", "Indexes & futures", "px", 2, "24h"),
-    ("NQ", "NQ=F", "Nasdaq-100 E-mini", "Indexes & futures", "px", 2, "24h"),
-    ("RTY", "RTY=F", "Russell 2000 E-mini", "Indexes & futures", "px", 2, "24h"),
-    ("YM", "YM=F", "Dow E-mini", "Indexes & futures", "px", 0, "24h"),
-    ("SPX", "^GSPC", "S&P 500 index", "Indexes & futures", "px", 2, "rth"),
-    ("SPY", "SPY", "S&P 500 ETF", "Indexes & futures", "px", 2, "rth"),
-    ("QQQ", "QQQ", "Nasdaq-100 ETF", "Indexes & futures", "px", 2, "rth"),
-    ("IWM", "IWM", "Russell 2000 ETF", "Indexes & futures", "px", 2, "rth"),
-    ("VIX", "^VIX", "Volatility index 30d", "Volatility", "px", 2, "rth"),
-    ("VIX9D", "^VIX9D", "Volatility index 9d", "Volatility", "px", 2, "rth"),
-    ("VVIX", "^VVIX", "Vol of volatility", "Volatility", "px", 2, "rth"),
-    ("US2Y", None, "2-year yield", "Rates", "yld", 3, "daily"),
-    ("US10Y", "^TNX", "10-year yield", "Rates", "yld", 3, "rth"),
-    ("US30Y", "^TYX", "30-year yield", "Rates", "yld", 3, "rth"),
-    ("DXY", "DX-Y.NYB", "Dollar index", "FX", "px", 3, "24h"),
-    ("USDJPY", "JPY=X", "USD/JPY", "FX", "px", 3, "24h"),
-    ("WTI", "CL=F", "WTI crude", "Energy & metals", "px", 2, "24h"),
-    ("GOLD", "GC=F", "Gold", "Energy & metals", "px", 1, "24h"),
-    ("SILVER", "SI=F", "Silver", "Energy & metals", "px", 3, "24h"),
-    ("BTC", "BTC-USD", "Bitcoin", "Crypto", "px", 0, "24h"),
-]
-SECTORS = [("XLK", "Technology"), ("XLC", "Comm. services"), ("XLY", "Discretionary"), ("XLF", "Financials"),
-           ("XLV", "Health care"), ("XLI", "Industrials"), ("XLP", "Staples"), ("XLE", "Energy"),
-           ("XLB", "Materials"), ("XLU", "Utilities"), ("XLRE", "Real estate")]
-for k, n in SECTORS:
-    SYMS.append((k, k, n + " sector", "Sectors", "px", 2, "rth"))
-INTRADAY = {"ES", "NQ", "RTY", "YM", "SPX", "SPY", "QQQ", "IWM", "VIX", "VIX9D", "VVIX", "US10Y", "US30Y",
-            "DXY", "USDJPY", "WTI", "GOLD", "SILVER", "BTC"}
-SCRUB = re.compile(r"(?i)yahoo|yfinance|cboe|alpaca|fred\b|iex|free[ _]?feed|free read|paper|\berror\b|orb ?(5|30)\b")
+from bbg_universe import CATALOG, SECTORS, INDUSTRY, MEGA, WORLD, INTRADAY, GROUP_ORDER  # noqa: E402
+import bbg_calc as C  # noqa: E402
+
+SYMS = CATALOG
+
+SCRUB = re.compile(r"(?i)yahoo|yfinance|cboe|alpaca|fred\b|\biex\b|free[ _]?feed|free read|paper|\berror\b|orb ?(5|30)\b")
 
 
 def clean(s):
@@ -285,38 +270,211 @@ def panels(quotes):
     return out
 
 
+# ---------------------------------------------------------------- feeds (batched)
+def _frame_rows(df, intraday):
+    out = []
+    if df is None or not len(df):
+        return out
+    for ts, r in df.iterrows():
+        o, h, l, c = (rnd(r.get(x)) for x in ("Open", "High", "Low", "Close"))
+        if c is None:
+            continue
+        v = r.get("Volume")
+        v = int(v) if v is not None and v == v else 0
+        if intraday:
+            out.append([int(ts.timestamp()), o or c, h or c, l or c, c])
+        else:
+            out.append([ts.strftime("%Y-%m-%d"), o or c, h or c, l or c, c, v])
+    if not intraday:
+        for r in out:
+            r[2], r[3] = max(r[1:5]), min(r[1:5])
+    return out
+
+
+def batch(symbols, period, interval):
+    import warnings
+    warnings.filterwarnings("ignore")
+    import yfinance as yf
+    res = {}
+    syms = [s for s in dict.fromkeys(symbols) if s]
+    for i in range(0, len(syms), 60):
+        chunk = syms[i:i + 60]
+        try:
+            df = yf.download(chunk, period=period, interval=interval, auto_adjust=False, progress=False,
+                             group_by="ticker", threads=True)
+        except Exception as e:
+            print(f"WARN batch {interval}: {type(e).__name__}", file=sys.stderr)
+            continue
+        for s in chunk:
+            try:
+                sub = df[s].dropna(how="all")
+            except Exception:
+                continue
+            rows = _frame_rows(sub, interval != "1d")
+            if rows:
+                res[s] = rows
+    return res
+
+
+# ---------------------------------------------------------------- tier state + last-good helpers
+def tload(name):
+    return jload(OUT / name)
+
+
+def twrite(name, doc):
+    txt = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
+    bad = SCRUB.search(txt)
+    if bad:
+        print(f"WARN {name}: blocked word {bad.group(0)!r}; kept last good file", file=sys.stderr)
+        return False
+    (OUT / name).write_text(txt, encoding="utf-8")
+    return True
+
+
+def due_daily(state, key, now):
+    """First run after 1:15 PM PT each weekday (or any time the file is missing / older than 30 h)."""
+    last = state.get(key, 0)
+    if not (OUT / f"v_{key}.json").exists() or time.time() - last > 30 * 3600:
+        return True
+    ld = datetime.fromtimestamp(last, PT)
+    after_close = now.hour * 60 + now.minute >= 13 * 60 + 15
+    return after_close and (ld.date() < now.date() or ld.hour * 60 + ld.minute < 13 * 60 + 15)
+
+
+def due_release(state, key, hours=6):
+    return not (OUT / f"v_{key}.json").exists() or time.time() - state.get(key, 0) > hours * 3600
+
+
+# ---------------------------------------------------------------- world sessions
+def session_status(tz, o, c, now_utc):
+    z = ZoneInfo(tz)
+    loc = now_utc.astimezone(z)
+    oh, om = map(int, o.split(":")); ch, cm = map(int, c.split(":"))
+    op = loc.replace(hour=oh, minute=om, second=0, microsecond=0)
+    cl = loc.replace(hour=ch, minute=cm, second=0, microsecond=0)
+    is_open = loc.weekday() < 5 and op <= loc < cl
+    return {"open": is_open, "o_pt": op.astimezone(PT).strftime("%-I:%M %p"), "c_pt": cl.astimezone(PT).strftime("%-I:%M %p"),
+            "o_utc": int(op.timestamp()), "c_utc": int(cl.timestamp())}
+
+
+# ---------------------------------------------------------------- ideas (Attaché's own plan, levels, gamma, dark pool)
+def ideas(P, quotes):
+    plan = P.get("plan") or {}
+    fam = P.get("fam") or {}
+    es = fam.get("ES") or {}
+    out = []
+    spot = (quotes.get("ES") or {}).get("last")
+    lv = es.get("plan") or []
+    piv = next((l for l in lv if l["role"] == "pivot"), None)
+    above = sorted([l for l in lv if spot and l["px"] > spot and l is not piv and l["role"] == "res"], key=lambda l: l["px"])
+    below = sorted([l for l in lv if spot and l["px"] < spot and l is not piv and l["role"] == "sup"], key=lambda l: -l["px"])
+    g = (es.get("gamma") or [None])[0] or {}
+    dps = [d for d in es.get("dp") or [] if d.get("tier") == "major"]
+
+    def confl(px, tol=4.0):
+        tags = []
+        for k, lab in (("call", "call wall"), ("put", "put wall"), ("flip", "gamma flip"), ("magnet", "gamma magnet")):
+            v = g.get(k)
+            if isinstance(v, (int, float)) and abs(v - px) <= tol:
+                tags.append(lab)
+        for d in dps:
+            if abs(d["px"] - px) <= tol:
+                tags.append(f"dark pool {d['px']:.0f}")
+                break
+        e = (es.get("em") or {}).get("day") or {}
+        for k, lab in (("hi", "expected-move high"), ("lo", "expected-move low")):
+            v = e.get(k)
+            if isinstance(v, (int, float)) and abs(v - px) <= tol:
+                tags.append(lab)
+        return tags
+
+    asof = plan.get("asof")
+    sess = plan.get("session")
+    if plan.get("bull"):
+        trig = above[0] if above else None
+        out.append({"side": "long", "sym": "ES", "title": "Bull path", "trigger": trig["px"] if trig else None,
+                    "trigger_note": trig["note"] if trig else None, "inval": piv["px"] if piv else None,
+                    "targets": [l["px"] for l in above[1:4]], "text": plan.get("bull"), "asof": asof, "session": sess,
+                    "confl": confl(trig["px"]) if trig else []})
+    if plan.get("bear"):
+        trig = piv or (below[0] if below else None)
+        out.append({"side": "short", "sym": "ES", "title": "Bear path", "trigger": trig["px"] if trig else None,
+                    "trigger_note": trig["note"] if trig else None, "inval": above[0]["px"] if above else None,
+                    "targets": [l["px"] for l in below[:3]], "text": plan.get("bear"), "asof": asof, "session": sess,
+                    "confl": confl(trig["px"]) if trig else []})
+    if plan.get("neutral"):
+        out.append({"side": "neutral", "sym": "ES", "title": "Two-way / neutral", "trigger": piv["px"] if piv else None,
+                    "trigger_note": piv["note"] if piv else None, "inval": None, "targets": [], "text": plan.get("neutral"),
+                    "asof": asof, "session": sess, "confl": confl(piv["px"]) if piv else []})
+    # level-confluence cards: every plan level with at least one gamma / dark pool / expected-move match
+    conf = []
+    for l in lv:
+        t = confl(l["px"])
+        if t:
+            conf.append({"px": l["px"], "role": l["role"], "note": l["note"], "tags": t,
+                         "dist": rnd(l["px"] - spot, 2) if spot else None})
+    return {"cards": out, "confluence": sorted(conf, key=lambda c: abs(c["dist"] or 1e9))[:10], "asof": asof, "session": sess,
+            "bias": plan.get("bias"), "headline": plan.get("headline")}
+
+
+# ---------------------------------------------------------------- main
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     gen = int(time.time())
-    quotes, meta = {}, []
+    now = datetime.now(PT)
+    state = tload("t.json") or {}
+    old_q = tload("q.json") or {}
+    old_quotes = old_q.get("q") or {}
+
+    feed_of = {k: s for k, s, *_ in SYMS if s}
+    daily_raw = batch(list(feed_of.values()), "2y", "1d")
+    intra_raw = batch([feed_of[k] for k in INTRADAY if k in feed_of], "5d", "5m")
+
+    H = {}  # key -> [(date, close, volume)]
+    quotes, meta, dropped = {}, [], []
     for key, sym, name, group, kind, dec, clock in SYMS:
-        daily, intra, prev = [], [], None
-        try:
-            if key == "US2Y":
+        daily = intra = None
+        if key == "US2Y":
+            try:
                 daily = fetch_2y()
+            except Exception:
+                daily = None
+            if daily:
+                od = jload(HERE / "es_levels" / "overnight_details.json") or {}
+                y = (od.get("yields") or {}).get("2Y") or {}
+                m = re.match(r"(\d{2})/(\d{2}) D", str(y.get("asof") or ""))
+                if m and isinstance(y.get("last"), (int, float)):
+                    ds = f"{now.year}-{m.group(1)}-{m.group(2)}"
+                    if ds > daily[-1][0] and ds <= now.strftime("%Y-%m-%d"):
+                        v = y["last"]; daily.append([ds, v, v, v, v])
+                daily = [r + [0] for r in daily]
+        else:
+            daily = daily_raw.get(sym)
+            intra = intra_raw.get(sym) if key in INTRADAY else None
+        sfile = OUT / f"s_{key}.json"
+        if daily:
+            series = {"k": key, "d": [r[:5] for r in daily[-520:]], "i": intra or []}
+            sfile.write_text(json.dumps(series, separators=(",", ":")), encoding="utf-8")
+        else:
+            prev = jload(sfile)  # last good
+            if prev and prev.get("d"):
+                daily = [r + [0] for r in prev["d"]]
+                intra = prev.get("i") or []
+        if not daily:
+            if key in old_quotes:
+                quotes[key] = old_quotes[key]
+                meta.append({"k": key, "n": name, "g": group, "kind": kind, "dec": dec, "clock": clock})
             else:
-                daily, intra, prev = fetch_feed(sym, key in INTRADAY)
-        except Exception as e:  # keep going; the page shows "awaiting update"
-            print(f"WARN {key}: {type(e).__name__}", file=sys.stderr)
-        if key == "US2Y" and daily:
-            # same-day official 2Y read from the overnight board, when newer than the history file
-            od = jload(HERE / "es_levels" / "overnight_details.json") or {}
-            y = (od.get("yields") or {}).get("2Y") or {}
-            m = re.match(r"(\d{2})/(\d{2}) D", str(y.get("asof") or ""))
-            if m and isinstance(y.get("last"), (int, float)):
-                ds = f"{datetime.now(PT).year}-{m.group(1)}-{m.group(2)}"
-                if ds > daily[-1][0] and ds <= datetime.now(PT).strftime("%Y-%m-%d"):
-                    v = y["last"]; daily.append([ds, v, v, v, v])
-        st = stats(key, kind, daily, intra, prev) if daily else None
-        meta.append({"k": key, "n": name, "g": group, "kind": kind, "dec": dec, "clock": clock})
+                dropped.append(key)
+            continue
+        H[key] = [(r[0], r[4], r[5] if len(r) > 5 else 0) for r in daily]
+        st = stats(key, kind, [r[:5] for r in daily], intra, None)
         if st:
             quotes[key] = st
-        # chart series: daily (13 months + 50 for the average) and 5-minute bars (5 sessions)
-        series = {"k": key, "d": daily[-330:], "i": intra}
-        (OUT / f"s_{key}.json").write_text(json.dumps(series, separators=(",", ":")), encoding="utf-8")
-        time.sleep(0.15)
+            meta.append({"k": key, "n": name, "g": group, "kind": kind, "dec": dec, "clock": clock})
+        else:
+            dropped.append(key)
 
-    # stale flag: more than 30h behind the freshest bar on the same clock, or older than 4 days
     fresh = {}
     for m in meta:
         q = quotes.get(m["k"])
@@ -326,16 +484,110 @@ def main():
         q = quotes.get(m["k"])
         if not q:
             continue
-        ref = fresh.get(m["clock"], q["ts"]) if m["clock"] != "daily" else max(fresh.values())
-        q["stale"] = bool(ref - q["ts"] > 30 * 3600 or gen - q["ts"] > 4 * 86400)
+        ref = fresh.get(m["clock"], q["ts"]) if m["clock"] not in ("daily", "world") else q["ts"]
+        lim = 4 * 86400 if m["clock"] == "world" else 30 * 3600
+        q["stale"] = bool(ref - q["ts"] > lim or gen - q["ts"] > 4 * 86400)
+    order = {g: i for i, g in enumerate(GROUP_ORDER)}
+    meta.sort(key=lambda m: order.get(m["g"], 99))
 
-    doc = {"gen": gen, "meta": meta, "q": quotes, "p": panels(quotes)}
+    P = panels(quotes)
+    now_utc = datetime.now(timezone.utc)
+    world = []
+    for k, s, n, reg, tz, o, c in WORLD:
+        q = quotes.get(k)
+        if not q:
+            continue
+        world.append({"k": k, "n": n, "reg": reg, "tz": tz, "o": o, "c": c})
+    doc = {"gen": gen, "meta": meta, "q": quotes, "p": P, "world": world, "ideas": ideas(P, quotes),
+           "tiers": {}}
+    built = []
+
+    # ---- daily after the close: breadth, sentiment, groups, seasonality
+    if due_daily(state, "brd", now):
+        try:
+            mega = batch(MEGA, "2y", "1d")
+            HB = dict(H)
+            for s, rows in mega.items():
+                HB[s] = [(r[0], r[4], r[5]) for r in rows]
+            brd = C.breadth(HB, MEGA, SECTORS)
+            if brd and twrite("v_brd.json", {"gen": gen, **brd}):
+                state["brd"] = gen; built.append("brd")
+            snt = C.sentiment(H, brd)
+            if snt.get("components") and twrite("v_sent.json", {"gen": gen, **snt}):
+                state["sent"] = gen; built.append("sent")
+        except Exception as e:
+            print(f"WARN breadth: {type(e).__name__}: {e}", file=sys.stderr)
+    if due_daily(state, "grp", now):
+        try:
+            g = C.groups(H, SECTORS, INDUSTRY)
+            if g["rows"] and twrite("v_grp.json", {"gen": gen, **g}):
+                state["grp"] = gen; built.append("grp")
+        except Exception as e:
+            print(f"WARN groups: {type(e).__name__}", file=sys.stderr)
+    if due_daily(state, "seas", now):
+        try:
+            keys = ["SPX", "NDX", "DJI", "RUT", "SPY", "QQQ", "IWM", "ES", "NQ", "YM", "RTY", "GOLD", "SILVER", "COPPER", "WTI",
+                    "BRENT", "NG", "CORN", "WHEAT", "SOY", "COFFEE", "SUGAR", "COCOA", "CATTLE", "HOGS", "DXY", "EURUSD", "USDJPY",
+                    "US10Y", "ZN", "ZB", "BTC", "VIX", "TLT", "HYG"] + [k for k, _ in SECTORS] + [k for k, _ in INDUSTRY]
+            long = batch([feed_of[k] for k in keys if k in feed_of], "20y", "1d")
+            HL = {k: [(r[0], r[4], r[5]) for r in long.get(feed_of[k], [])] for k in keys if k in feed_of}
+            s = C.seasonality(HL, keys)
+            if s and twrite("v_seas.json", {"gen": gen, "k": s}):
+                state["seas"] = gen; built.append("seas")
+        except Exception as e:
+            print(f"WARN seasonality: {type(e).__name__}", file=sys.stderr)
+
+    # ---- official series: curves + credit (daily) and macro releases (on release)
+    if due_release(state, "mac") or due_daily(state, "cr", now):
+        try:
+            start = (now - timedelta(days=365 * 6)).strftime("%Y-%m-%d")
+            F = {}
+            for sid in ("DGS3MO", "DGS2", "DGS5", "DGS10", "DGS30", "BAMLH0A0HYM2", "BAMLC0A0CM", "CPIAUCSL", "PCEPILFE",
+                        "PAYEMS", "UNRATE", "DFF"):
+                try:
+                    F[sid] = C.fred(sid, start)
+                except Exception:
+                    F[sid] = []
+                time.sleep(0.2)
+            mac = C.macro(H, F)
+            mac["cal"] = P.get("cal")
+            if mac.get("curves") and twrite("v_mac.json", {"gen": gen, **mac}):
+                state["mac"] = gen; built.append("mac")
+            cr = C.credit(H, F)
+            if (cr.get("hy") or cr.get("etfs")) and twrite("v_cr.json", {"gen": gen, **cr}):
+                state["cr"] = gen; built.append("cr")
+        except Exception as e:
+            print(f"WARN macro/credit: {type(e).__name__}", file=sys.stderr)
+
+    # ---- futures: term structure (daily) + positioning (on release)
+    if due_daily(state, "fut", now) or due_release(state, "fut", 6):
+        try:
+            prev = tload("v_fut.json") or {}
+            curves = C.fetch_curves(now.date()) or prev.get("curves") or {}
+            cot = prev.get("cot") or {}
+            last_cot = max([v.get("asof") or "" for v in cot.values()] or [""])
+            if not cot or time.time() - state.get("cot", 0) > 6 * 3600:
+                fresh_cot = C.cot_history([now.year - 2, now.year - 1, now.year])
+                if fresh_cot and max(v.get("asof") or "" for v in fresh_cot.values()) >= last_cot:
+                    cot = fresh_cot
+                state["cot"] = gen
+            specs = {k: dict(zip(("tick", "tickv", "size", "unit", "hours", "exch"), v)) for k, v in C.SPECS.items()}
+            if (curves or cot) and twrite("v_fut.json", {"gen": gen, "curves": curves, "cot": cot, "specs": specs}):
+                state["fut"] = gen; built.append("fut")
+        except Exception as e:
+            print(f"WARN futures: {type(e).__name__}", file=sys.stderr)
+
+    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut"):
+        if state.get(k):
+            doc["tiers"][k] = state[k]
+    doc["dropped"] = dropped
     txt = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
     bad = SCRUB.search(txt)
     if bad:
         raise SystemExit(f"blocked word in output: {bad.group(0)!r}")
     (OUT / "q.json").write_text(txt, encoding="utf-8")
-    print(f"bbg_terminal: {len(quotes)}/{len(meta)} quotes -> {OUT.relative_to(SITE)}")
+    (OUT / "t.json").write_text(json.dumps(state), encoding="utf-8")
+    print(f"bbg_terminal: {len(quotes)}/{len(SYMS)} quotes, built {built or 'none'}, dropped {dropped} -> {OUT.relative_to(SITE)}")
 
 
 if __name__ == "__main__":

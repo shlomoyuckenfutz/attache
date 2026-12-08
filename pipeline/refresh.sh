@@ -102,7 +102,7 @@ run "orb_status" python3 orb_status.py "$ORB_SITE/command/index.html"
 
 # 11e) Bloomberg By Attaché (passcode-gated): monitor quotes, chart series, desk side panels. Free delayed data;
 #      non-fatal, so a feed hiccup leaves the last file in place with its own dated stamps.
-run "bbg_terminal" bash -c 'timeout 240 python3 bbg_terminal.py "$ORB_SITE"'
+run "bbg_terminal" bash -c 'timeout 600 python3 bbg_terminal.py "$ORB_SITE"'
 
 # 12) Copy pages into site root
 mkdir -p "$ORB_SITE/overnight" "$ORB_SITE/weekly/charts/prior" "$ORB_SITE/weekly/charts/plan" \
