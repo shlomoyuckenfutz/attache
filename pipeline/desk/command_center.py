@@ -22,6 +22,7 @@ PT, ET = ZoneInfo("America/Los_Angeles"), ZoneInfo("America/New_York")
 E = html.escape
 CSS = (DESK / "command_center.css").read_text(encoding="utf-8")
 ORB_JS = (DESK / "command_center_orb.js").read_text(encoding="utf-8")
+ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
 
 
 def jload(p, default=None):
@@ -324,8 +325,9 @@ def build(S, now=None):
     ladder = sec("ladder", "ES MAP", "one ladder · plan + gamma + expected range + dark pool, all in ES points",
       f'''<div class="two"><div class="card">{ladder_svg(C, lrows, px)}
   <p class="lg"><span style="color:#22c7e8">▮</span> {E(" · ".join(bands_txt) or "expected range awaiting update")} · <span style="color:#a06ae0">▮</span> futures day range · dashed = gamma, expected range and dark pool · white = ES last</p></div>
-  <div class="card"><table class="t"><thead><tr><th>ES</th><th>Why it matters</th><th class="r">SPY≈</th><th class="r">vs ES</th></tr></thead><tbody>{lad_rows}</tbody></table>
-  <p class="lg">ES = SPX {C.basis:+.1f} ({E(C.basis_note)}) · SPY = SPX ÷ {C.ratio:.4f} · conversions are approximate.</p></div></div>''',
+  <div class="card esr-card"><div class="esr-in"><div class="ux-tw esr"><table class="t esr-t"><thead><tr><th>ES</th><th>Why it matters</th><th class="r">SPY≈</th><th class="r">vs ES</th></tr></thead><tbody>{lad_rows}</tbody></table></div>
+  <p class="lg esr-fn">ES = SPX {C.basis:+.1f} ({E(C.basis_note)}) · SPY = SPX ÷ {C.ratio:.4f} · conversions are approximate.</p>
+  <button class="ux-more esr-more" type="button" hidden></button></div></div></div>''',
       (plan.get("asof_label", "") if plan_cur else f"levels as of the {dlab(C.tape_day) if C.tape_day else 'last'} close") + " · ES quote " + es_lab)
 
     # ---- SCENARIOS
@@ -487,7 +489,7 @@ if(!n){a.textContent='next sweep';b.textContent='calendar awaiting update';c.tex
 a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';b.textContent=n.n;const r=ev.filter(e=>Date.parse(e.t)>Date.parse(n.t)).slice(0,3).map(e=>e.pt);c.textContent=n.pt+(r.length?' · then '+r.join(' · '):'')};f();setInterval(f,1000)})()</script>''')
     imx = {k: v for k, v in (S["im"] or {}).items() if k in ("generated_pt", "session_for", "week_expiry", "symbols")}
     im_tag = ('<script id="cc-im" type="application/json">' + json.dumps(imx, ensure_ascii=False).replace("</", "<\\/") + "</script>") if imx.get("symbols") else ""
-    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>"
+    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>"
 
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>

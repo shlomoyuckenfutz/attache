@@ -70,3 +70,15 @@ tr.kP td.lv{color:var(--txt)}tr.kN td.lv{color:var(--pu)}tr.kG td.lv{color:var(-
 #z-orb svg{width:100%;height:auto;display:block}
 @media(max-width:700px){#z-orb .g{grid-template-columns:minmax(0,1fr)}}
 :root{--gn:#2ea36b;--yl:#ffd84d;--bl:#3d8bff}
+/* ES MAP level table: fills the panel height; rows beyond the fit sit behind "more" */
+tr.esr-h{display:none}
+.esr-card .esr{overflow-x:auto;max-width:100%}.esr-card .esr-more{margin-top:6px}
+@media(min-width:901px){
+.esr-card{position:relative}
+.esr-in{position:absolute;left:10px;right:10px;top:8px;bottom:8px;display:flex;flex-direction:column;min-height:0}
+.esr-card .esr{flex:1 1 0;min-height:0;overflow-y:hidden}.esr-card .esr.esr-scroll{overflow-y:auto}
+.esr-card .esr.esr-fill .esr-t{height:100%}
+.esr-card .esr-fn{margin-top:6px}.esr-card .esr-more{flex:none}
+}
+@media(max-width:900px){.esr-card .esr-more{order:1}.esr-card .esr-fn{order:2}.esr-in{display:flex;flex-direction:column}}
+.esr-card .esr-more[hidden]{display:none}
