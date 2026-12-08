@@ -256,7 +256,7 @@ def esmap_data(C, rows, px, plan_cur):
     if C.im_ok and d.get("upper") and d.get("lower"):
         em = [round(C.es_of_spx(d["lower"]), 2), round(C.es_of_spx(d["upper"]), 2), dlab(d["expiry"])]
     day = [C.es["lo"], C.es["hi"]] if C.es and C.es.get("hi") and C.es.get("lo") else None
-    return {"px": px, "quote": ("quote " + C.es["label"] + " (delayed)") if C.es else "quote awaiting update", "stamp": stamp or "session bars awaiting update",
+    return {"px": px, "quote": ("quote " + C.es["label"] + " (delayed)") if C.es else "", "stamp": stamp,
             "bars": bars, "nb": 390, "t0": t0, "em": em, "day": day, "lv": lv,
             "plan": "" if plan_cur else "plan from " + (dlab(((C.S["sweep"].get("plan") or {}).get("for_session"))) if (C.S["sweep"].get("plan") or {}).get("for_session") else "an earlier session")}
 

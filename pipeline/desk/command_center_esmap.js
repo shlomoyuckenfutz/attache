@@ -105,7 +105,7 @@ function paint(){
     c.save();c.beginPath();c.rect(PL,PT2,bw,ph);c.clip();
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.lineTo(X(B[n-1][0]),PT2+ph);c.lineTo(X(B[0][0]),PT2+ph);c.closePath();c.fillStyle=gr;c.fill();
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle='#dfe8ff';c.lineWidth=1.3;c.stroke();c.lineWidth=1;c.restore();
-  }else{c.fillStyle='#8a8478';c.font='11px '+font;c.fillText('session bars awaiting update',PL+10,PT2+40)}
+  }
   /* last price: dotted guide + white tag in the axis column */
   const yl=Y(px);
   c.strokeStyle='#5a6272';c.setLineDash([2,3]);c.beginPath();c.moveTo(n?X(B[n-1][0])+3:PL,yl);c.lineTo(PL+pw,yl);c.stroke();c.setLineDash([]);
@@ -133,7 +133,7 @@ function paint(){
   /* axis tag for the last price (white) */
   c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle='#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);c.fillStyle='#000';c.fillText(num(px,2),PL+pw+(narrow?2:4),yl);
   /* as-of stamp, top left */
-  c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const t1='ES · '+ES.stamp+' · PT',w1=Math.max(c.measureText(t1).width,c.measureText(ES.quote).width);c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,narrow?27:29)}c.fillStyle='#8a93a6';c.fillText('ES · '+ES.stamp+' · PT',PL+8,PT2+11);c.fillStyle='#6b7487';c.fillText(ES.quote,PL+8,PT2+(narrow?22:24));
+  c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const lines=[];if(ES.stamp)lines.push('ES · '+ES.stamp+' · PT');else lines.push('ES');if(ES.quote)lines.push(ES.quote);const w1=Math.max(...lines.map(t=>c.measureText(t).width));c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,lines.length>1?(narrow?27:29):15);lines.forEach((t,i)=>{c.fillStyle=i?'#6b7487':'#8a93a6';c.fillText(t,PL+8,PT2+(i?(narrow?22:24):11))})}
   /* Last / High / Average / Low box (bottom left) */
   if(n&&!narrow){
     let hb=B[0],lb=B[0],sum=0;B.forEach(b=>{if(b[1]>hb[1])hb=b;if(b[2]<lb[2])lb=b;sum+=b[3]});
