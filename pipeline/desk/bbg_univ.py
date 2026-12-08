@@ -529,3 +529,31 @@ def cmdty_view():
             seas.append([w, by.get(y0, {}).get(w), by.get(y0 - 1, {}).get(w), r2(sum(vals) / len(vals), 1) if vals else None, min(vals) if vals else None, max(vals) if vals else None])
         series[key] = {"s": s[-160:], "seas": seas}
     return {"rows": rows, "series": series, "asof": max((r["d"] for r in rows), default=None)}
+
+
+# ---------------------------------------------------------------- FX desk (daily)
+def fx_view(H, groups):
+    """H: key -> [(date, close, vol)]; groups: [(group, [keys])]."""
+    out, vols = [], {}
+    for g, keys in groups:
+        for k in keys:
+            rows = H.get(k)
+            if not rows or len(rows) < 260:
+                continue
+            c = [r[1] for r in rows if r[1]]
+            d = [r[0] for r in rows if r[1]]
+            y = d[-1][:4]
+            base = [v for dd, v in zip(d, c) if dd < y + "-01-01"]
+            rv = []
+            for i in range(22, len(c)):
+                lr = [math.log(c[j] / c[j - 1]) for j in range(i - 20, i + 1)]
+                m = sum(lr) / len(lr)
+                rv.append(math.sqrt(sum((x - m) ** 2 for x in lr) / (len(lr) - 1)) * math.sqrt(252) * 100)
+            s50, s200 = sum(c[-50:]) / 50, sum(c[-200:]) / 200
+            tr = "UP" if c[-1] > s50 > s200 else ("DOWN" if c[-1] < s50 < s200 else "MIXED")
+            med = stx.median(rv) if rv else None
+            out.append({"k": k, "g": g, "d": d[-1], "last": c[-1], "d1": r2((c[-1] / c[-2] - 1) * 100), "m3": r2((c[-1] / c[-64] - 1) * 100), "ytd": r2((c[-1] / base[-1] - 1) * 100) if base else None,
+                        "rv": r2(rv[-1], 1) if rv else None, "rvm": r2(med, 1), "tr": tr, "s50": r2(s50, 5), "s200": r2(s200, 5),
+                        "hi52": max(c[-252:]), "lo52": min(c[-252:])})
+            vols[k] = [[dd, r2(v, 2)] for dd, v in zip(d[-len(rv):], rv)][-260:]
+    return {"rows": out, "rv": vols, "asof": max((r["d"] for r in out), default=None)}

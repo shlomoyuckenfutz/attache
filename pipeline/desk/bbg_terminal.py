@@ -743,6 +743,19 @@ def main():
                     if sv["days"] and (got or not (OUT / "v_short.json").exists()) and twrite("v_short.json", {"gen": gen, **sv}):
                         built.append("short")
                     state["ind"] = gen
+                    try:
+                        fxl = json.loads((HERE / "bbg_lists" / "fx.json").read_text())["fx"]
+                        fg = []
+                        for r_ in fxl:
+                            k_ = cat_sx.get(r_[1]) or r_[0]
+                            if not fg or fg[-1][0] != r_[3]:
+                                fg.append((r_[3], []))
+                            fg[-1][1].append(k_)
+                        fxv = UV.fx_view(H, fg)
+                        if fxv["rows"] and twrite("v_fx.json", {"gen": gen, **fxv}):
+                            built.append("fx")
+                    except Exception as e:
+                        print(f"WARN fx: {type(e).__name__}: {e}", file=sys.stderr)
         if due_release(state, "cmd", 6):
             cm = UV.cmdty_view()
             if cm["rows"]:

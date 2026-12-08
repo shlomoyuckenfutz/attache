@@ -286,6 +286,14 @@ tr.gr2 td{background:#0c0c0c;color:var(--amb)}
 .bt2{min-height:16px}.tg{display:inline-block;border:1px solid #1e5a2e;color:#21d158;font-size:9.5px;padding:0 4px;margin-right:4px}
 .bsp{display:block;width:100%;height:84px;margin:4px 0}.bf{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:10.5px;border-top:1px solid var(--ln);padding-top:4px}
 @media(max-width:800px){.chain{flex-direction:column;overflow:visible}.tier{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px;min-width:0}.tier .th{grid-column:1/-1;margin:0}.tier .ctile{margin:0;min-height:40px;align-items:center}.chain .arr{display:none}.bkg{grid-template-columns:1fr}}
+.itg{margin:6px 8px}.itgh{color:var(--amb);font-size:10px;letter-spacing:.06em;margin-bottom:4px}.itw{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px}
+.itl{padding:5px 6px;cursor:pointer;color:#fff;font-size:11px;min-width:0;border:1px solid #000}.itl .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}.itl .c{font-size:9.5px;opacity:.8}.itl.on{outline:2px solid var(--amb);outline-offset:-2px}.itl:hover{outline:1px solid #fff;outline-offset:-1px}
+.vg.c2l{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}.cpl{max-height:1100px;overflow:auto}.cpr{padding:7px 9px;border-bottom:1px solid var(--ln);cursor:pointer;font-size:10.5px}.cpr b{font-size:11px;color:var(--txt)}.cpr:hover{background:#0b0b0b}.cpr.on{box-shadow:inset 3px 0 0 var(--amb);background:#120a00}
+.chip2{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln2);padding:2px 2px 2px 8px;font-size:11px}.chip2 .x{background:none;border:0;color:var(--mut);cursor:pointer;font:14px var(--mono);min-width:28px;min-height:28px}
+.cps{border-top:1px solid var(--ln)}.cph{padding:5px 8px;font-size:11px}
+@media(max-width:800px){.vg.c2l{grid-template-columns:minmax(0,1fr)}.cpl{max-height:300px}.itw{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.itl{min-height:44px}.chip2 .x{min-width:40px;min-height:40px}}
+@media(min-width:801px){#vt{flex-wrap:wrap;overflow:visible}}
+table.mo td,table.mo th{padding-left:4px;padding-right:4px}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -385,7 +393,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
  <div id="tape"><div class="in" id="tpi"></div></div>
  <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: /ES, /NQ, ES1!, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
  <div class="hd"><span class="bt"><span>BBA</span>BLOOMBERG BY ATTACHÉ</span><span class="rg" id="rg"></span><span class="ao" id="ao"></span></div>
- <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button><button type="button" data-v="SHORT" role="tab">SHORT</button><button type="button" data-v="MAP" role="tab">MAP</button><button type="button" data-v="CMDTY" role="tab">CMDTY</button><button type="button" data-v="INDMAP" role="tab">INDMAP</button><button type="button" data-v="INDDATA" role="tab">INDDATA</button><button type="button" data-v="BRKOUT" role="tab">BRKOUT</button></div>
+ <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button><button type="button" data-v="SHORT" role="tab">SHORT</button><button type="button" data-v="MAP" role="tab">MAP</button><button type="button" data-v="CMDTY" role="tab">CMDTY</button><button type="button" data-v="INDMAP" role="tab">INDMAP</button><button type="button" data-v="INDDATA" role="tab">INDDATA</button><button type="button" data-v="BRKOUT" role="tab">BRKOUT</button><button type="button" data-v="ETF" role="tab">ETF</button><button type="button" data-v="FX" role="tab">FX</button><button type="button" data-v="COMP" role="tab">COMP</button><button type="button" data-v="MOST" role="tab">MOST</button></div>
  <div id="vv" hidden></div>
  <div class="g" id="mon_view">
   <div class="col">
@@ -938,8 +946,11 @@ const FUN=[
  {c:"INDMAP",d:"Industry maps",i:"AI value chain, chips to software",a:()=>showView("INDMAP")},
  {c:"INDDATA",d:"Industry data",i:"industry returns, RS, % above averages, volume",a:()=>showView("INDDATA")},
  {c:"BRKOUT",d:"Breakouts",i:"best breakouts, bases today, breakdowns, stats",a:()=>showView("BRKOUT")},
+ {c:"ETF",d:"ETF finder",i:"ideas by theme, top ETF per idea, best and worst",a:()=>showView("ETF")},
+ {c:"FX",d:"FX desk",i:"majors, crosses, emerging; vol, levels, correlation",a:()=>showView("FX")},
+ {c:"COMP",d:"Compare",i:"stacked charts and ratios, presets",a:()=>showView("COMP")},
+ {c:"MOST",d:"Most active",i:"dollar volume, unusual volume, gainers, losers",a:()=>showView("MOST")},
  {c:"RATES",d:"Rates",i:"2Y, 10Y, 30Y yields",a:()=>{select("US10Y");scrollMon("US10Y")}},
- {c:"FX",d:"Currencies",i:"dollar index, yen",a:()=>{select("DXY");scrollMon("DXY")}},
  {c:"CRYPTO",d:"Crypto",i:"bitcoin",a:()=>{select("BTC");scrollMon("BTC")}},
  {c:"SECT",d:"Sectors",i:"S&P 500 sector ETFs",a:()=>{select("XLK");document.querySelector(".sec").scrollIntoView({behavior:"smooth",block:"center"})}},
  {c:"PLAN",d:"Daily plan",i:"Daily page",a:()=>go("../daily/")},
@@ -990,13 +1001,13 @@ cbd.addEventListener("mousedown",e=>{const it=e.target.closest(".it");if(it){e.p
 cbi.addEventListener("blur",()=>setTimeout(()=>cbd.classList.remove("on"),120));
 cbi.addEventListener("focus",()=>{if(cbi.value.trim())renderCB()});
 /* ======================= view tabs: MON FUT BRDTH IDEAS SENT GRPS SEAS MACRO CREDIT GLOBAL ======================= */
-const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL","SHORT","MAP","CMDTY","INDMAP","INDDATA","BRKOUT"];
+const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL","SHORT","MAP","CMDTY","INDMAP","INDDATA","BRKOUT","ETF","FX","COMP","MOST"];
 const VD={};                 // cached view files
-const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:"",SHORT:"SPY",MAP:"",CMDTY:"WTI",INDMAP:"",INDDATA:"",BRKOUT:""};
+const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:"",SHORT:"SPY",MAP:"",CMDTY:"WTI",INDMAP:"",INDDATA:"",BRKOUT:"",ETF:"",FX:"EURUSD",COMP:"SPY,RSP,MAGS",MOST:""};
 const VTF={};                // per-view timeframe
 const VHOV={};
 let VIEW="MON";
-const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal",SHORT:"v_short",MAP:"v_map",CMDTY:"v_cmd",INDMAP:"v_imap",INDDATA:"v_ind",BRKOUT:"v_brk"};
+const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal",SHORT:"v_short",MAP:"v_map",CMDTY:"v_cmd",INDMAP:"v_imap",INDDATA:"v_ind",BRKOUT:"v_brk",ETF:"v_etf",FX:"v_fx",MOST:"v_most"};
 async function vload(name){if(!VD[name]){try{VD[name]=await getJ(name+".json")}catch(e){VD[name]=null}}return VD[name]}
 async function series(k){if(!SER[k]){try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}return SER[k]}
 const dISO=ds=>{const [y,m,d]=ds.split("-").map(Number);return m+"/"+d+"/"+String(y).slice(2)};
@@ -1122,7 +1133,7 @@ function showView(v,k){
   const mon=$("#mon_view"),vv=$("#vv");
   if(v==="MON"){tipHome();mon.hidden=false;vv.hidden=true;if(k&&meta(k))select(k,false,false);else draw();setHash();return}
   mon.hidden=true;vv.hidden=false;
-  if(k&&meta(k))VSEL[v]=k;
+  if(k&&(meta(k)||v==="COMP"))VSEL[v]=k;
   setHash();
   renderView();
 }
@@ -1134,7 +1145,7 @@ async function renderView(){
   const vv=$("#vv");const v=VIEW;
   const need=VFILE[v];
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
-  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty,INDMAP:viewIndmap,INDDATA:viewInddata,BRKOUT:viewBrk}[v];
+  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty,INDMAP:viewIndmap,INDDATA:viewInddata,BRKOUT:viewBrk,ETF:viewEtf,FX:viewFx,COMP:viewComp,MOST:viewMost}[v];
   if(fn)await fn(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
@@ -1902,6 +1913,147 @@ async function viewBrk(vv){
   const tb=document.getElementById("tf_BKT");if(tb)tb.onclick=e=>{const b=e.target.closest("button");if(!b)return;VTF.BKT=b.dataset.t;VTF.BKB="All bases";VTF.BKO=b.dataset.t==="Bases today"?"Closest to pivot":"Max gain";VTF.BKN=24;renderView()};
   tipSel("BRKOUT",k);
   await finishChart("BRKOUT",k);
+}
+
+
+/* ======================= ETF: ETF finder by idea ======================= */
+async function viewEtf(vv){
+  const D=VD.v_etf||{};const P=VTF.ETP||"1Y",RK=VTF.ETR||"Return",TH=VTF.ETT||"All ideas",Q2=(VTF.ETQ||"").toLowerCase();
+  const pk={"1M":"m1","3M":"m3","6M":"m6","YTD":"ytd","1Y":"y1","3Y":"y3"}[P];
+  const rows=(D.rows||[]).filter(r=>meta(r.k));
+  const score=r=>RK==="Momentum"?r.mom:r[pk];
+  const themes={};rows.forEach(r=>{(themes[r.th]=themes[r.th]||{g:r.g,th:r.th,etfs:[]}).etfs.push(r)});
+  const T=Object.values(themes).map(t=>{const v=t.etfs.map(e=>e[pk]).filter(x=>x!=null);const top=t.etfs.slice().sort((a,b)=>(score(b)??-1e9)-(score(a)??-1e9))[0];return Object.assign(t,{avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:null,top})});
+  const groups=(D.groups||[]).filter(g=>T.some(t=>t.g===g));
+  const match=t=>!Q2||t.th.toLowerCase().includes(Q2)||t.g.toLowerCase().includes(Q2)||t.etfs.some(e=>(e.t+" "+e.n).toLowerCase().includes(Q2));
+  const selT=TH!=="All ideas"?T.find(t=>t.th===TH):null;
+  const list=(selT?selT.etfs:rows.filter(r=>!Q2||(r.t+" "+r.n+" "+r.th).toLowerCase().includes(Q2))).slice().sort((a,b)=>(score(b)??-1e9)-(score(a)??-1e9));
+  if(!VSEL.ETF||!meta(VSEL.ETF))VSEL.ETF=(list[0]||{}).k||"SPY";const k=VSEL.ETF;
+  const srt=T.filter(t=>t.avg!=null).sort((a,b)=>b.avg-a.avg);
+  const head='<div class="phd">'+[["ETFs covered",rows.length],["Ideas",T.length],["Best idea ("+P+")",srt[0]?esc(srt[0].th)+" "+pctc(srt[0].avg):"—"],["Worst idea",srt.length?esc(srt[srt.length-1].th)+" "+pctc(srt[srt.length-1].avg):"—"],["Ranked by",RK==="Momentum"?"momentum (1M–1Y blend)":P+" return"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const opt='<select class="sel" id="ett"><option>All ideas</option>'+groups.map(g=>'<optgroup label="'+esc(g)+'">'+T.filter(t=>t.g===g).map(t=>"<option"+(t.th===TH?" selected":"")+">"+esc(t.th)+"</option>").join("")+"</optgroup>").join("")+"</select>";
+  const ctl='<div class="ctl"><input class="fbox" id="etq" style="width:220px;margin:0" placeholder="Search an idea or an ETF…" value="'+esc(VTF.ETQ||"")+'">'+opt+subBar("ETP",["1M","3M","6M","YTD","1Y","3Y"],P)+subBar("ETR",["Return","Momentum"],RK)+"</div>";
+  const sc={"1M":8,"3M":15,"6M":20,"YTD":25,"1Y":30,"3Y":50}[P];
+  let tiles="";groups.forEach(g=>{const ts=T.filter(t=>t.g===g&&match(t));if(!ts.length)return;tiles+='<div class="itg"><div class="itgh">'+esc(g.toUpperCase())+'</div><div class="itw">'+ts.map(t=>'<div class="itl'+(t.th===TH?" on":"")+'" data-th="'+esc(t.th)+'" style="background:'+tmColor(t.avg,sc)+'"><div class="n">'+esc(t.th)+'</div><div>'+(t.avg==null?"—":(t.avg>0?"+":"")+t.avg.toFixed(1)+"%")+'</div><div class="c">'+t.etfs.length+" ETF"+(t.etfs.length>1?"s":"")+"</div></div>").join("")+"</div></div>"});
+  const st=D.asof?dayStamp(D.asof,D.gen):"awaiting update";
+  const heat=pn("Ideas by theme","each tile is an idea, colored by the average "+P+" return of its ETFs · click one to open it",ctl+(tiles||'<div class="note">Nothing matches that search.</div>'),st);
+  let it='<div class="scrollbox"><table class="vt2"><thead><tr><th>Idea</th><th>ETFs</th><th>Top ETF</th><th>'+P+'</th><th>Mom</th><th>Idea avg</th></tr></thead><tbody>';
+  groups.forEach((g,gi)=>{const ts=T.filter(t=>t.g===g&&match(t));if(!ts.length)return;it+='<tr class="gr"><td colspan="6">'+(gi+1)+") "+esc(g)+"</td></tr>";
+    ts.forEach(t=>{const e=t.top;it+='<tr class="r'+(t.th===TH?" on":"")+'" data-th="'+esc(t.th)+'"><td>'+esc(t.th)+"</td><td>"+t.etfs.length+'</td><td><span class="am">'+e.t+"</span></td><td>"+pctc(e[pk])+"</td><td>"+(e.mom??"—")+"</td><td>"+pctc(t.avg)+"</td></tr>"})});
+  it+="</tbody></table></div>";
+  const ideas=pn("Every idea and its top ETF","ranked by "+(RK==="Momentum"?"momentum":P+" return")+" · click to open",it,st);
+  const bw=srt.slice(0,10).concat(srt.length>20?srt.slice(-10):[]);
+  const bars=pn("Best and worst ideas","average "+P+" return of each idea's ETFs",hbars(bw.map(t=>({l:t.th,v:t.avg})),v=>(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%"),st);
+  const el='<div class="scrollbox"><table class="vt2"><thead><tr><th>ETF</th><th>'+P+'</th><th>1M</th><th>3M</th><th>1Y</th><th>Mom</th><th>&gt;50d</th><th>&gt;200d</th></tr></thead><tbody>'+list.slice(0,60).map(e=>'<tr class="r'+(e.k===k?" on":"")+'" data-k="'+e.k+'"><td><span class="am">'+e.t+'</span> <span class="mut">'+esc(e.n.slice(0,30))+"</span></td><td>"+pctc(e[pk])+"</td><td>"+pctc(e.m1)+"</td><td>"+pctc(e.m3)+"</td><td>"+pctc(e.y1)+"</td><td>"+(e.mom??"—")+"</td><td>"+(e.a50?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td><td>"+(e.a200?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td></tr>").join("")+"</tbody></table></div>";
+  const etfs=pn(selT?esc(selT.th):(Q2?"Search results":"All ETFs"),(selT?esc(selT.g)+" · ":"")+list.length+" ETFs · click one to chart it",el,st);
+  vv.innerHTML=head+heat+'<div class="vg c3w" style="margin-top:8px"><div class="col">'+ideas+'</div><div class="col">'+etfs+chartPanel("ETF",k,{size:"mid"})+'</div><div class="col c3r">'+bars+'<div id="tipslot_ETF"></div></div></div><div class="note">Ranked by price return and momentum only. Momentum blends 1-, 3-, 6- and 12-month return percentiles across all ETFs here.</div>';
+  vv.querySelectorAll("[data-th]").forEach(x=>x.onclick=()=>{VTF.ETT=x.dataset.th;const t=T.find(t=>t.th===x.dataset.th);if(t&&t.top)VSEL.ETF=t.top.k;renderView().then(()=>{const p=document.getElementById("vchart_ETF");if(p&&matchMedia("(max-width:800px)").matches)p.scrollIntoView({behavior:"smooth",block:"start"})})});
+  bindPick(vv.querySelector(".vg"),"ETF");
+  const s=$("#ett");if(s)s.onchange=()=>{VTF.ETT=s.value;renderView()};
+  const q=$("#etq");if(q){q.onkeydown=e=>{if(e.key==="Enter"){VTF.ETQ=q.value.trim();VTF.ETT="All ideas";renderView()}};q.onchange=()=>{VTF.ETQ=q.value.trim();VTF.ETT="All ideas";renderView()}}
+  tipSel("ETF",k);
+  await finishChart("ETF",k);
+}
+
+/* ======================= FX desk ======================= */
+const FXCOT={EURUSD:"6E",GBPUSD:"6B",USDJPY:"6J",AUDUSD:"6A",USDCAD:"6C"};
+async function viewFx(vv){
+  const D=VD.v_fx||{};await vload("v_fut");const rows=(D.rows||[]).filter(r=>meta(r.k));
+  if(!VSEL.FX||!meta(VSEL.FX))VSEL.FX="EURUSD";const k=VSEL.FX;const R=rows.find(r=>r.k===k);const m=meta(k)||{dec:4,n:k};
+  const ccy={};rows.filter(r=>r.g==="FX majors").forEach(r=>{const a=r.k.slice(0,3),b=r.k.slice(3);if(r.m3==null)return;if(b==="USD")ccy[a]=r.m3;else if(a==="USD")ccy[b]=-r.m3});
+  const cs=Object.entries(ccy).sort((a,b)=>b[1]-a[1]);
+  const dxy=Q.q.DXY;
+  const head='<div class="phd">'+[["Dollar index",dxy?num(dxy.last,2)+" "+chg(dxy.d1,"px"):"—"],["EUR/USD",Q.q.EURUSD?num(Q.q.EURUSD.last,4)+" "+chg(Q.q.EURUSD.d1,"px"):"—"],["USD/JPY",Q.q.USDJPY?num(Q.q.USDJPY.last,2)+" "+chg(Q.q.USDJPY.d1,"px"):"—"],["Strongest vs USD (3M)",cs[0]?cs[0][0]+" "+pctc(cs[0][1]):"—"],["Weakest vs USD (3M)",cs.length?cs[cs.length-1][0]+" "+pctc(cs[cs.length-1][1]):"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const st=D.asof?"Daily closes through "+fmtDate(D.asof)+" · built "+genPT(D.gen):"awaiting update";
+  const tag=t=>'<span class="tg" style="'+(t==="UP"?"":t==="DOWN"?"border-color:#5a1e1e;color:#ff4a4a":"border-color:#5a4a1e;color:#c9a14a")+'">'+t+"</span>";
+  let t='<table class="vt2"><thead><tr><th>Pair</th><th>Last</th><th>Day</th><th>3M</th><th>YTD</th><th>Vol</th><th>Trend</th></tr></thead><tbody>';
+  [["FX majors","1) Majors"],["FX crosses","2) Crosses"],["FX emerging","3) Emerging"]].forEach(([g,lab])=>{const rs=rows.filter(r=>r.g===g);if(!rs.length)return;t+='<tr class="gr"><td colspan="7">'+lab+"</td></tr>";
+    rs.forEach(r=>{const mm=meta(r.k);t+='<tr class="r'+(r.k===k?" on":"")+'" data-k="'+r.k+'"><td>'+esc(mm.n)+"</td><td>"+num(Q.q[r.k]?Q.q[r.k].last:r.last,mm.dec)+"</td><td>"+chg(Q.q[r.k]?Q.q[r.k].d1:r.d1,"px")+"</td><td>"+pctc(r.m3)+"</td><td>"+pctc(r.ytd)+"</td><td>"+(r.rv!=null?r.rv.toFixed(1):"—")+"</td><td>"+tag(r.tr)+"</td></tr>"})});
+  t+="</tbody></table>";
+  const left=pn("Every pair","click a row to study it · vol is 1-month realized, annualized",t,st);
+  const q=Q.q[k]||{};
+  const cards=R?'<div class="phd">'+[["Last",num(q.last??R.last,m.dec)],["3M return",pctc(R.m3)],["1M realized vol",R.rv!=null?R.rv.toFixed(1)+"%":"—"],["2-year median vol",R.rvm!=null?R.rvm.toFixed(1)+"%":"—"],["Trend",tag(R.tr)]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>":"";
+  let lv="";if(R&&R.rv!=null){const L=q.last??R.last,sd=R.rv/100;lv='<table class="lv"><tr class="mut"><td>Expected range (1σ)</td><td>Low</td><td>High</td><td>±</td></tr>'+[["1 day",1],["1 week",5],["1 month",21],["3 months",63]].map(([n,d])=>{const p=sd*Math.sqrt(d/252);return"<tr><td>"+n+'</td><td class="dn">'+num(L*(1-p),m.dec)+'</td><td class="up">'+num(L*(1+p),m.dec)+"</td><td>"+(p*100).toFixed(2)+"%</td></tr>"}).join("")+'<tr class="gr"><td colspan="4">Key levels</td></tr>'+[["52-week high",R.hi52],["200-day average",R.s200],["50-day average",R.s50],["52-week low",R.lo52]].map(([n,v])=>"<tr><td>"+n+"</td><td>"+num(v,m.dec)+'</td><td colspan="2">'+pctc((v/L-1)*100,2)+"</td></tr>").join("")+"</table>"}
+  const lvl=pn("Levels","one standard deviation from 1-month realized vol",'<div class="pb">'+(lv||'<div class="note">awaiting update</div>')+"</div>",st);
+  const rvp=pn("1-month realized volatility","against its two-year median",'<div class="cw"><canvas class="vch" id="fx_rv"></canvas></div>',st);
+  const crp=pn("Rolling correlation",esc(m.n)+" · 3 months of daily returns",'<div class="cw"><canvas class="vch" id="fx_cr"></canvas></div>',"Daily closes");
+  const cot=FXCOT[k]&&((VD.v_fut||{}).cot||{})[FXCOT[k]];
+  const cotp=cot&&cot.hist&&cot.hist.length?pn("Positioning",FXCOT[k]+" futures · net contracts, weekly",'<div class="cw"><canvas class="vch" id="fx_cot"></canvas></div>',"Week of "+fmtDate(cot.hist[cot.hist.length-1][0])):"";
+  vv.innerHTML=head+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+pn(esc(m.n),"pair overview",cards,"")+chartPanel("FX",k,{size:"mid"})+rvp+cotp+'</div><div class="col c3r">'+lvl+crp+'<div id="tipslot_FX"></div></div></div>';
+  bindPick(vv,"FX");
+  const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
+  const rv=(D.rv||{})[k]||[];if(rv.length)drawMulti("fx_rv",[{pts:rv.map(p=>[p[0],p[1]]),c:"#dfe8ff",n:"1M realized vol"},{pts:rv.map(p=>[p[0],R?R.rvm:null]),c:"#c9a14a",n:"2-year median",dash:[4,3]}],{xlab:xl,yfmt:v=>v.toFixed(0)+"%"});
+  if(cotp)drawMulti("fx_cot",[{pts:cot.hist.slice(-104).map(h=>[h[0],h[1]]),c:"#dfe8ff",n:cot.kind+" net"},{pts:cot.hist.slice(-104).map(h=>[h[0],h[2]]),c:"#ff9f1a",n:cot.hedge_kind+" net"}],{zero:true,xlab:xl});
+  (async()=>{const [a,b,c2,d]=await Promise.all([k,"SPX","US10Y","GOLD"].map(series));const A=retsOf(a.d||[],"px");const ra=Object.keys(A).sort().map(d=>[d,A[d]]);if(!ra.length)return;
+    const roll=(o,yl)=>{const B=retsOf(o.d||[],yl?"yld":"px");const pr=ra.filter(x=>x[0] in B).map(x=>[x[0],x[1],B[x[0]]]);const out=[];
+      for(let i=62;i<pr.length;i++){const w=pr.slice(i-62,i+1);const n=w.length,ma=w.reduce((s,x)=>s+x[1],0)/n,mb2=w.reduce((s,x)=>s+x[2],0)/n;let sab=0,saa=0,sbb=0;w.forEach(x=>{sab+=(x[1]-ma)*(x[2]-mb2);saa+=(x[1]-ma)**2;sbb+=(x[2]-mb2)**2});out.push([pr[i][0],saa&&sbb?sab/Math.sqrt(saa*sbb):null])}return out.slice(-180)};
+    const s1=roll(b),s2=roll(c2,true),s3=roll(d);if(!s1.length)return;const map2=new Map(s2),map3=new Map(s3);
+    drawMulti("fx_cr",[{pts:s1,c:"#dfe8ff",n:"S&P 500"},{pts:s1.map(p=>[p[0],map2.get(p[0])??null]),c:"#36c8e8",n:"U.S. 10-year yield"},{pts:s1.map(p=>[p[0],map3.get(p[0])??null]),c:"#e84bd0",n:"Gold"}],{zero:true,area:false,xlab:xl})})();
+  tipSel("FX",k);
+  await finishChart("FX",k);
+}
+
+/* ======================= COMP: comparative charts ======================= */
+const CMP_PRESETS=[["Market breadth","SPY,RSP,MAGS","cap weight, equal weight and the megacaps"],["Size","SPY,QQQ,MDY,IWM","large, mid and small caps"],["Equal vs cap weight","RSP~SPY","rising: the average stock leads"],["Risk appetite","XLY~XLP,SPHB~SPLV,HYG~IEF","rising: risk on"],["Growth vs value","IWF~IWD","Russell 1000 growth and value"],["Cross-asset","SPY,TLT,GLD,UUP","stocks, bonds, gold and the dollar"],["Semis leadership","SMH,SMH~SPY,SOXX~QQQ","rising: chips lead the market"],["Small vs large","IWM~SPY,IWM~QQQ","rising: small caps lead"],["Offense vs defense","XLK~XLU,XLF~XLU,XLY~XLP","rising: growth sectors over defensives"],["Credit","HYG~LQD,HYG~IEF","rising: investors take credit risk"],["Global growth","COPPER~GOLD,EEM~SPY","copper over gold, emerging over U.S."],["Gold and miners","GDX~GLD,GLD~SPY","rising: miners vs gold, gold vs stocks"],["Inflation","TIP~IEF,DBC~SPY","rising: inflation expectations up"],["Cyclicals","XLI~SPY,XHB~SPY,KRE~XLF","rising: the economy-sensitive groups lead"]];
+function cmpItems(){return(VSEL.COMP||"SPY,RSP,MAGS").split(",").filter(Boolean).slice(0,6)}
+function cmpLabel(it){return it.split("~").map(tkr).join(":")}
+async function cmpSeries(it,tf){const parts=it.split("~");const ss=await Promise.all(parts.map(series));const bars=ss.map(s=>(s.d||[]).map(r=>[r[0],r[4]]));
+  let pts;if(parts.length===1)pts=bars[0];else{const mb=new Map(bars[1]);pts=bars[0].filter(p=>mb.has(p[0])&&mb.get(p[0])).map(p=>[p[0],p[1]/mb.get(p[0])])}
+  const ma=pts.map((p,i)=>[p[0],i>=49?pts.slice(i-49,i+1).reduce((a,b)=>a+b[1],0)/50:null]);
+  const n={"3M":63,"6M":126,"YTD":0,"1Y":252,"2Y":504}[tf];let a=Math.max(0,pts.length-n);if(tf==="YTD"){const y=new Date().getFullYear()+"-01-01";a=pts.findIndex(p=>p[0]>=y);if(a<0)a=0;if(a>0)a-=1}
+  return{pts:pts.slice(a),ma:ma.slice(a)}}
+async function viewComp(vv){
+  const items=cmpItems();const tf=VTF.CMPT||"1Y",mode=VTF.CMPM||"Stacked";
+  const pre='<div class="cpl">'+CMP_PRESETS.map(p=>'<div class="cpr'+(p[1]===VSEL.COMP?" on":"")+'" data-p="'+p[1]+'"><b>'+esc(p[0].toUpperCase())+'</b><div class="am">'+p[1].split(",").map(cmpLabel).join(" · ")+'</div><div class="mut">'+esc(p[2])+"</div></div>").join("")+"</div>";
+  const chips='<div class="ctl">'+items.map((it,i)=>'<span class="chip2" style="border-color:'+CMPC[i]+'">'+esc(cmpLabel(it))+' <button class="x" data-i="'+i+'" aria-label="remove">×</button></span>').join("")+'<input class="fbox" id="cpi" style="width:170px;margin:0" placeholder="ADD TICKER OR A:B"><button class="btn" id="cpa">ADD</button></div>';
+  const ctl='<div class="ctl">'+subBar("CMPM",["Stacked","Performance"],mode)+subBar("CMPT",["3M","6M","YTD","1Y","2Y"],tf)+'<span class="mut" style="font-size:10.5px">ratios: rising means the first leads · magenta line is the 50-day average</span></div>';
+  const charts=mode==="Stacked"?items.map((it,i)=>'<div class="cps"><div class="cph"><span style="color:'+CMPC[i]+'">'+esc(cmpLabel(it))+'</span> <span class="mut" id="cpn'+i+'"></span></div><div class="cw"><canvas class="vch" id="cpc'+i+'"></canvas></div></div>').join(""):'<div class="cw"><canvas class="vch tall" id="cpc_all"></canvas></div>';
+  const first=items.find(it=>!it.includes("~"))||items[0].split("~")[0];
+  vv.innerHTML='<div class="vg c2l"><div>'+pn("Presets","click to load",pre,"")+'</div><div>'+pn(items.map(cmpLabel).join(" · "),"comparative charts",chips+ctl+charts,stampOf(items.flatMap(i=>i.split("~"))))+'<div id="tipslot_COMP"></div></div></div>';
+  vv.querySelectorAll(".cpr").forEach(p=>p.onclick=()=>{VSEL.COMP=p.dataset.p;setHash();renderView()});
+  vv.querySelectorAll(".chip2 .x").forEach(b=>b.onclick=()=>{const it=cmpItems();it.splice(+b.dataset.i,1);VSEL.COMP=(it.length?it:["SPY"]).join(",");setHash();renderView()});
+  const add=()=>{const v=($("#cpi").value||"").trim().toUpperCase().replace(/\s+/g,"");if(!v)return;const parts=v.split(/[:\/~]/).map(x=>{const c=FUT_ALIAS[x.replace(/^\//,"").replace(/(1!|=F)$/,"")];return meta(x)?x:(c&&meta(c)?c:(Q.meta.find(m=>m.t===x)||{}).k)});
+    if(parts.some(p=>!p)||parts.length>2){$("#cpi").value="";$("#cpi").placeholder="not found: "+v;return}const it=cmpItems();it.push(parts.join("~"));VSEL.COMP=it.slice(-6).join(",");setHash();renderView()};
+  $("#cpa").onclick=add;$("#cpi").onkeydown=e=>{if(e.key==="Enter")add()};
+  const S=await Promise.all(items.map(it=>cmpSeries(it,tf)));if(VIEW!=="COMP")return;
+  const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
+  if(mode==="Stacked")S.forEach((s,i)=>{if(!s.pts.length)return;const L=s.pts[s.pts.length-1][1],F=s.pts[0][1];const e=document.getElementById("cpn"+i);if(e)e.innerHTML=(items[i].includes("~")?L.toFixed(4):num(L,2))+" · "+pctc((L/F-1)*100)+" "+tf;
+    drawMulti("cpc"+i,[{pts:s.pts,c:"#dfe8ff",n:cmpLabel(items[i])},{pts:s.ma,c:"#e84bd0",n:"50-day average"}],{xlab:xl})});
+  else{const base=S[0].pts.map(p=>p[0]);drawMulti("cpc_all",S.map((s,i)=>{const m=new Map(s.pts);const F=s.pts.length?s.pts[0][1]:null;return{pts:base.map(d=>[d,m.has(d)&&F?(m.get(d)/F-1)*100:null]),c:CMPC[i],n:cmpLabel(items[i]),w:1.5}}),{xlab:xl,zero:true,yfmt:v=>(v>0?"+":"")+v.toFixed(0)+"%"})}
+  if(meta(first))tipSel("COMP",first);
+}
+const CMPC=["#dfe8ff","#ff9f1a","#36c8e8","#e84bd0","#2fae57","#b07cff"];
+
+/* ======================= MOST: most active ======================= */
+async function viewMost(vv){
+  const D=VD.v_most||{};const tab=VTF.MOT||"Most active",fil=VTF.MOF||"All";const Q2=(VTF.MOQ||"").toLowerCase();
+  let rows=(D.rows||[]).filter(r=>meta(r.k));if(fil==="Stocks")rows=rows.filter(r=>!r.e);if(fil==="ETFs")rows=rows.filter(r=>r.e);
+  if(tab==="Unusual volume")rows=rows.filter(r=>(r.rv||0)>=1.5&&(r.dv||0)>=20).sort((a,b)=>b.rv-a.rv);
+  else if(tab==="Gainers")rows=rows.filter(r=>(r.dv||0)>=20).sort((a,b)=>(b.chg??-99)-(a.chg??-99));
+  else if(tab==="Losers")rows=rows.filter(r=>(r.dv||0)>=20).sort((a,b)=>(a.chg??99)-(b.chg??99));
+  if(Q2)rows=rows.filter(r=>(r.t+" "+r.n).toLowerCase().includes(Q2));
+  rows=rows.slice(0,100);
+  const all=D.rows||[];if(!VSEL.MOST||!meta(VSEL.MOST))VSEL.MOST=(rows[0]||all[0]||{}).k||"SPY";const k=VSEL.MOST;
+  const S=D.sum||{};const top=all[0];const hr=all.filter(r=>(r.dv||0)>=100&&r.rv).sort((a,b)=>b.rv-a.rv)[0];
+  const today=fDay.format(new Date());const live=D.asof&&D.asof>=today;
+  const fv=v=>v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(1)+"M":Math.round(v/1e3)+"K";const fd=v=>v>=1000?"$"+(v/1000).toFixed(2)+"B":"$"+Math.round(v)+"M";
+  const head='<div class="phd">'+[["Dollar volume",S.dv?fd(S.dv)+(S.ratio?" · "+S.ratio.toFixed(2)+"× normal":""):"—"],["Unusual",(S.unusual??"—")+" names at 2× normal"],["Most traded",top?'<span class="am">'+top.t+"</span> "+fd(top.dv):"—"],["Highest relative volume",hr?'<span class="am">'+hr.t+"</span> "+hr.rv.toFixed(1)+"×":"—"],["Up / down (top 100)",'<span class="up">'+(S.up??"—")+'</span> / <span class="dn">'+(S.down??"—")+"</span>"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const st=D.asof?(live?"Session so far · as of "+genPT(D.gen)+" · delayed":dayStamp(D.asof,D.gen)):"awaiting update";
+  const ctl='<div class="ctl">'+subBar("MOT",["Most active","Unusual volume","Gainers","Losers"],tab)+subBar("MOF",["All","Stocks","ETFs"],fil)+'</div><input class="fbox" id="moq" placeholder="Find a ticker…" value="'+esc(VTF.MOQ||"")+'">';
+  const t='<div class="scrollbox"><table class="vt2 mo"><thead><tr><th>Name</th><th>Last</th><th>Chg</th><th>Volume</th><th>$ Vol</th><th>Rel vol</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="r'+(r.k===k?" on":"")+'" data-k="'+r.k+'"><td><span class="mut">'+(i+1)+'</span> <span class="am">'+r.t+'</span> <span class="mut">'+esc(r.n.slice(0,14))+"</span></td><td>"+num(r.last,2)+"</td><td>"+pctc(r.chg,2)+"</td><td>"+fv(r.v)+"</td><td>"+fd(r.dv)+'</td><td class="'+((r.rv||0)>=2?"am":"")+'">'+(r.rv!=null?r.rv.toFixed(1)+"×":"—")+"</td></tr>").join("")+"</tbody></table></div>";
+  const left=pn("Most active","S&amp;P 500, large U.S.-listed stocks and our ETF list · by dollar volume",ctl+t,st);
+  const me=all.find(r=>r.k===k);
+  const cards=me?'<div class="phd">'+[["Last",num(me.last,2)+" "+pctc(me.chg,2)],["Volume",fv(me.v)],["$ Volume",fd(me.dv)],["Relative volume",me.rv!=null?me.rv.toFixed(2)+"×":"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>":"";
+  const sec=(D.sectors||[]).map(s=>({l:s[0],v:+(s[1]-1).toFixed(3)*100}));
+  const secp=pn("Volume by sector","today against a normal day",hbars(sec,v=>(1+v/100).toFixed(2)+"×"),st);
+  const scp=pn("Volume vs the move","the 80 most active · x: change · y: relative volume · click a dot",'<div class="cw"><canvas class="vch" id="mo_sc"></canvas></div>',st);
+  vv.innerHTML=head+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+(me?pn('<span class="am">'+me.t+"</span> "+esc(me.n),"",cards,""):"")+chartPanel("MOST",k,{size:"mid"})+'</div><div class="col c3r">'+secp+scp+'<div id="tipslot_MOST"></div></div></div><div class="note">Relative volume compares today’s volume with the 20-session average; during the session it counts only the volume traded so far.</div>';
+  bindPick(vv,"MOST");
+  const q=$("#moq");if(q){q.onkeydown=e=>{if(e.key==="Enter"){VTF.MOQ=q.value.trim();renderView()}};q.onchange=()=>{VTF.MOQ=q.value.trim();renderView()}}
+  const pts=all.slice(0,80).filter(r=>r.rv!=null&&r.chg!=null);const lab=new Set(pts.slice().sort((a,b)=>b.rv-a.rv).slice(0,6).map(r=>r.k).concat([k]));
+  drawScatter("mo_sc",pts.map(r=>({x:r.chg,y:r.rv,r:4,c:r.chg>=0?"#2fae57":"#d8434a",on:r.k===k,lab:lab.has(r.k)?r.t:"",k:r.k})),{x0:0,y0:1,xfmt:v=>(v>0?"+":"")+v.toFixed(0)+"%",yfmt:v=>v.toFixed(1)+"×",onpick:p=>vpick("MOST",p.k,true)});
+  tipSel("MOST",k);
+  await finishChart("MOST",k);
 }
 
 /* ======================= PRED ======================= */
