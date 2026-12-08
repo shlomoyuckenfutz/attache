@@ -228,7 +228,17 @@ table.mbm td,table.mbm th{text-align:center;min-width:44px}
 table.mbm tr.med td{font-weight:600;border-bottom:1px solid #333}
 @media(max-width:800px){.vg.c2s{grid-template-columns:1fr}.scrollbox{max-height:420px}}
 .vch.tall{height:340px}
-@media(max-width:800px){.vch.tall{height:300px}table.mbm tr.r td{padding-top:10px;padding-bottom:10px}}
+@media(max-width:800px){.vch.tall{height:300px}#vv table.vt2 tr.r td{padding-top:10px!important;padding-bottom:10px!important}}
+
+.vstrip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:6px 8px;margin-bottom:6px;border:1px solid var(--ln);background:#050505;font-size:11.5px}
+.vstrip b{font-size:13px}
+table.cmx td,table.cmx th{text-align:center;min-width:38px;font-size:10.5px}
+table.cmx td.rl{text-align:left;color:var(--amb);cursor:pointer}
+table.cmx td.cc{cursor:pointer}
+.vg.c3w{grid-template-columns:minmax(0,1.35fr) minmax(0,1.3fr) minmax(0,.95fr)}
+#vv .pn{overflow-x:auto}
+@media(max-width:1100px){.vg.c3w{grid-template-columns:1fr 1fr}.vg.c3w>.col:last-child{grid-column:1/-1}}
+@media(max-width:800px){.vg.c3w{grid-template-columns:1fr}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -326,9 +336,9 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
 </div>
 <div id="app">
  <div id="tape"><div class="in" id="tpi"></div></div>
- <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: ES, NQ, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
+ <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: /ES, /NQ, ES1!, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
  <div class="hd"><span class="bt"><span>BBA</span>BLOOMBERG BY ATTACHÉ</span><span class="rg" id="rg"></span><span class="ao" id="ao"></span></div>
- <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button></div>
+ <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button></div>
  <div id="vv" hidden></div>
  <div class="g" id="mon_view">
   <div class="col">
@@ -400,11 +410,13 @@ const isStale=q=>!q||q.stale||(Date.now()/1000-q.ts>4*86400);
 
 async function getJ(p){const r=await fetch("d/"+DIR+"/"+p+"?v="+Math.floor(Date.now()/120000),{cache:"no-store"});if(!r.ok)throw new TypeError("x");return r.json()}
 
-let started=false;
+let started=false,XQ=null;
+async function mergeX(){try{if(!XQ)XQ=await getJ("x.json")}catch(e){XQ=null}if(!XQ||!Q)return;const have=new Set(Q.meta.map(m=>m.k));(XQ.meta||[]).forEach(m=>{if(!have.has(m.k)&&XQ.q[m.k]){Q.meta.push(m);Q.q[m.k]=XQ.q[m.k]}})}
 async function start(){
   document.body.classList.add("unl");
   if(started)return;started=true;
   try{Q=await getJ("q.json")}catch(e){Q=null}
+  if(Q)await mergeX();
   if(!Q){$("#ao").innerHTML=AW;$("#rg").innerHTML=AW;return}
   const ph=parseHash();
   SEL=(ph.v==="MON"&&ph.k)?ph.k:"ES";
@@ -412,7 +424,7 @@ async function start(){
   select(SEL,true);
   if(ph.v&&ph.v!=="MON")showView(ph.v,ph.k);else showView("MON");
   if(!matchMedia("(pointer:coarse)").matches)$("#cbi").focus();
-  setInterval(async()=>{try{const n=await getJ("q.json");if(n&&n.gen>Q.gen){Q=n;for(const k in SER)delete SER[k];renderAll();select(SEL,true)}}catch(e){}},300000);
+  setInterval(async()=>{try{const n=await getJ("q.json");if(n&&n.gen>Q.gen){Q=n;XQ=null;await mergeX();for(const k in SER)delete SER[k];renderAll();select(SEL,true)}}catch(e){}},300000);
 }
 
 /* ---------- static panels ---------- */
@@ -429,6 +441,7 @@ function renderTape(){
 function renderMon(){
   const tb=$("#mon tbody");let h="",g=null,n=0;
   for(const m of Q.meta){
+    if(m.x)continue;
     const q=Q.q[m.k],st=isStale(q);
     if(!q)continue; // never show a broken row
     if(m.g!==g){g=m.g;n++;h+='<tr class="gr"><td colspan="5">'+n+") "+esc(g)+"</td></tr>"}
@@ -439,7 +452,7 @@ function renderMon(){
   tb.onclick=e=>{const r=e.target.closest("tr.r");if(r)select(r.dataset.k,false,true)};
   $("#mons").textContent="yields: 1D/1W/YTD in bp";
   const ts=Math.max(...Object.values(Q.q).map(q=>q.ts));
-  const nst=Q.meta.filter(m=>isStale(Q.q[m.k])&&m.g!=="Sectors").length;
+  const nst=Q.meta.filter(m=>!m.x&&isStale(Q.q[m.k])&&m.g!=="Sectors").length;
   $("#monst").textContent="Quotes as of "+pt(ts)+(nst?" · "+nst+" row"+(nst>1?"s":"")+" dated (older session)":"");
 }
 function regimeWords(b){if(!b)return null;let s=b.toLowerCase().replace(/(below|above|under|over)\s+(\d)/g,"$1 ES $2");return s.charAt(0).toUpperCase()+s.slice(1)}
@@ -857,7 +870,9 @@ const FUN=[
  {c:"MACRO",d:"Macro",i:"Treasury curve, spreads, correlations, releases",a:()=>showView("MACRO")},
  {c:"CREDIT",d:"Credit",i:"credit spreads, bond funds, ratios",a:()=>showView("CREDIT")},
  {c:"GLOBAL",d:"World markets",i:"world indexes by region, sessions in PT",a:()=>showView("GLOBAL")},
- {c:"VOL",d:"Volatility",i:"VIX family",a:()=>{select("VIX");scrollMon("VIX")}},
+ {c:"VOL",d:"Options & volatility",i:"VIX curve, ratios, spikes, implied vs realized",a:()=>showView("VOL")},
+ {c:"CORR",d:"Correlation matrix",i:"cross-asset, sectors, desk futures",a:()=>showView("CORR")},
+ {c:"CRYPTO",d:"Crypto",i:"coins, crypto stocks, bitcoin cycle",a:()=>showView("CRYPTO")},
  {c:"RATES",d:"Rates",i:"2Y, 10Y, 30Y yields",a:()=>{select("US10Y");scrollMon("US10Y")}},
  {c:"FX",d:"Currencies",i:"dollar index, yen",a:()=>{select("DXY");scrollMon("DXY")}},
  {c:"CMDTY",d:"Commodities",i:"crude, gold, silver",a:()=>{select("WTI");scrollMon("WTI")}},
@@ -876,21 +891,26 @@ const go=u=>{location.href=u};
 function scrollMon(k){const r=document.querySelector('#mon tr.r[data-k="'+k+'"]');if(r&&!matchMedia("(max-width:800px)").matches)r.scrollIntoView({block:"nearest"})}
 const cbi=$("#cbi"),cbd=$("#cbd");let HITS=[],CUR=0;
 function score(code,name,qs){code=code.toUpperCase();name=name.toUpperCase();if(code===qs)return 0;if(code.startsWith(qs))return 1;if(name.split(/[\s/&-]+/).some(w=>w.startsWith(qs)))return 2;if(name.includes(qs)||code.includes(qs))return 3;return 9}
+const FUT_ALIAS={CL:"WTI",GC:"GOLD",SI:"SILVER",HG:"COPPER",BZ:"BRENT",MES:"ES",MNQ:"NQ",MYM:"YM",M2K:"RTY",MBT:"BTC",MCL:"WTI",MGC:"GOLD"};
+const normQ=q=>q.replace(/^\//,"").replace(/1!$/,"").replace(/=F$/,"");
 function search(v){
-  const qs=v.trim().toUpperCase();if(!qs)return[];
+  const raw=v.trim().toUpperCase();if(!raw)return[];
+  const nq=normQ(raw),tgt=FUT_ALIAS[nq]||nq,qs=nq||raw;
+  const aliasHit=(raw!==nq||FUT_ALIAS[nq])&&Q&&meta(tgt)?meta(tgt):null;
   const f=FUN.map(x=>({t:"f",c:x.c,d:x.d,i:x.i,a:x.a,s:score(x.c,x.d+" "+x.i,qs)})).filter(x=>x.s<9);
   const FUTK={ES:1,NQ:1,RTY:1,YM:1,WTI:1,GOLD:1,SILVER:1};
   const s=(Q?Q.meta:[]).map(m=>({t:"s",c:m.k,d:m.n,i:(FUTK[m.k]?"futures · ":"")+m.g,a:()=>{if(VIEW!=="MON"&&VIEW!=="IDEAS")vpick(VIEW,m.k);else{if(VIEW!=="MON")showView("MON");select(m.k);scrollMon(m.k)}},s:score(m.k,m.n+" "+m.g+(FUTK[m.k]?" futures":""),qs)})).filter(x=>x.s<9);
   f.sort((a,b)=>a.s-b.s);s.sort((a,b)=>a.s-b.s);
   // top hit goes first across both lists; the dropdown still shows them in two sections
-  const all=[...f.slice(0,8),...s.slice(0,10)].sort((a,b)=>a.s-b.s||(a.t==="s"?-1:1)*0);
+  let all=[...f.slice(0,8),...s.slice(0,10)].sort((a,b)=>a.s-b.s||(a.t==="s"?-1:1)*0);
+  if(aliasHit){const m=aliasHit;all=all.filter(h=>h.c!==m.k);all.unshift({t:"s",c:m.k,d:m.n,i:m.g+" · "+raw,a:()=>{if(VIEW!=="MON"&&VIEW!=="IDEAS")vpick(VIEW,m.k);else{if(VIEW!=="MON")showView("MON");select(m.k);scrollMon(m.k)}},s:-1})}
   return all;
 }
 function hl(t,qs){const i=t.toUpperCase().indexOf(qs);return i<0?esc(t):esc(t.slice(0,i))+"<em>"+esc(t.slice(i,i+qs.length))+"</em>"+esc(t.slice(i+qs.length))}
 function renderCB(){
   const v=cbi.value;HITS=search(v);CUR=Math.min(CUR,Math.max(0,HITS.length-1));
   if(!v.trim()){cbd.classList.remove("on");return}
-  const qs=v.trim().toUpperCase();
+  const qs=normQ(v.trim().toUpperCase());
   const sec=(t,lab)=>{const L=HITS.map((h,i)=>({h,i})).filter(x=>x.h.t===t);if(!L.length)return"";return '<div class="h">'+lab+"</div>"+L.map(({h,i})=>'<div class="it'+(i===CUR?" s":"")+'" data-i="'+i+'"><span class="c">'+hl(h.c,qs)+'</span><span class="d">'+hl(h.d,qs)+" <i>"+esc(h.i)+"</i></span></div>").join("")};
   cbd.innerHTML=HITS.length?sec("f","FUNCTIONS")+sec("s","SECURITIES"):'<div class="none">No match for “'+esc(v.trim())+'”</div>';
   cbd.classList.add("on");
@@ -906,13 +926,13 @@ cbd.addEventListener("mousedown",e=>{const it=e.target.closest(".it");if(it){e.p
 cbi.addEventListener("blur",()=>setTimeout(()=>cbd.classList.remove("on"),120));
 cbi.addEventListener("focus",()=>{if(cbi.value.trim())renderCB()});
 /* ======================= view tabs: MON FUT BRDTH IDEAS SENT GRPS SEAS MACRO CREDIT GLOBAL ======================= */
-const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL"];
+const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO"];
 const VD={};                 // cached view files
-const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX"};
+const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC"};
 const VTF={};                // per-view timeframe
 const VHOV={};
 let VIEW="MON";
-const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr"};
+const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry"};
 async function vload(name){if(!VD[name]){try{VD[name]=await getJ(name+".json")}catch(e){VD[name]=null}}return VD[name]}
 async function series(k){if(!SER[k]){try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}return SER[k]}
 const dISO=ds=>{const [y,m,d]=ds.split("-").map(Number);return m+"/"+d+"/"+String(y).slice(2)};
@@ -1049,7 +1069,7 @@ async function renderView(){
   const vv=$("#vv");const v=VIEW;
   const need=VFILE[v];
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
-  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal}[v];
+  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto}[v];
   if(fn)await fn(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
@@ -1438,6 +1458,99 @@ function ptOf(hhmm,tz){
   }catch(e){return ""}
 }
 const cpt=t=>t.replace(" PT","").replace(":00","").replace(" AM","a").replace(" PM","p");
+
+/* ======================= VOL ======================= */
+function subBar(id,list,cur,cb){setTimeout(()=>{const el=document.getElementById("tf_"+id);if(el)el.onclick=e=>{const b=e.target.closest("button");if(!b)return;VTF[id]=b.dataset.t;cb?cb():renderView()}},0);return tfBar(id,list,cur)}
+function heatBg(v,scale){if(v==null||!isFinite(v))return"#000";const a=Math.min(1,Math.abs(v)/scale);return v>=0?"rgba(47,174,87,"+(0.1+a*0.6).toFixed(2)+")":"rgba(216,67,74,"+(0.1+a*0.6).toFixed(2)+")"}
+async function viewVol(vv){
+  const V=VD.v_vol||{};const k=VSEL.VOL;const rows=V.rows||[];const byK={};rows.forEach(r=>byK[r.k]=r);
+  const vix=Q.q.VIX,v3=Q.q.VIX3M,iv=(V.ivrv||[]).slice(-1)[0];
+  const lvl=vix?vix.last:null,reg=lvl==null?null:lvl<15?["Calm","up"]:lvl<20?["Normal","mut"]:lvl<30?["Elevated","am"]:["Stressed","dn"];
+  const ratio=vix&&v3&&v3.last?vix.last/v3.last:null;
+  const strip='<div class="vstrip">'+(reg?'<span>Volatility regime <b class="'+reg[1]+'">'+reg[0]+"</b></span>":"")+(vix?"<span>VIX <b>"+num(vix.last)+"</b> "+chg(vix.d1,"px")+"</span>":"")+
+    (ratio?'<span>VIX / VIX 3M <b class="'+(ratio>=1?"dn":"up")+'">'+ratio.toFixed(2)+"</b> "+(ratio>=1?"inverted":"in contango")+"</span>":"")+
+    (iv&&iv[2]!=null?"<span>VIX minus realized <b>"+(iv[1]-iv[2]>=0?"+":"−")+Math.abs(iv[1]-iv[2]).toFixed(1)+'</b> <span class="mut">(S&amp;P 500 20-day realized '+iv[2].toFixed(1)+", "+dISO(iv[0])+")</span></span>":"")+
+    '<span class="mut">'+(vix?(isStale(vix)?"Last update "+md(vix.ts):"As of "+pt(vix.ts)):"")+"</span></div>";
+  let t='<table class="vt2"><thead><tr><th>Index</th><th>Last</th><th>1D</th><th>1W</th><th>1M</th><th>Pctl</th><th>z</th></tr></thead><tbody>';
+  for(const [g,ks] of (V.groups||[])){const rr=ks.map(x=>{const c=qcell(x),r=byK[x];if(!c)return"";const {q,m}=c;
+      return '<tr class="r'+(x===k?" on":"")+'" data-k="'+x+'"><td>'+esc(m.n)+'<span class="cd">'+x+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+chg(q.w1,"px")+"</td><td>"+chg(r&&r.m1,"px")+'</td><td class="'+(r&&r.pct>=80?"dn":r&&r.pct<=20?"up":"")+'">'+(r&&r.pct!=null?r.pct:"—")+"</td><td>"+(r&&r.z!=null?(r.z>0?"+":"")+r.z.toFixed(2):"—")+"</td></tr>"}).filter(Boolean);
+    if(rr.length)t+='<tr class="gr"><td colspan="7">'+esc(g)+"</td></tr>"+rr.join("")}
+  t+='</tbody></table><div class="note">Pctl and z compare the last close with the past year. A high percentile means volatility is expensive versus its own year.</div>';
+  const left=pn("Volatility monitor","every volatility index · click one to chart it",t,stampOf(rows.map(r=>r.k)));
+  const rk=Object.keys(V.ratios||{});const rsel=VTF.VOL_ratio&&V.ratios[VTF.VOL_ratio]?VTF.VOL_ratio:rk[0];const R=(V.ratios||{})[rsel];
+  const rp=R?pn("Curve ratio",esc(rsel)+" · "+R.pct+"th percentile of 1 year"+(R.contango_run?" · in contango for "+R.contango_run+" sessions":" · inverted (front above back)"),subBar("VOL_ratio",rk,rsel)+'<div class="cw"><canvas class="vch" id="vol_ratio"></canvas></div><div class="note">Above 1 = inverted: near-term protection costs more than longer-dated, which usually happens during selloffs.</div>',"Daily closes through "+dISO(R.s[R.s.length-1][0])):"";
+  const C=V.curve||{};
+  const cp=C.now?pn("VIX curve","S&amp;P 500 implied volatility by horizon",'<div class="cw"><canvas class="vch" id="vol_curve"></canvas></div><table class="vt2"><thead><tr><th></th>'+C.now.pts.map(p=>"<th>"+p[0]+"</th>").join("")+"</tr></thead><tbody>"+[["now","Latest"],["w1","1 week ago"],["m1","1 month ago"]].map(([f,n])=>C[f]?"<tr><td>"+n+' <span class="mut">'+dISO(C[f].d)+"</span></td>"+C[f].pts.map(p=>"<td>"+num(p[1])+"</td>").join("")+"</tr>":"").join("")+"</tbody></table>","Curve as of "+dISO(C.now.d)+" close"):"";
+  const BM=V.bymonth;
+  const bp=BM?pn("VIX by month","average since "+BM.since+" (bars) vs "+BM.year+" (blue)",'<div class="cw"><canvas class="vch" id="vol_bym"></canvas></div>',"Daily closes since "+BM.since):"";
+  const ivp=(V.ivrv||[]).length>20?pn("Implied vs realized","VIX (white) vs S&amp;P 500 20-day realized volatility (magenta)",'<div class="cw"><canvas class="vch" id="vol_ivrv"></canvas></div><div class="note">When VIX sits well above realized volatility, options are pricing more movement than the market is delivering.</div>',""):"";
+  const SP=(V.spikes||[]);
+  const spk=SP.length?pn("VIX spikes above 30",SP.length+" episodes since "+(BM?BM.since:"")+" · and what the S&amp;P 500 did next",'<div style="overflow-x:auto"><table class="vt2"><thead><tr><th>Started</th><th>Peak</th><th>Days &gt; 30</th><th>S&amp;P off 1-yr high</th><th>1M</th><th>3M</th><th>6M</th><th>1Y</th></tr></thead><tbody>'+SP.map(s=>"<tr><td>"+dISO(s.start)+"</td><td>"+s.peak+"</td><td>"+s.days+"</td><td>"+chg(s.off_hi,"px")+"</td><td>"+chg(s.m1,"px")+"</td><td>"+chg(s.m3,"px")+"</td><td>"+chg(s.m6,"px")+"</td><td>"+chg(s.y1,"px")+"</td></tr>").join("")+'</tbody></table></div><div class="note">An episode starts on the first close above 30 after at least 60 sessions without one. Returns run from that close. A dash means not enough time has passed yet.</div>',genPT(V.gen)):"";
+  vv.innerHTML=strip+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+chartPanel("VOL",k)+rp+ivp+'</div><div class="col c3r">'+cp+bp+"</div></div>"+spk;
+  bindRows(vv,"VOL");
+  const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
+  if(R){drawMulti("vol_ratio",[{pts:R.s,c:"#dfe8ff",n:rsel},{pts:R.s.map(p=>[p[0],1]),c:"rgba(255,74,74,.7)",dash:[3,3],n:"1 = inverted"}],{xlab:xl})}
+  if(C.now){const lab=C.now.pts.map(p=>p[0]);const ser=[["now","#ffffff","latest"],["w1","#ff9f1a","1 week ago"],["m1","#8a8478","1 month ago"]].filter(x=>C[x[0]]).map(([f,c,n])=>({pts:lab.map(l=>{const p=C[f].pts.find(z=>z[0]===l);return [l,p?p[1]:null]}),c,n,dots:true}));drawMulti("vol_curve",ser,{xlab:x=>x,area:false})}
+  if(BM)drawBars("vol_bym",BM.avg.map((v,i)=>({l:MONTHS[i],v:v,v2:BM.cur[i],hl:i===new Date().getMonth()})),{});
+  if(ivp)drawMulti("vol_ivrv",[{pts:V.ivrv.map(r=>[r[0],r[1]]),c:"#ffffff",n:"VIX"},{pts:V.ivrv.map(r=>[r[0],r[2]]),c:"#e84bd0",n:"Realized 20-day"}],{xlab:xl});
+  await finishChart("VOL",k);
+}
+
+/* ======================= CORR ======================= */
+async function viewCorr(vv){
+  const CR=VD.v_corr||{};const ps=Object.keys(CR.presets||{});if(!ps.length){vv.innerHTML='<div class="note">'+AW+"</div>";return}
+  const pre=VTF.CORR_p&&CR.presets[VTF.CORR_p]?VTF.CORR_p:ps[0],P=CR.presets[pre],w=VTF.CORR_w||"3M",M=P.m[w],ks=P.keys;
+  const nm=x=>esc(((meta(x)||{}).n||x));
+  const bar='<div class="qtabs">'+subBar("CORR_p",ps,pre)+subBar("CORR_w",Object.keys(P.m),w)+'<span class="mut" style="font-size:10.5px">daily returns · '+P.n_sessions+" sessions of history · through "+dISO(P.asof)+"</span></div>";
+  let mt='<div style="overflow-x:auto"><table class="vt2 heat cmx"><thead><tr><th></th>'+ks.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>";
+  ks.forEach((a,i)=>{mt+='<tr><td class="rl" data-k="'+a+'">'+a+"</td>"+ks.map((b,j)=>j>=i?"<td></td>":'<td class="cc" data-a="'+a+'" data-b="'+b+'" style="background:'+heatBg(M[i][j],1)+'">'+(M[i][j]==null?"—":M[i][j].toFixed(2).replace("0.","."))+"</td>").join("")+"</tr>"});
+  mt+='</tbody></table></div><div class="note">Green = the two move together, red = they move apart. Click a cell to see that pair over time.</div>';
+  const pairs=[];ks.forEach((a,i)=>ks.forEach((b,j)=>{if(j<i&&M[i][j]!=null)pairs.push([a,b,M[i][j]])}));pairs.sort((x,y)=>y[2]-x[2]);
+  const pb=(p,col)=>'<div class="hbar"><span>'+p[0]+" · "+p[1]+'</span><span class="t"><i style="width:'+Math.abs(p[2])*100+"%;background:"+col+'"></i></span><span>'+p[2].toFixed(2)+"</span></div>";
+  const pp=pn("Pairs that move together and apart","the 8 strongest each way · "+w,'<div class="pb"><div class="mut" style="font-size:10px">TOGETHER</div>'+pairs.slice(0,8).map(p=>pb(p,"#2fae57")).join("")+'<div class="mut" style="font-size:10px;margin-top:6px">APART</div>'+pairs.slice(-8).reverse().map(p=>pb(p,"#d8434a")).join("")+"</div>","");
+  const avgBy=ks.map((a,i)=>{const v=ks.map((b,j)=>i===j?null:(M[i][j]??M[j][i])).filter(x=>x!=null);return [a,v.length?v.reduce((s,x)=>s+x,0)/v.length:null]}).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]);
+  const ab=pn("Average correlation by ticker","lowest = best diversifier in this set",'<div class="pb">'+avgBy.map(([a,v])=>'<div class="hbar r" data-k="'+a+'" style="cursor:pointer"><span>'+nm(a)+'</span><span class="t"><i style="width:'+Math.min(100,Math.abs(v)*100)+"%;background:"+(v<0?"#ff9f1a":"#7d8799")+'"></i></span><span>'+v.toFixed(2)+"</span></div>").join("")+"</div>","");
+  const S=P.avg_series||[];const ago=n=>S.length>n?S[S.length-1-n][1]:null;
+  const mo=[["Today",P.avg_now],["1M ago",ago(4)],["3M ago",ago(13)],["6M ago",ago(25)],["1Y ago",ago(50)]].filter(x=>x[1]!=null);
+  const oneP=pn("Is the set moving as one?","average pairwise correlation, 3-month window · long-run "+(P.avg_longrun!=null?P.avg_longrun.toFixed(2):"—"),'<div class="cw"><canvas class="vch" id="corr_one"></canvas></div>',"");
+  const ser=pn("Average correlation over time","3-month window · now "+(P.avg_now!=null?P.avg_now.toFixed(2):"—")+" · "+(P.avg_pct!=null?P.avg_pct+"th percentile":""),'<div class="cw"><canvas class="vch" id="corr_ser"></canvas></div>',"");
+  const pair=VTF.CORR_pair||(pairs[0]?pairs[0][0]+"|"+pairs[0][1]:null);
+  const pc=pair?pn("Pair over time",pair.replace("|"," vs ")+" · rolling 3-month correlation of daily returns",'<div class="cw"><canvas class="vch" id="corr_pair"></canvas></div>',""):"";
+  vv.innerHTML=bar+'<div class="vg c21"><div class="col">'+pn("Correlation matrix",pre+" · "+w+" · Pearson on daily returns",mt,genPT(CR.gen))+ser+'</div><div class="col">'+pp+oneP+pc+ab+"</div></div>";
+  vv.querySelectorAll("td.cc").forEach(td=>td.addEventListener("click",()=>{VTF.CORR_pair=td.dataset.a+"|"+td.dataset.b;renderView()}));
+  vv.querySelectorAll("td.rl,.hbar.r").forEach(td=>td.addEventListener("click",()=>{showView("MON");select(td.dataset.k,false,true)}));
+  drawBars("corr_one",mo.map((x,i)=>({l:x[0],v:x[1],hl:i===0})),{});
+  if(S.length)drawMulti("corr_ser",[{pts:S,c:"#dfe8ff",n:"average correlation"},{pts:S.map(p=>[p[0],P.avg_longrun]),c:"#e84bd0",dash:[3,3],n:"long-run average"}],{xlab:d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4)});
+  if(pair){const [a,b]=pair.split("|");const [sa,sb]=await Promise.all([series(a),series(b)]);if(VIEW!=="CORR")return;
+    const ra=retsOf(sa.d||[],(meta(a)||{}).kind),rb=retsOf(sb.d||[],(meta(b)||{}).kind);const ds=Object.keys(ra).filter(d=>d in rb).sort();const out=[];
+    for(let i=63;i<=ds.length;i+=2){const A={},B={};ds.slice(i-63,i).forEach(d=>{A[d]=ra[d];B[d]=rb[d]});const c=corrN(A,B,63);if(c)out.push([ds[i-1],c.r])}
+    if(out.length)drawMulti("corr_pair",[{pts:out,c:"#dfe8ff",n:pair.replace("|"," vs ")},{pts:out.map(p=>[p[0],0]),c:"#555",dash:[2,3]}],{xlab:d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4)});}
+}
+
+/* ======================= CRYPTO ======================= */
+async function viewCrypto(vv){
+  const Y=VD.v_cry||{};const k=VSEL.CRYPTO;const extra={};(Y.rows||[]).forEach(r=>extra[r.k]=r);
+  const coins=["BTC",...Q.meta.filter(m=>m.g==="Crypto"&&m.k!=="BTC").map(m=>m.k)],stocks=Q.meta.filter(m=>m.g==="Crypto stocks & funds").map(m=>m.k);
+  const tbl=(ks,title)=>{const rr=ks.map(x=>{const c=qcell(x);if(!c)return"";const {q,m}=c,e=extra[x]||{};
+      return '<tr class="r'+(x===k?" on":"")+'" data-k="'+x+'"><td>'+esc(m.n)+'<span class="cd">'+x+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+chg(q.w1,"px")+"</td><td>"+chg(e.m1,"px")+"</td><td>"+chg(q.ytd,"px")+"</td><td>"+chg(e.dd1y,"px")+"</td><td>"+(e.rv30!=null?e.rv30.toFixed(0)+"%":"—")+"</td></tr>"}).filter(Boolean);
+    return rr.length?'<tr class="gr"><td colspan="8">'+title+"</td></tr>"+rr.join(""):""};
+  const t='<table class="vt2"><thead><tr><th>Name</th><th>Last</th><th>1D</th><th>1W</th><th>1M</th><th>YTD</th><th>Off 1Y high</th><th>30D vol</th></tr></thead><tbody>'+tbl(coins,"Coins (trade around the clock)")+tbl(stocks,"Crypto stocks &amp; funds (U.S. session)")+"</tbody></table>";
+  const left=pn("Crypto monitor","click a row to chart it · 30D vol is annualized",t,stampOf(coins.concat(stocks)));
+  const grid='<div class="wgrid">'+coins.concat(stocks).map(x=>{const c=qcell(x);if(!c)return"";const d1=c.q.d1||0;return '<div class="wcell'+(x===k?" on":"")+'" data-k="'+x+'" style="background:'+heatBg(d1,6)+'"><div class="n">'+esc(c.m.n)+'</div><div class="l">'+num(c.q.last,c.m.dec)+'</div><div class="d">'+chg(c.q.d1,"px")+"</div></div>"}).join("")+"</div>";
+  const B=Y.btc;let bt="";
+  if(B){bt='<table class="lv">'+kvrow("All-time high",num(B.ath,0),"",dISO(B.ath_d))+kvrow("From all-time high",chg(B.dd,"px"),"","")+(extra.BTC&&extra.BTC.rv30!=null?kvrow("30-day realized vol",extra.BTC.rv30.toFixed(0)+"%","",""):"")+"</table>"}
+  const sea=((VD.v_seas||{}).k||{}).BTC;const cm=new Date().getMonth()+1;const mo=sea?(sea.months||[]).find(x=>x.m===cm):null;
+  if(mo)bt+='<p class="p" style="font-size:11px;margin:6px 0 0">'+MONTHS[cm-1]+" has averaged "+chg(mo.avg,"px")+" for bitcoin, up in "+mo.hit+"% of "+mo.n+' years. <a href="#SEAS:BTC" style="color:var(--cy)">seasonality →</a></p>';
+  const btc=pn("Bitcoin","cycle position",'<div class="pb">'+bt+'<div id="cry_corr"></div></div>',B?"Daily closes through "+dISO(B.d)+" (UTC day)":"");
+  vv.innerHTML='<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+pn("Crypto heat grid","colored by 1-day change",grid,"")+chartPanel("CRYPTO",k)+'</div><div class="col c3r">'+btc+"</div></div>";
+  bindRows(vv,"CRYPTO");
+  vload("v_seas");
+  (async()=>{const [b,n,g]=await Promise.all(["BTC","NDX","GOLD"].map(series));const el=$("#cry_corr");if(!el)return;const R=retsOf(b.d||[],"px");
+    const f=(o,lab)=>{const r60=corrN(R,retsOf(o.d||[],"px"),60),r20=corrN(R,retsOf(o.d||[],"px"),20);return r60?"<tr><td class=\"mut\">vs "+lab+"</td><td>"+(r20?r20.r.toFixed(2):"—")+"</td><td>"+r60.r.toFixed(2)+"</td></tr>":""};
+    el.innerHTML='<table class="lv" style="margin-top:6px"><tr class="mut"><td>Correlation of daily returns</td><td>20d</td><td>60d</td></tr>'+f(n,"Nasdaq-100")+f(g,"Gold")+"</table>"})();
+  await finishChart("CRYPTO",k);
+}
+
 async function viewGlobal(vv){
   const W=Q.world||[];const k=VSEL.GLOBAL;
   const regs=["Americas","Europe","Asia-Pacific"];

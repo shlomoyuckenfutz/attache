@@ -1,0 +1,212 @@
+{
+ "_doc": "Extra symbols for the views (not shown in the monitor). Each row: [key, feed symbol, display name, group, decimals]. Edit freely; keys must be unique across all lists and the main catalog.",
+ "vol": [
+  [
+   "VIX1D",
+   "^VIX1D",
+   "VIX 1-day",
+   "Volatility",
+   2
+  ],
+  [
+   "VIX1Y",
+   "^VIX1Y",
+   "VIX 1-year",
+   "Volatility",
+   2
+  ],
+  [
+   "SKEW",
+   "^SKEW",
+   "S&P 500 tail risk (skew)",
+   "Volatility",
+   2
+  ],
+  [
+   "VXD",
+   "^VXD",
+   "Dow volatility",
+   "Volatility",
+   2
+  ],
+  [
+   "OVX",
+   "^OVX",
+   "Crude oil volatility",
+   "Volatility",
+   2
+  ],
+  [
+   "GVZ",
+   "^GVZ",
+   "Gold volatility",
+   "Volatility",
+   2
+  ],
+  [
+   "VXSLV",
+   "^VXSLV",
+   "Silver volatility",
+   "Volatility",
+   2
+  ]
+ ],
+ "cross": [
+  [
+   "GLD",
+   "GLD",
+   "Gold ETF",
+   "Cross-asset funds",
+   2
+  ],
+  [
+   "USO",
+   "USO",
+   "Oil ETF",
+   "Cross-asset funds",
+   2
+  ],
+  [
+   "UUP",
+   "UUP",
+   "Dollar ETF",
+   "Cross-asset funds",
+   2
+  ]
+ ],
+ "crypto": [
+  [
+   "ETH",
+   "ETH-USD",
+   "Ether",
+   "Crypto",
+   2
+  ],
+  [
+   "SOL",
+   "SOL-USD",
+   "Solana",
+   "Crypto",
+   2
+  ],
+  [
+   "XRP",
+   "XRP-USD",
+   "XRP",
+   "Crypto",
+   4
+  ],
+  [
+   "BNB",
+   "BNB-USD",
+   "BNB",
+   "Crypto",
+   2
+  ],
+  [
+   "DOGE",
+   "DOGE-USD",
+   "Dogecoin",
+   "Crypto",
+   4
+  ],
+  [
+   "ADA",
+   "ADA-USD",
+   "Cardano",
+   "Crypto",
+   4
+  ],
+  [
+   "AVAX",
+   "AVAX-USD",
+   "Avalanche",
+   "Crypto",
+   2
+  ],
+  [
+   "LINK",
+   "LINK-USD",
+   "Chainlink",
+   "Crypto",
+   2
+  ],
+  [
+   "DOT",
+   "DOT-USD",
+   "Polkadot",
+   "Crypto",
+   3
+  ],
+  [
+   "LTC",
+   "LTC-USD",
+   "Litecoin",
+   "Crypto",
+   2
+  ],
+  [
+   "BCH",
+   "BCH-USD",
+   "Bitcoin Cash",
+   "Crypto",
+   2
+  ],
+  [
+   "XLM",
+   "XLM-USD",
+   "Stellar",
+   "Crypto",
+   4
+  ],
+  [
+   "COIN",
+   "COIN",
+   "Coinbase",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "MSTR",
+   "MSTR",
+   "Strategy",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "MARA",
+   "MARA",
+   "MARA Holdings",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "RIOT",
+   "RIOT",
+   "Riot Platforms",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "HOOD",
+   "HOOD",
+   "Robinhood",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "IBIT",
+   "IBIT",
+   "Spot bitcoin ETF",
+   "Crypto stocks & funds",
+   2
+  ],
+  [
+   "ETHA",
+   "ETHA",
+   "Spot ether ETF",
+   "Crypto stocks & funds",
+   2
+  ]
+ ]
+}

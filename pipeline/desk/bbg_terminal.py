@@ -599,7 +599,71 @@ def main():
         except Exception as e:
             print(f"WARN futures: {type(e).__name__}", file=sys.stderr)
 
-    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut"):
+    # ---- extra symbols for the views (hidden from the monitor, searchable): quotes about hourly
+    try:
+        import bbg_extra as X
+        EX = X.load_extras([k for k, *_ in SYMS])
+        xold = tload("x.json") or {}
+        xq = dict(xold.get("q") or {})
+        fetched = False
+        if EX and (time.time() - state.get("xq", 0) > 50 * 60 or not xold.get("q")):
+            raw = batch([sx for _, sx, *_ in EX], "2y", "1d")
+            fetched = bool(raw)
+            for k, sx, n, g, dec in EX:
+                daily = raw.get(sx)
+                sfile = OUT / f"s_{k}.json"
+                prevs = jload(sfile) or {}
+                if daily:
+                    newer = [r for r in (prevs.get("d") or []) if r[0] > daily[-1][0]]
+                    if newer:
+                        daily = daily + [list(r[:5]) + [0] for r in newer]
+                    pd_ = prevs.get("d") or []
+                    stale_file = not pd_ or pd_[-1][0] != daily[-1][0] or (pd_[-1][4] != daily[-1][4] and time.time() - sfile.stat().st_mtime > 3 * 3600)
+                    if stale_file:
+                        sfile.write_text(json.dumps({"k": k, "d": [r[:5] for r in daily[-520:]], "i": []}, separators=(",", ":")), encoding="utf-8")
+                    st = stats(k, "px", [r[:5] for r in daily], None, None)
+                    if st:
+                        xq[k] = st
+                if k not in H:
+                    rows = daily or [list(r) + [0] for r in (prevs.get("d") or [])]
+                    if rows:
+                        H[k] = [(r[0], r[4], r[5] if len(r) > 5 else 0) for r in rows]
+            if fetched:
+                state["xq"] = gen
+        else:
+            for k, *_ in EX:
+                if k not in H:
+                    prevs = jload(OUT / f"s_{k}.json") or {}
+                    if prevs.get("d"):
+                        H[k] = [(r[0], r[4], 0) for r in prevs["d"]]
+        keys = {k for k, *_ in EX}
+        xq = {k: v for k, v in xq.items() if k in keys}
+        fresh_x = max([v["ts"] for v in xq.values()] or [0])
+        for v in xq.values():
+            v["stale"] = bool(fresh_x - v["ts"] > 30 * 3600 or gen - v["ts"] > 4 * 86400)
+        xmeta = [{"k": k, "n": n, "g": g, "kind": "px", "dec": dec, "clock": "daily", "x": 1} for k, sx, n, g, dec in EX if k in xq]
+        if xq:
+            twrite("x.json", {"gen": gen, "meta": xmeta, "q": xq})
+        # VOL / CORR / CRYPTO view files after the close
+        if due_daily(state, "vol", now):
+            longs = batch(["^VIX", "^GSPC", "BTC-USD"], "max", "1d")
+            vm = [(r[0], r[4]) for r in longs.get("^VIX", [])]
+            sm = [(r[0], r[4]) for r in longs.get("^GSPC", [])]
+            bm = [(r[0], r[4]) for r in longs.get("BTC-USD", [])]
+            v = X.vol(H, vm, sm)
+            if v.get("rows") and twrite("v_vol.json", {"gen": gen, **v}):
+                state["vol"] = gen; built.append("vol")
+            c = X.corr(H)
+            if c.get("presets") and twrite("v_corr.json", {"gen": gen, **c}):
+                state["corr"] = gen; built.append("corr")
+            ck = [row[0] for row in SYMS if row[3] == "Crypto"] + [k for k, sx, n, g, dec in EX if g.startswith("Crypto")]
+            cy = X.crypto(bm, H, ck)
+            if cy.get("rows") and twrite("v_cry.json", {"gen": gen, **cy}):
+                state["cry"] = gen; built.append("cry")
+    except Exception as e:
+        print(f"WARN extras: {type(e).__name__}: {e}", file=sys.stderr)
+
+    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry"):
         if state.get(k):
             doc["tiers"][k] = state[k]
     doc["dropped"] = dropped
