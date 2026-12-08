@@ -663,7 +663,40 @@ def main():
     except Exception as e:
         print(f"WARN extras: {type(e).__name__}: {e}", file=sys.stderr)
 
-    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry"):
+    # ---- prediction markets (about every 40 minutes) and the calendar (daily)
+    def clean_rows(rows, fields):
+        bad = re.compile(SCRUB.pattern + r"|polymarket|kalshi|nasdaq\.com|\bpoly\b", re.I)
+        return [r for r in rows if not any(bad.search(str(r.get(f) or "")) for f in fields)]
+    try:
+        import bbg_pc as PC
+        if due_release(state, "pred", 0.66):
+            pv = tload("v_pred.json") or {}
+            pr = PC.pred(pv)
+            if pr and pr.get("events"):
+                pr["events"] = clean_rows(pr["events"], ("t", "lead"))
+                for e in pr["events"]:
+                    e["outs"] = clean_rows(e["outs"], ("n",))
+                keep = {e["id"] for e in pr["events"]}
+                pr["hist"] = {k: v for k, v in pr["hist"].items() if k in keep}
+                pr["movers"] = [m for m in pr["movers"] if m["id"] in keep]
+                pr["soon"] = [m for m in pr["soon"] if m["id"] in keep]
+                if twrite("v_pred.json", {"gen": gen, **pr}):
+                    state["pred"] = gen; built.append("pred")
+        if due_daily(state, "cal", now):
+            cl = PC.cal(now.date() - timedelta(days=now.weekday()), 49)
+            if cl:
+                for dd in cl["days"].values():
+                    for f in ("e", "d", "s"):
+                        if f in dd:
+                            dd[f] = clean_rows(dd[f], ("n", "s"))
+                cl["ipos"] = clean_rows(cl["ipos"], ("n", "s"))
+                cl["econ"] = P.get("cal") or []
+                if twrite("v_cal.json", {"gen": gen, **cl}):
+                    state["cal"] = gen; built.append("cal")
+    except Exception as e:
+        print(f"WARN pred/cal: {type(e).__name__}: {e}", file=sys.stderr)
+
+    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry", "pred", "cal"):
         if state.get(k):
             doc["tiers"][k] = state[k]
     doc["dropped"] = dropped

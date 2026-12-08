@@ -239,6 +239,26 @@ table.cmx td.cc{cursor:pointer}
 #vv .pn{overflow-x:auto}
 @media(max-width:1100px){.vg.c3w{grid-template-columns:1fr 1fr}.vg.c3w>.col:last-child{grid-column:1/-1}}
 @media(max-width:800px){.vg.c3w{grid-template-columns:1fr}}
+
+.pq{width:100%;box-sizing:border-box;background:#000;border:1px solid var(--ln2);color:var(--txt);font:12px var(--mono);padding:6px 8px;margin:0 0 4px}
+table.pred td.et{white-space:normal;text-align:left;max-width:260px;line-height:1.3}
+table.pred td.et2,.vt2 td.et2{white-space:normal;text-align:left;color:var(--amb);max-width:120px}
+.vt2 td.et{white-space:normal;text-align:left;line-height:1.3}
+.calg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#1a1a1a;border:1px solid #1a1a1a}
+.calg .ch{background:#070707;color:var(--mut);font-size:10px;padding:4px 6px;letter-spacing:.08em}
+.cd2{background:#030303;min-height:92px;padding:4px 6px;cursor:pointer;font-size:10.5px;overflow:hidden}
+.cd2:hover{background:#0b0b0b}.cd2.out{opacity:.45}.cd2.today{outline:1px solid var(--amb)}.cd2.on{background:#140d00}
+.cd2.closed{background:repeating-linear-gradient(45deg,#060606,#060606 6px,#0c0c0c 6px,#0c0c0c 12px)}
+.cd2 .dn2{font-weight:600;margin-bottom:2px}.cd2 .tg{background:var(--amb);color:#000;font-size:9px;padding:0 3px}
+.cd2 .ce{color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cd2 .ce.hi{color:var(--amb)}
+.cd2 .cn{white-space:nowrap}.cd2 .cn i{display:inline-block;width:6px;height:6px;margin-right:4px}
+.cd2 .cx{color:var(--mut)}
+.sh2{color:var(--amb);font-size:10.5px;letter-spacing:.08em;margin:8px 0 4px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{border:1px solid var(--ln2);padding:1px 5px;font-size:10.5px;color:var(--amb)}
+.chip i{color:var(--mut);font-style:normal;font-size:9.5px}.chip.lk{cursor:pointer;border-color:var(--amb2)}
+@media(max-width:800px){.cd2{min-height:70px;font-size:9.5px;padding:3px}.cd2 .ce{display:none}.cd2 .cn{white-space:normal}.chip{padding:6px 8px}}
+.phd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.phd .k{color:var(--mut);font-size:9.5px;letter-spacing:.08em}.phd .v{font-size:15px;color:var(--wh)}.phd .x{font-size:10px}
+@media(max-width:800px){.phd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -338,7 +358,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
  <div id="tape"><div class="in" id="tpi"></div></div>
  <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: /ES, /NQ, ES1!, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
  <div class="hd"><span class="bt"><span>BBA</span>BLOOMBERG BY ATTACHÉ</span><span class="rg" id="rg"></span><span class="ao" id="ao"></span></div>
- <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button></div>
+ <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button></div>
  <div id="vv" hidden></div>
  <div class="g" id="mon_view">
   <div class="col">
@@ -572,7 +592,7 @@ async function renderInfo(k){
   let s,refs;
   try{
     s=await series(k);
-    await Promise.all([vload("v_grp"),vload("v_brd")]);
+    await Promise.all([vload("v_grp"),vload("v_brd"),vload("v_cal")]);
     refs=await Promise.all(["SPX","NDX","US10Y","DXY","GOLD"].map(series));
   }catch(e){s=SER[k]||{d:[],i:[]};refs=[]}
   if(tok!==TIT||SEL!==k)return;
@@ -642,6 +662,10 @@ async function renderInfo(k){
     if(gr)h+='<p class="p" style="margin:0">'+esc(gr.grp==="Sector"?"S&amp;P 500 sector":"Industry group")+" · rank <b>"+grank+"</b> of "+grows.length+" by 3-month strength vs S&amp;P 500 ("+chg(gr.rs3m,"px")+" 3M, "+chg(gr.rs1m,"px")+" 1M).</p>";
     B.push(tib("Group &amp; peers",h,"Quotes as of "+pt(Math.max(...peers.map(x=>(Q.q[x.k]||{}).ts||0)))+(gr?" · groups as of "+pt(VD.v_grp.gen):"")));
   }
+  /* next earnings, from the company calendar */
+  {const C=VD.v_cal||{},today=fDay.format(new Date());let hit=null;
+    for(const ds of Object.keys(C.days||{}).sort()){if(ds<today)continue;const e=(C.days[ds].e||[]).find(x=>x.s===k);if(e){hit=[ds,e];break}}
+    if(hit)B.push(tib("Next earnings",'<p class="p" style="margin:0"><b class="am">'+fmtDate(hit[0])+"</b> "+({pre:"before the open",post:"after the close"}[hit[1].t]||"time not confirmed")+(hit[1].eps?' · consensus EPS '+esc(hit[1].eps):"")+"</p>",C.gen?"Calendar "+genPT(C.gen):""))}
   /* vol and correlation */
   if(d.length>70){
     const cl=d.map(r=>r[4]);let vols=[];
@@ -872,6 +896,8 @@ const FUN=[
  {c:"GLOBAL",d:"World markets",i:"world indexes by region, sessions in PT",a:()=>showView("GLOBAL")},
  {c:"VOL",d:"Options & volatility",i:"VIX curve, ratios, spikes, implied vs realized",a:()=>showView("VOL")},
  {c:"CORR",d:"Correlation matrix",i:"cross-asset, sectors, desk futures",a:()=>showView("CORR")},
+ {c:"PRED",d:"Prediction markets",i:"Fed path, economy, geopolitics, tariffs, crypto, AI odds",a:()=>showView("PRED")},
+ {c:"CAL",d:"Calendar",i:"holidays, economy, earnings, dividends, splits, IPOs",a:()=>showView("CAL")},
  {c:"CRYPTO",d:"Crypto",i:"coins, crypto stocks, bitcoin cycle",a:()=>showView("CRYPTO")},
  {c:"RATES",d:"Rates",i:"2Y, 10Y, 30Y yields",a:()=>{select("US10Y");scrollMon("US10Y")}},
  {c:"FX",d:"Currencies",i:"dollar index, yen",a:()=>{select("DXY");scrollMon("DXY")}},
@@ -912,7 +938,7 @@ function renderCB(){
   if(!v.trim()){cbd.classList.remove("on");return}
   const qs=normQ(v.trim().toUpperCase());
   const sec=(t,lab)=>{const L=HITS.map((h,i)=>({h,i})).filter(x=>x.h.t===t);if(!L.length)return"";return '<div class="h">'+lab+"</div>"+L.map(({h,i})=>'<div class="it'+(i===CUR?" s":"")+'" data-i="'+i+'"><span class="c">'+hl(h.c,qs)+'</span><span class="d">'+hl(h.d,qs)+" <i>"+esc(h.i)+"</i></span></div>").join("")};
-  cbd.innerHTML=HITS.length?sec("f","FUNCTIONS")+sec("s","SECURITIES"):'<div class="none">No match for “'+esc(v.trim())+'”</div>';
+  cbd.innerHTML=HITS.length?(HITS[0].t==="s"?sec("s","SECURITIES")+sec("f","FUNCTIONS"):sec("f","FUNCTIONS")+sec("s","SECURITIES")):'<div class="none">No match for “'+esc(v.trim())+'”</div>';
   cbd.classList.add("on");
 }
 function runCB(i){const hits=search(cbi.value);const h=hits[i==null?0:i];if(!h)return;cbi.value="";cbd.classList.remove("on");CUR=0;h.a()}
@@ -926,13 +952,13 @@ cbd.addEventListener("mousedown",e=>{const it=e.target.closest(".it");if(it){e.p
 cbi.addEventListener("blur",()=>setTimeout(()=>cbd.classList.remove("on"),120));
 cbi.addEventListener("focus",()=>{if(cbi.value.trim())renderCB()});
 /* ======================= view tabs: MON FUT BRDTH IDEAS SENT GRPS SEAS MACRO CREDIT GLOBAL ======================= */
-const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO"];
+const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL"];
 const VD={};                 // cached view files
-const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC"};
+const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:""};
 const VTF={};                // per-view timeframe
 const VHOV={};
 let VIEW="MON";
-const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry"};
+const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal"};
 async function vload(name){if(!VD[name]){try{VD[name]=await getJ(name+".json")}catch(e){VD[name]=null}}return VD[name]}
 async function series(k){if(!SER[k]){try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}return SER[k]}
 const dISO=ds=>{const [y,m,d]=ds.split("-").map(Number);return m+"/"+d+"/"+String(y).slice(2)};
@@ -1069,7 +1095,7 @@ async function renderView(){
   const vv=$("#vv");const v=VIEW;
   const need=VFILE[v];
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
-  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto}[v];
+  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal}[v];
   if(fn)await fn(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
@@ -1392,7 +1418,10 @@ async function viewSeas(vv){
 }
 
 /* ======================= MACRO ======================= */
+function fedPathPanel(){const D=VD.v_pred||{};const fed=D.fed||[];if(!fed.length)return"";
+  return pn("Fed path","market-implied odds for each meeting",'<div style="overflow-x:auto"><table class="vt2"><thead><tr><th>Meeting</th><th>Most likely</th><th>Odds</th><th>Next</th></tr></thead><tbody>'+fed.map(f=>"<tr><td>"+esc(f.m)+' <span class="mut">'+(f.end?dISO(f.end):"")+"</span></td><td>"+esc(f.outs[0].n)+"</td><td>"+f.outs[0].p.toFixed(0)+"%</td><td>"+(f.outs[1]?esc(f.outs[1].n)+" "+f.outs[1].p.toFixed(0)+"%":"—")+"</td></tr>").join("")+'</tbody></table></div><div class="note">Odds come from prediction-market prices for each meeting. <a href="#PRED" style="color:var(--cy)">all markets →</a></div>',genPT(D.gen))}
 async function viewMacro(vv){
+  await vload("v_pred");
   const M=VD.v_mac||{};const k=VSEL.MACRO;
   const C=M.curves||{};
   const labs=(C.now&&C.now.pts||[]).map(p=>p[0]);
@@ -1411,7 +1440,7 @@ async function viewMacro(vv){
   const cal=(M.cal||Q.p&&Q.p.cal||[]).filter(x=>x.date>=today).slice(0,10);
   const calp=pn("Economic calendar","times in PT",'<div class="pb">'+(cal.length?'<table class="cal">'+cal.map(x=>'<tr class="'+(x.hi?"hi":"")+'"><td class="dt">'+esc(fmtDate(x.date))+"</td><td class=\"dt\">"+esc(x.pt||"")+"</td><td>"+esc(x.name)+"</td></tr>").join("")+"</table>":AW)+"</div>",Q.p&&Q.p.cal_asof?"Calendar as of "+esc(Q.p.cal_asof):"");
   const center=chartPanel("MACRO",k);
-  vv.innerHTML='<div class="vg c3"><div class="col">'+pn("Treasury yield curve","today vs 1 week, 1 month and 1 year ago",curve,M.curve_asof?"Curve as of "+dISO(M.curve_asof)+" (daily official close)":"awaiting update")+spr+'</div><div class="col">'+center+pn("Dollar, FX, commodities, crypto","click a row to chart it",fx,stampOf(["DXY","WTI","GOLD","BTC"]))+'</div><div class="col c3r">'+pn("The economy","latest official releases",tiles,genPT(M.gen))+corr+calp+"</div></div>";
+  vv.innerHTML='<div class="vg c3"><div class="col">'+pn("Treasury yield curve","today vs 1 week, 1 month and 1 year ago",curve,M.curve_asof?"Curve as of "+dISO(M.curve_asof)+" (daily official close)":"awaiting update")+spr+'</div><div class="col">'+center+pn("Dollar, FX, commodities, crypto","click a row to chart it",fx,stampOf(["DXY","WTI","GOLD","BTC"]))+'</div><div class="col c3r">'+pn("The economy","latest official releases",tiles,genPT(M.gen))+fedPathPanel()+corr+calp+"</div></div>";
   bindRows(vv,"MACRO");
   await finishChart("MACRO",k);
   if(C.now){const ser=[["now","today","#dfe8ff"],["w1","1 week ago","#7d8799"],["m1","1 month ago","#ff9f1a"],["y1","1 year ago","#e84bd0"]].filter(([f])=>C[f]).map(([f,n,c])=>({pts:C[f].pts.map(p=>[p[0],p[1]]),n,c,dots:true}));
@@ -1549,6 +1578,95 @@ async function viewCrypto(vv){
     const f=(o,lab)=>{const r60=corrN(R,retsOf(o.d||[],"px"),60),r20=corrN(R,retsOf(o.d||[],"px"),20);return r60?"<tr><td class=\"mut\">vs "+lab+"</td><td>"+(r20?r20.r.toFixed(2):"—")+"</td><td>"+r60.r.toFixed(2)+"</td></tr>":""};
     el.innerHTML='<table class="lv" style="margin-top:6px"><tr class="mut"><td>Correlation of daily returns</td><td>20d</td><td>60d</td></tr>'+f(n,"Nasdaq-100")+f(g,"Gold")+"</table>"})();
   await finishChart("CRYPTO",k);
+}
+
+
+/* ======================= PRED ======================= */
+const fmtUSD=v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
+async function viewPred(vv){
+  const D=VD.v_pred||{};const EV=D.events||[];if(!EV.length){vv.innerHTML='<div class="note">'+AW+"</div>";return}
+  const th=VTF.PRED_th||"All";const list=th==="All"?EV:EV.filter(e=>e.theme===th);
+  let sel=EV.find(e=>e.id===VSEL.PRED);if(!sel||(th!=="All"&&sel.theme!==th))sel=list[0]||EV[0];VSEL.PRED=sel.id;
+  const tabs='<div class="qtabs">'+["All",...(D.themes||[])].map(t=>'<button class="btn'+(t===th?" on":"")+'" data-th="'+esc(t)+'">'+esc(t)+"</button>").join("")+'<span class="mut" style="font-size:10.5px;margin-left:6px">markets updated '+genPT(D.gen)+" · probabilities are market prices, not forecasts of ours</span></div>";
+  const q=(VTF.PRED_q||"").toLowerCase();
+  let t='<input class="pq" id="pred_q" placeholder="Find a market…" value="'+esc(VTF.PRED_q||"")+'"><table class="vt2 pred"><thead><tr><th>Event</th><th>Leader</th><th>Prob.</th><th>1D</th><th>1W</th><th>24h vol.</th></tr></thead><tbody>';
+  const groups=th==="All"?(D.themes||[]):[th];
+  groups.forEach((g,gi)=>{const rr=list.filter(e=>e.theme===g&&(!q||e.t.toLowerCase().includes(q)||String(e.lead).toLowerCase().includes(q)));if(!rr.length)return;
+    t+='<tr class="gr"><td colspan="6">'+(gi+1)+") "+esc(g)+" · "+rr.length+"</td></tr>"+rr.map(e=>'<tr class="r'+(e.id===sel.id?" on":"")+'" data-id="'+e.id+'"><td class="et">'+esc(e.t)+'</td><td class="et2">'+esc(e.lead)+"</td><td>"+e.p.toFixed(0)+"%</td><td>"+pts(e.d1)+"</td><td>"+pts(e.w1)+"</td><td>"+fmtUSD(e.v24)+"</td></tr>").join("")});
+  t+="</tbody></table>";
+  const left=pn("Market monitor","every market by theme · click one to study it",'<div class="scrollbox">'+t+"</div>",genPT(D.gen));
+  const H=(D.hist||{})[sel.id];
+  const head='<div class="phd"><div><div class="k">LEADER</div><div class="v" style="font-size:13px">'+esc(sel.lead)+'</div></div><div><div class="k">PROB.</div><div class="v">'+sel.p.toFixed(1)+'%</div><div class="x">1D '+pts(sel.d1)+" · 1W "+pts(sel.w1)+'</div></div><div><div class="k">24H VOLUME</div><div class="v">'+fmtUSD(sel.v24)+'</div></div><div><div class="k">CLOSES</div><div class="v" style="font-size:13px">'+(sel.end?fmtDate(sel.end):"—")+'</div></div><div><div class="k">THEME</div><div class="v" style="font-size:12px">'+esc(sel.theme)+"</div></div></div>";
+  const center=pn(esc(sel.t),esc(sel.theme),'<div class="pb">'+head+"</div>"+(H?'<div class="cw"><canvas class="vch tall" id="pred_ch"></canvas></div>':'<div class="note">No price history kept for this market yet; the most active markets are charted.</div>'),genPT(D.gen));
+  const outs=pn("Outcomes","what each outcome pays now · green = leader",'<div class="pb">'+sel.outs.map((o,i)=>'<div class="hbar"><span>'+esc(o.n)+'</span><span class="t"><i style="width:'+o.p+"%;background:"+(i?"#36c8e8":"#2fae57")+'"></i></span><span>'+o.p.toFixed(0)+"%</span></div>").join("")+"</div>","");
+  const A=(D.assets||{})[sel.theme]||[];
+  const mv=A.length?pn("What it moves","assets most exposed to this theme · click to chart",tableHTML([{n:"",keys:A}],["last","d1","w1"],null,["Last","1D","1W"]),stampOf(A)):"";
+  const fed=(D.fed||[]);
+  const fp=fed.length?pn("Fed path","market-implied odds for each meeting",'<div style="overflow-x:auto"><table class="vt2"><thead><tr><th>Meeting</th><th>Most likely</th><th>Odds</th><th>Next</th></tr></thead><tbody>'+fed.map(f=>"<tr><td>"+esc(f.m)+' <span class="mut">'+(f.end?dISO(f.end):"")+"</span></td><td>"+esc(f.outs[0].n)+"</td><td>"+f.outs[0].p.toFixed(0)+"%</td><td>"+(f.outs[1]?esc(f.outs[1].n)+" "+f.outs[1].p.toFixed(0)+"%":"—")+"</td></tr>").join("")+"</tbody></table></div>",genPT(D.gen)):"";
+  const mov=pn("Biggest moves today","change in the leading outcome, in points",'<table class="vt2"><tbody>'+(D.movers||[]).map(m=>'<tr class="r" data-id="'+m.id+'"><td class="et">'+esc(m.t)+'</td><td class="mut">'+esc(m.theme)+"</td><td>"+m.p.toFixed(0)+"%</td><td>"+pts(m.d1)+"</td></tr>").join("")+"</tbody></table>","");
+  const soon=pn("Resolving soon","the next to settle, by date",'<table class="vt2"><tbody>'+(D.soon||[]).map(m=>'<tr class="r" data-id="'+m.id+'"><td>'+dISO(m.end)+'</td><td class="et">'+esc(m.t)+'</td><td class="et2">'+esc(m.lead)+"</td><td>"+m.p.toFixed(0)+"%</td></tr>").join("")+"</tbody></table>","");
+  const mx=Math.max(1,...(D.money||[]).map(x=>x[1]));
+  const money=pn("Where the money is","24-hour volume by theme",'<div class="pb">'+(D.money||[]).map(([n,v])=>'<div class="hbar"><span>'+esc(n)+'</span><span class="t"><i style="width:'+(v/mx*100)+'%;background:#36c8e8"></i></span><span>'+fmtUSD(v)+"</span></div>").join("")+"</div>","");
+  vv.innerHTML=tabs+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+center+fp+'</div><div class="col c3r">'+outs+mv+"</div></div>"+'<div class="vg c3w">'+mov+soon+money+"</div>";
+  vv.querySelectorAll(".qtabs button[data-th]").forEach(b=>b.addEventListener("click",()=>{VTF.PRED_th=b.dataset.th;renderView()}));
+  vv.querySelectorAll("tr.r[data-id]").forEach(r=>r.addEventListener("click",()=>{VSEL.PRED=r.dataset.id;const e=EV.find(x=>x.id===r.dataset.id);if(e&&VTF.PRED_th&&VTF.PRED_th!=="All"&&e.theme!==VTF.PRED_th)VTF.PRED_th="All";renderView().then(()=>{if(matchMedia("(max-width:800px)").matches){const c=document.getElementById("pred_ch");if(c)c.scrollIntoView({behavior:"smooth",block:"center"})}})}));
+  vv.querySelectorAll("tr.r[data-k]").forEach(r=>r.addEventListener("click",()=>{showView("MON");select(r.dataset.k,false,true)}));
+  const pq=$("#pred_q");if(pq){pq.addEventListener("input",()=>{VTF.PRED_q=pq.value;clearTimeout(pq._t);pq._t=setTimeout(()=>{renderView().then(()=>{const n=$("#pred_q");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}})},250)})}
+  if(H){const cols=["#ffffff","#36c8e8","#e84bd0"];const base=H[0].pts.map(p=>p[0]);const all=[...new Set(H.flatMap(l=>l.pts.map(p=>p[0])))].sort();
+    drawMulti("pred_ch",H.map((l,i)=>{const m=Object.fromEntries(l.pts);return {pts:all.map(d=>[d,m[d]??null]),c:cols[i],n:l.n}}),{xlab:d=>MONTHS[+d.slice(5,7)-1]+" "+(+d.slice(8,10)),yfmt:v=>v.toFixed(0)+"%"})}
+}
+function pts(v){if(v==null||!isFinite(v))return'<span class="mut">—</span>';return '<span class="'+(v>0?"up":v<0?"dn":"mut")+'">'+(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+"</span>"}
+
+/* ======================= CAL ======================= */
+const HOLI={"2026-12-25":"Christmas Day","2027-01-01":"New Year's Day","2027-01-18":"Martin Luther King Jr. Day","2027-02-15":"Presidents' Day","2027-03-26":"Good Friday","2027-05-31":"Memorial Day","2027-06-18":"Juneteenth (observed)","2027-07-05":"Independence Day (observed)","2027-09-06":"Labor Day","2027-11-25":"Thanksgiving Day","2027-12-24":"Christmas (observed)"};
+const HALF={"2026-12-24":"Christmas Eve · 10:00 AM PT close","2027-11-26":"Day after Thanksgiving · 10:00 AM PT close"};
+async function viewCal(vv){
+  const C=VD.v_cal||{};const days=C.days||{};const econ=C.econ||((Q.p||{}).cal)||[];
+  const today=fDay.format(new Date());
+  const ym=VTF.CAL_m||today.slice(0,7);const [Y,M]=ym.split("-").map(Number);
+  const filt=VTF.CAL_f||"all";const on=f=>filt==="all"||filt===f;
+  const ev=ds=>econ.filter(x=>x.date===ds);const ipo=ds=>(C.ipos||[]).filter(x=>x.d===ds);
+  const first=new Date(Date.UTC(Y,M-1,1));let d=new Date(first);while(d.getUTCDay()!==1)d=new Date(d-86400000);
+  let grid='<div class="calg"><div class="ch">MON</div><div class="ch">TUE</div><div class="ch">WED</div><div class="ch">THU</div><div class="ch">FRI</div>';
+  const sel=VTF.CAL_d||today;
+  for(let w=0;w<6;w++){for(let i=0;i<7;i++){const ds=d.toISOString().slice(0,10);const wd=d.getUTCDay();
+      if(wd>=1&&wd<=5){const inM=+ds.slice(5,7)===M;const D=days[ds]||{};const E=ev(ds);const ip=ipo(ds);let b="";
+        if(HOLI[ds])b+='<div class="cx">Market closed · '+esc(HOLI[ds])+"</div>";
+        if(HALF[ds])b+='<div class="cx am">'+esc(HALF[ds])+"</div>";
+        if(on("econ"))E.slice(0,3).forEach(x=>b+='<div class="ce'+(x.hi?" hi":"")+'">'+esc((x.pt||"").replace(" PT",""))+" "+esc(x.name)+"</div>");
+        if(on("econ")&&E.length>3)b+='<div class="ce mut">+'+(E.length-3)+" more</div>";
+        if(on("earn")&&D.e_n)b+='<div class="cn"><i style="background:#36c8e8"></i>'+D.e_n+" earnings reports</div>";
+        if(on("div")&&D.d_n)b+='<div class="cn"><i style="background:#2fae57"></i>'+D.d_n+" ex-dividend</div>";
+        if(on("div")&&D.s)D.s.slice(0,2).forEach(x=>b+='<div class="cn"><i style="background:#ff9f1a"></i>Split '+esc(x.s)+" "+esc(x.r||"")+"</div>");
+        if(on("ipo")&&ip.length)b+='<div class="cn"><i style="background:#e84bd0"></i>'+ip.length+" IPO"+(ip.length>1?"s":"")+"</div>";
+        grid+='<div class="cd2'+(inM?"":" out")+(ds===today?" today":"")+(ds===sel?" on":"")+(HOLI[ds]?" closed":"")+'" data-d="'+ds+'"><div class="dn2">'+(+ds.slice(8,10))+(ds===today?' <span class="tg">TODAY</span>':"")+"</div>"+b+"</div>"}
+      d=new Date(+d+86400000)}
+    if(+d.toISOString().slice(5,7)!==M&&d>first)break}
+  grid+="</div>";
+  const mname=new Date(Date.UTC(Y,M-1,15)).toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"}).toUpperCase();
+  const fb=[["all","All"],["econ","Economy"],["earn","Earnings"],["div","Dividends & splits"],["ipo","IPOs"]].map(([f,l])=>'<button class="btn'+(f===filt?" on":"")+'" data-f="'+f+'">'+l+"</button>").join("");
+  const nav='<div class="qtabs"><button class="btn" data-mv="-1">‹</button><b style="padding:0 8px">'+mname+'</b><button class="btn" data-mv="1">›</button><span style="width:14px"></span>'+fb+"</div>";
+  const nh=Object.keys(HOLI).find(x=>x>=today),nf=econ.find(x=>x.date>=today&&/fomc|fed/i.test(x.name)&&/decision|statement|rate/i.test(x.name));
+  const wk=Object.entries(days).filter(([ds])=>ds>=today&&ds<=fDay.format(new Date(Date.now()+6*86400000))).reduce((s,[,x])=>s+(x.e_n||0),0);
+  const strip='<div class="vstrip"><span>Next market holiday <b>'+(nh?esc(HOLI[nh])+" "+dISO(nh):"—")+"</b></span>"+(nf?"<span>Next Fed decision <b>"+fmtDate(nf.date)+" "+esc(nf.pt||"")+"</b></span>":"")+"<span>Earnings reports in the next 7 days <b>"+wk+"</b></span></div>";
+  // day detail
+  const D=days[sel]||{};const E=ev(sel);const ip=ipo(sel);
+  const chip=r=>{const has=meta(r.s);return '<span class="chip'+(has?" lk":"")+'"'+(has?' data-k="'+esc(r.s)+'"':"")+' title="'+esc(r.n)+'">'+esc(r.s)+(r.cap?' <i>'+(r.cap>=1e12?(r.cap/1e12).toFixed(1)+"T":r.cap>=1e9?Math.round(r.cap/1e9)+"B":Math.round(r.cap/1e6)+"M")+"</i>":"")+"</span>"};
+  let det="";
+  if(HOLI[sel])det+='<p class="p am">U.S. markets closed: '+esc(HOLI[sel])+"</p>";
+  if(E.length)det+='<div class="sh2">ECONOMY · times PT</div><table class="cal">'+E.map(x=>'<tr class="'+(x.hi?"hi":"")+'"><td class="dt">'+esc(x.pt||"")+"</td><td>"+esc(x.name)+"</td></tr>").join("")+"</table>";
+  if(D.e&&D.e.length){const g={pre:"BEFORE THE OPEN",post:"AFTER THE CLOSE","":"TIME NOT CONFIRMED"};det+='<div class="sh2">EARNINGS · '+D.e_n+" companies (largest shown)</div>";
+    ["pre","post",""].forEach(t=>{const r=D.e.filter(x=>x.t===t);if(r.length)det+='<div class="mut" style="font-size:10px;margin:4px 0 2px">'+g[t]+" · "+r.length+'</div><div class="chips">'+r.slice(0,24).map(chip).join("")+"</div>"})}
+  if(D.d&&D.d.length)det+='<div class="sh2">EX-DIVIDEND · '+D.d_n+'</div><div class="chips">'+D.d.slice(0,20).map(r=>chip({s:r.s,n:r.n+" · "+(r.amt||"")})).join("")+"</div>";
+  if(D.s)det+='<div class="sh2">SPLITS</div><div class="chips">'+D.s.map(r=>chip({s:r.s+" "+(r.r||""),n:r.n})).join("")+"</div>";
+  if(ip.length)det+='<div class="sh2">IPOS</div><table class="cal">'+ip.map(x=>"<tr><td>"+esc(x.s||"")+"</td><td>"+esc(x.n)+'</td><td class="mut">'+esc(x.px||"")+"</td></tr>").join("")+"</table>";
+  if(!det)det='<p class="p mut">Nothing scheduled.</p>';
+  const right=pn(new Date(sel+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"}),sel===today?"today":"",'<div class="pb">'+det+'<p class="mut" style="font-size:10px;margin-top:6px">Tickers we chart are clickable.</p></div>',C.gen?genPT(C.gen):"");
+  vv.innerHTML=strip+nav+'<div class="vg c21"><div class="col">'+pn("The month at a glance","U.S. market holidays, economy, earnings, dividends and IPOs · click a day",grid,(C.gen?"Company calendar "+genPT(C.gen)+" · ":"")+((Q.p||{}).cal_asof?"economic calendar as of "+esc(Q.p.cal_asof):""))+'</div><div class="col">'+right+"</div></div>";
+  vv.querySelectorAll(".cd2[data-d]").forEach(c=>c.addEventListener("click",()=>{VTF.CAL_d=c.dataset.d;renderView().then(()=>{if(matchMedia("(max-width:800px)").matches){const r=vv.querySelector(".vg .col:last-child");if(r)r.scrollIntoView({behavior:"smooth"})}})}));
+  vv.querySelectorAll("button[data-mv]").forEach(b=>b.addEventListener("click",()=>{const dt=new Date(Date.UTC(Y,M-1+ +b.dataset.mv,1));VTF.CAL_m=dt.toISOString().slice(0,7);renderView()}));
+  vv.querySelectorAll("button[data-f]").forEach(b=>b.addEventListener("click",()=>{VTF.CAL_f=b.dataset.f;renderView()}));
+  vv.querySelectorAll(".chip.lk").forEach(c=>c.addEventListener("click",()=>{showView("MON");select(c.dataset.k,false,true)}));
 }
 
 async function viewGlobal(vv){
