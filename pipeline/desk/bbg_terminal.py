@@ -563,7 +563,7 @@ def main():
     if due_daily(state, "fut", now) or due_release(state, "fut", 6):
         try:
             prev = tload("v_fut.json") or {}
-            curves = C.fetch_curves(now.date()) or prev.get("curves") or {}
+            curves = C.fetch_curves(now.date(), prev.get("curves")) or prev.get("curves") or {}
             cot = prev.get("cot") or {}
             last_cot = max([v.get("asof") or "" for v in cot.values()] or [""])
             if not cot or time.time() - state.get("cot", 0) > 6 * 3600:

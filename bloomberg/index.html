@@ -200,6 +200,25 @@ table{border-collapse:collapse;width:100%}
 .vt2 td,.vt2 th{padding:2px 3px}
 .hbar{grid-template-columns:92px 1fr 50px}
 }
+
+.tig{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.tib{padding:6px 8px 4px;border-right:1px solid #151515;border-bottom:1px solid #151515;min-width:0}
+.tib h4{margin:0 0 4px;color:var(--amb);font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tib .st{color:var(--dim);font-size:10px;margin-top:4px}.tib .st.old{color:#c9a14a}
+.tib .p{font-size:11.5px;line-height:1.45}
+.tib a{color:var(--cy);text-decoration:none}
+.scomp{padding:5px 0;border-bottom:1px solid #151515}.scomp .sh{display:flex;justify-content:space-between;gap:8px;font-size:11.5px}.scomp .sr{color:var(--mut);font-size:11px;line-height:1.4;margin-top:2px}
+.vg.c2w{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+td.sess{white-space:nowrap;line-height:1.25}
+@media(max-width:800px){
+ .vg.c2w{grid-template-columns:1fr}
+ #cbi{font-size:16px;padding:10px 10px 10px 30px}
+ #vt button,#vt a{min-height:38px;padding-left:13px;padding-right:13px}
+ #vv .pn{overflow-x:auto}
+ .vt2 tr.r td,#mon tr.r td{padding-top:9px;padding-bottom:9px}
+ .btn{min-height:36px;min-width:36px}
+ .wgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -314,6 +333,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
     <div class="cw"><canvas id="cv"></canvas><div class="tt" id="tt"></div></div>
     <div class="lg" id="lg"></div>
     <div class="stamp" id="chst"></div></div>
+   <div class="pn" id="tip" hidden><div class="pt"><span class="a">Ticker info</span><span class="b" id="tib"></span></div><div class="tig" id="tic"></div></div>
    <div class="pn" id="plp"><div class="pt"><span class="a">Today's plan</span><span class="b" id="plb"></span></div><div class="pb" id="plc"></div><div class="stamp" id="plst"></div></div>
    <div class="pn" id="dpp"><div class="pt"><span class="a">Dark pool levels</span><span class="b" id="dpb">nearest to spot</span><span class="s"><a href="../darkpool/">full page →</a></span></div><div class="pb" id="dpc"></div><div class="stamp" id="dpst"></div></div>
   </div>
@@ -455,7 +475,7 @@ async function select(k,init,fromClick){
   const q=Q.q[k];
   $("#chn").textContent=m.n;
   $("#chb").innerHTML='<span class="am">'+k+"</span> · "+esc(m.g);
-  renderStats(m,q);renderFam();
+  renderStats(m,q);renderFam();renderInfo(k);
   if(fromClick&&matchMedia("(max-width:800px)").matches){$("#cht").scrollIntoView({behavior:"smooth",block:"start"})}
   if(!SER[k]){drawMsg("loading…");try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}
   if(SEL!==k)return; // a newer click won
@@ -509,6 +529,134 @@ function renderFam(){
   $("#dpst").textContent=P.dp_asof?"Levels as of "+P.dp_asof:"awaiting update";
 }
 
+
+/* ======================= TICKER INFO (under the main chart) ======================= */
+let TIT=0;
+const FAMOF={ES:"ES",SPX:"SPX",SPY:"SPY",NQ:"NQ",QQQ:"QQQ"};
+const monOf=ds=>{const t=Date.parse(ds+"T12:00:00Z");const dow=(new Date(t).getUTCDay()+6)%7;return new Date(t-dow*86400000).toISOString().slice(0,10)};
+const sma_=(a,n)=>a.length>=n?a.slice(-n).reduce((s,x)=>s+x,0)/n:null;
+function retsOf(rows,kind){const o={};for(let i=1;i<rows.length;i++){const p=rows[i-1][4],c=rows[i][4];if(p&&c!=null)o[rows[i][0]]=kind==="yld"?c-p:(c/p-1)}return o}
+function corrN(A,B,n){const ds=Object.keys(A).filter(d=>d in B).sort().slice(-n);if(ds.length<Math.min(n,15))return null;
+  const a=ds.map(d=>A[d]),b=ds.map(d=>B[d]);const ma=a.reduce((s,x)=>s+x,0)/a.length,mb=b.reduce((s,x)=>s+x,0)/b.length;
+  let sab=0,saa=0,sbb=0;for(let i=0;i<a.length;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;sbb+=(b[i]-mb)**2}
+  return saa>0&&sbb>0?{r:sab/Math.sqrt(saa*sbb),beta:sab/Math.max(1e-12,sbb)}:null}
+function tib(title,body,stamp,old){return '<div class="tib"><h4>'+title+"</h4>"+body+'<div class="st'+(old?" old":"")+'">'+stamp+"</div></div>"}
+function kvrow(l,v,cls,x){return "<tr><td class=\"mut\">"+l+'</td><td class="'+(cls||"")+'">'+v+"</td><td class=\"mut\">"+(x||"")+"</td></tr>"}
+async function renderInfo(k){
+  const tok=++TIT,m=meta(k),q=Q.q[k],tip=$("#tip");
+  if(!m||!q){tip.hidden=true;return}
+  tip.hidden=false;$("#tib").innerHTML='<span class="am">'+esc(k)+"</span> · "+esc(m.n);
+  let s,refs;
+  try{
+    s=await series(k);
+    await Promise.all([vload("v_grp"),vload("v_brd")]);
+    refs=await Promise.all(["SPX","NDX","US10Y","DXY","GOLD"].map(series));
+  }catch(e){s=SER[k]||{d:[],i:[]};refs=[]}
+  if(tok!==TIT||SEL!==k)return;
+  const dec=m.dec,yld=m.kind==="yld",P=Q.p||{},last=q.last,stale=isStale(q);
+  const px=v=>v==null?"—":num(v,dec)+(yld?"%":"");
+  const dist=v=>{if(v==null||!last)return"";const d=yld?(v-last)*100:(v/last-1)*100;return(d>=0?"+":"−")+Math.abs(d).toFixed(yld?0:2)+(yld?" bp":"%")};
+  const asq=stale?"Last update "+md(q.ts)+" · older session":"As of "+pt(q.ts)+" · delayed";
+  const B=[];
+  const d=(s&&s.d)||[],it=(s&&s.i)||[];
+  /* key levels */
+  if(d.length>3){
+    const lastD=d[d.length-1][0];
+    const itDay=it.length?fDay.format(new Date(it[it.length-1][0]*1000)):null;
+    const nowPT=new Date(),todayPT=fDay.format(nowPT);
+    const hm=+new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(nowPT).replace(":","");
+    const forming=(itDay&&itDay===lastD)||(lastD===todayPT&&hm<1315&&m.clock==="rth");
+    const prev=forming?d[d.length-2]:d[d.length-1];
+    const rows=[];
+    if(prev){rows.push(kvrow("Prev day high",px(prev[2]),"",dist(prev[2])));rows.push(kvrow("Prev day low",px(prev[3]),"",dist(prev[3])));rows.push(kvrow("Prev day close",px(prev[4]),"",dist(prev[4])))}
+    const cur=monOf(lastD),before=d.filter(r=>monOf(r[0])<cur);
+    if(before.length){const pw=monOf(before[before.length-1][0]),wk=before.filter(r=>monOf(r[0])===pw);
+      rows.push(kvrow("Prev week high",px(Math.max(...wk.map(r=>r[2]))),"",dist(Math.max(...wk.map(r=>r[2])))));rows.push(kvrow("Prev week low",px(Math.min(...wk.map(r=>r[3]))),"",dist(Math.min(...wk.map(r=>r[3])))))}
+    if(m.clock==="24h"&&it.length){
+      const last=it[it.length-1][0],day=fDay.format(new Date(last*1000));
+      const hmOf=t=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(t*1000));return +p.replace(":","")};
+      const dayOf=t=>fDay.format(new Date(t*1000));
+      const days=[...new Set(it.map(r=>dayOf(r[0])))].sort(),pd=days[days.length-2];
+      const on=it.filter(r=>(dayOf(r[0])===day&&hmOf(r[0])<630)||(pd&&dayOf(r[0])===pd&&hmOf(r[0])>=1500));
+      if(on.length>6){rows.push(kvrow("Overnight high",px(Math.max(...on.map(r=>r[2]))),"",dist(Math.max(...on.map(r=>r[2])))));rows.push(kvrow("Overnight low",px(Math.min(...on.map(r=>r[3]))),"",dist(Math.min(...on.map(r=>r[3])))))}
+    }
+    const cl=d.map(r=>r[4]),s200=sma_(cl,200),s50=sma_(cl,50);
+    if(s50)rows.push(kvrow("50-day average",px(s50),last>=s50?"up":"dn",dist(s50)));
+    if(s200)rows.push(kvrow("200-day average",px(s200),last>=s200?"up":"dn",dist(s200)));
+    if(q.hi52!=null&&q.lo52!=null){const pos=q.hi52>q.lo52?Math.round((last-q.lo52)/(q.hi52-q.lo52)*100):null;
+      rows.push(kvrow("52-week high",px(q.hi52),"",dist(q.hi52)));rows.push(kvrow("52-week low",px(q.lo52),"",dist(q.lo52)));
+      if(pos!=null)rows.push(kvrow("Position in range",pos+"th pct","am",""))}
+    B.push(tib("Key levels",'<table class="lv">'+rows.join("")+'</table>'+(m.clock==="rth"?'<div class="mut" style="font-size:10px;margin-top:3px">Regular-session bars only; no pre-market range on this feed.</div>':""),asq,stale));
+  }
+  /* desk plan, gamma, dark pool, expected move (ES / SPX / SPY / NQ / QQQ and their equivalents) */
+  const fam=FAMOF[k],F=fam?((P.fam||{})[fam]||{}):null;
+  if(F){
+    const bs=P.basis||{};let eq="";
+    if(["ES","SPX","SPY"].includes(k)&&bs.es_spx!=null){
+      const es=k==="ES"?last:k==="SPX"?last+bs.es_spx:bs.spy_per_es?last/bs.spy_per_es:null;
+      if(es!=null)eq='<div class="mut" style="font-size:10.5px;margin-bottom:3px">Same level in each: ES '+num(es,2)+" · SPX "+num(es-bs.es_spx,2)+(bs.spy_per_es?" · SPY "+num(es*bs.spy_per_es,2):"")+"</div>"}
+    const pl=(F.plan||[]).slice().sort((a,b)=>Math.abs(a.px-last)-Math.abs(b.px-last)).slice(0,6).sort((a,b)=>b.px-a.px);
+    if(pl.length){
+      B.push(tib("Desk plan levels",eq+'<table class="lv">'+pl.map(l=>{const c=l.role==="res"?"dn":l.role==="sup"?"up":l.role==="pivot"?"am":"mut";
+        return "<tr><td class=\""+c+'">'+num(l.px,l.px%1?2:0)+'</td><td><span class="tag '+c+'">'+({res:"RES",sup:"SUP",pivot:"PIVOT",ref:"REF"})[l.role]+'</span></td><td class="n">'+esc((l.note||"").slice(0,70))+"</td></tr>"}).join("")+"</table>",
+        (P.plan&&P.plan.asof?"Plan as of "+esc(P.plan.asof):"awaiting update")));
+    }else if(eq)B.push(tib("Equivalents",eq,asq,stale));
+    const g=F.gamma||[];
+    if(g.length)B.push(tib("Gamma levels",'<table class="lv"><tr class="mut"><td>Expiry</td><td>Flip</td><td>Put</td><td>Call</td></tr>'+g.map(x=>"<tr><td>"+esc(fmtDate(x.exp))+'</td><td style="color:var(--cy)">'+num(x.flip,0)+'</td><td class="dn">'+num(x.put,0)+'</td><td class="up">'+num(x.call,0)+"</td></tr>").join("")+"</table>"+
+      '<div class="mut" style="font-size:10.5px;margin-top:3px">Dealer gamma: <b class="'+(g[0].regime==="NEG"?"dn":"up")+'">'+(g[0].regime==="NEG"?"negative (moves can run)":"positive (moves tend to fade)")+"</b></div>",P.gamma_asof?"As of "+esc(P.gamma_asof):"awaiting update"));
+    const dp=(F.dp||[]).slice(0,6);
+    if(dp.length)B.push(tib("Dark pool levels",'<table class="lv">'+dp.map(l=>"<tr><td style=\"color:var(--pu)\">"+num(l.px,2)+'</td><td><span class="tag" style="color:'+(l.tier==="major"?"var(--pu)":"var(--mut)")+'">'+(l.tier==="major"?"MAJOR":"MINOR")+'</span></td><td class="'+(l.px>last?"up":"dn")+'">'+(l.px>last?"+":"−")+Math.abs(l.px-last).toFixed(2)+"</td></tr>").join("")+"</table>",P.dp_asof?"Levels as of "+esc(P.dp_asof):"awaiting update"));
+    const e=F.em;
+    if(e&&e.day&&e.day.lo!=null)B.push(tib("Expected move",'<table class="lv">'+[["Next day",e.day],["This week",e.week]].map(([n,x])=>x&&x.lo!=null?"<tr><td class=\"mut\">"+n+"</td><td>±"+(x.pct!=null?x.pct.toFixed(2):"—")+'%</td><td class="dn">'+num(x.lo,0)+'</td><td class="up">'+num(x.hi,0)+"</td></tr>":"").join("")+"</table>",P.em_asof?"As of "+esc(P.em_asof.replace(/^(\d{4})-(\d{2})-(\d{2}) (\d+):(\d+)$/,(a,y,mo,dd,hh,mm)=>Number(mo)+"/"+Number(dd)+" "+((+hh%12)||12)+":"+mm+(+hh<12?" AM":" PM"))+" PT"):"awaiting update"));
+  }
+  /* group membership and performance */
+  {
+    const peers=Q.meta.filter(x=>x.g===m.g&&Q.q[x.k]).map(x=>({k:x.k,d1:Q.q[x.k].d1,w1:Q.q[x.k].w1,ytd:Q.q[x.k].ytd}));
+    const rank=peers.slice().sort((a,b)=>(b.d1??-1e9)-(a.d1??-1e9)).findIndex(x=>x.k===k)+1;
+    const avg=f=>{const v=peers.map(x=>x[f]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+    const grows=(VD.v_grp||{}).rows||[];const gr=grows.find(r=>r.k===k);const grank=gr?grows.filter(r=>r.rs3m!=null&&r.rs3m>gr.rs3m).length+1:0;
+    let h='<p class="p" style="margin:0 0 3px">'+esc(m.g)+": ranks <b>"+rank+"</b> of "+peers.length+" today. Group average "+chg(avg("d1"),m.kind)+" 1D · "+chg(avg("w1"),m.kind)+" 1W · "+chg(avg("ytd"),m.kind)+" YTD.</p>";
+    if(gr)h+='<p class="p" style="margin:0">'+esc(gr.grp==="Sector"?"S&amp;P 500 sector":"Industry group")+" · rank <b>"+grank+"</b> of "+grows.length+" by 3-month strength vs S&amp;P 500 ("+chg(gr.rs3m,"px")+" 3M, "+chg(gr.rs1m,"px")+" 1M).</p>";
+    B.push(tib("Group &amp; peers",h,"Quotes as of "+pt(Math.max(...peers.map(x=>(Q.q[x.k]||{}).ts||0)))+(gr?" · groups as of "+pt(VD.v_grp.gen):"")));
+  }
+  /* vol and correlation */
+  if(d.length>70){
+    const cl=d.map(r=>r[4]);let vols=[];
+    for(let i=21;i<cl.length;i++){const w=[];for(let j=i-19;j<=i;j++)if(cl[j-1]>0&&cl[j]>0)w.push(Math.log(cl[j]/cl[j-1]));if(w.length>=15){const mu=w.reduce((a,b)=>a+b,0)/w.length;vols.push(Math.sqrt(w.reduce((a,b)=>a+(b-mu)**2,0)/(w.length-1))*Math.sqrt(252)*100)}}
+    vols=vols.slice(-252);
+    const v=vols[vols.length-1],pct=vols.length>40?Math.round(100*vols.filter(x=>x<=v).length/vols.length):null;
+    const tr=[];for(let i=Math.max(1,d.length-14);i<d.length;i++)tr.push(Math.max(d[i][2]-d[i][3],Math.abs(d[i][2]-d[i-1][4]),Math.abs(d[i][3]-d[i-1][4])));
+    const atr=tr.length?tr.reduce((a,b)=>a+b,0)/tr.length:null;
+    const R=retsOf(d,m.kind);let rows=kvrow("20-day realized vol",v!=null?v.toFixed(1)+"%":"—","",pct!=null?pct+"th pct of 1 yr":"");
+    if(atr!=null)rows+=kvrow("14-day average range",px(atr),"",yld?"":(atr/last*100).toFixed(2)+"% of price");
+    const names={SPX:"S&P 500",NDX:"Nasdaq-100",US10Y:"10Y yield",DXY:"Dollar",GOLD:"Gold"};
+    let ch="";
+    ["SPX","NDX","US10Y","DXY","GOLD"].forEach((rk,i)=>{if(rk===k)return;const rr=refs[i];if(!rr||!rr.d||!rr.d.length)return;const o=retsOf(rr.d,(meta(rk)||{}).kind);
+      const c20=corrN(R,o,20),c60=corrN(R,o,60);if(!c60&&!c20)return;
+      const f=c=>c?'<span class="'+(c.r>=0.3?"up":c.r<=-0.3?"dn":"mut")+'">'+c.r.toFixed(2)+"</span>":"—";
+      ch+="<tr><td class=\"mut\">vs "+names[rk]+"</td><td>"+f(c20)+"</td><td>"+f(c60)+"</td><td class=\"mut\">"+(rk==="SPX"&&c60?"beta "+c60.beta.toFixed(2):"")+"</td></tr>"});
+    B.push(tib("Volatility &amp; correlation",'<table class="lv">'+rows+'</table>'+(ch?'<table class="lv" style="margin-top:4px"><tr class="mut"><td>Daily returns</td><td>20d</td><td>60d</td><td></td></tr>'+ch+"</table>":""),"Daily bars through "+dISO(d[d.length-1][0])));
+  }
+  /* upcoming macro events that move it */
+  {
+    const today=fDay.format(new Date());const rates=["U.S. rates","Rates & bond futures","Credit & bonds","Dollar & currencies","Currency futures"].includes(m.g);
+    const ev=(P.cal||[]).filter(x=>x.date>=today&&(x.hi||(rates&&/auction/i.test(x.name)))).slice(0,4);
+    if(ev.length)B.push(tib("Macro catalysts",'<table class="cal">'+ev.map(x=>'<tr class="'+(x.hi?"hi":"")+'"><td class="dt">'+esc(fmtDate(x.date))+'</td><td class="dt">'+esc(x.pt||"")+"</td><td>"+esc(x.name)+"</td></tr>").join("")+"</table>",P.cal_asof?"Calendar as of "+esc(P.cal_asof):"awaiting update"));
+  }
+  /* breadth and ideas rows that reference it */
+  {
+    const br=VD.v_brd||{};let h="";
+    const dr=(br.direction||[]).find(x=>x.k===k),sr=(br.sectors||[]).find(x=>x.k===k);
+    if(dr)h+='<p class="p" style="margin:0 0 3px">Breadth · '+esc(dr.n)+": <b class=\""+(dr.dir==="Correction"?"dn":dr.dir==="Confirmed uptrend"?"up":"am")+'">'+esc(dr.dir)+"</b>, "+dr.count+" distribution days in 25 sessions.</p>";
+    if(sr)h+='<p class="p" style="margin:0 0 3px">Breadth · sector ETF above its 20/50/200-day: '+["a20","a50","a200"].map(f=>'<b class="'+(sr[f]?"up":"dn")+'">'+(sr[f]?"yes":"no")+"</b>").join(" / ")+"</p>";
+    const I=Q.ideas||{};
+    if(["ES","SPX","SPY"].includes(k)&&(I.cards||[]).length)h+='<p class="p" style="margin:0 0 3px">Ideas (ES points): '+I.cards.map(c=>'<b class="'+({long:"up",short:"dn",neutral:"am"})[c.side]+'">'+esc(c.title)+"</b> trigger "+(c.trigger!=null?num(c.trigger,c.trigger%1?2:0):"—")+" / invalidation "+(c.inval!=null?num(c.inval,c.inval%1?2:0):"—")).join(" · ")+"</p>";
+    if(h)B.push(tib("In Breadth &amp; Ideas",h+'<p style="margin:4px 0 0"><a href="#" data-go="BRDTH">Breadth →</a> &nbsp; <a href="#" data-go="IDEAS">Ideas →</a></p>',"Breadth as of "+(br.asof?dISO(br.asof)+" close":"—")+(I.asof?" · plan "+esc(I.asof):"")));
+  }
+  $("#tic").innerHTML=B.join("");
+}
+$("#tic").addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();showView(a.dataset.go)}});
+
 /* ---------- timeframes + chart (area style on every chart; no candles) ---------- */
 const TFS=["1D","5D","3M","6M","1Y","2Y"];
 function renderTF(){
@@ -557,7 +705,7 @@ function drawMsg(t){const {c,W,H}=setup();c.fillStyle="#000";c.fillRect(0,0,W,H)
    Returns geometry for hover. */
 function paintArea(c,W,H,o){
   const B=o.B,n=B.length,font=getComputedStyle(document.body).fontFamily,narrow=W<520;
-  const AX=narrow?52:64,PL=4,PT2=o.top||8,PB=22,GUT=(o.levels&&o.levels.length)?(narrow?30:64):0;
+  const AX=narrow?52:64,PL=4,PT2=o.top||8,PB=22,GUT=(o.levels&&o.levels.length)?(narrow?36:78):0;
   const pw=W-AX-PL,ph=H-PT2-PB,bw=pw-GUT; // the series stops before the gutter; level marks live only in the gutter
   let lo=Infinity,hi=-Infinity;B.forEach(b=>{lo=Math.min(lo,b.c,b.ma??Infinity);hi=Math.max(hi,b.c,b.ma??-Infinity)});
   const LV=o.levels||[],span0=hi-lo||Math.abs(hi)*0.01||1;
@@ -599,10 +747,14 @@ function paintArea(c,W,H,o){
   c.font="10px "+font;c.textBaseline="middle";
   placed.forEach(({y,t})=>{c.fillStyle=t.bg;c.fillRect(PL+pw+1,y-6.5,AX-2,13);c.fillStyle=t.fg;c.fillText(t.t,PL+pw+4,y)});
   // level labels in the gutter only
-  const gl=LVin.map(l=>({l,y:Y(l.px)})).sort((a,b)=>a.y-b.y);
-  for(let i=1;i<gl.length;i++){if(gl[i].y-gl[i-1].y<11)gl[i].y=gl[i-1].y+11}
-  gl.forEach(({l,y})=>{const t=(narrow?"":l.t+" ")+num(l.px,dec);c.font="9.5px "+font;
-    if(GUT){const x=gx0+1;c.fillStyle="#000";c.fillRect(x-1,y-5.5,GUT-2,11);c.fillStyle=l.c;c.fillText(t,x,y)}});
+  const gl=LVin.map(l=>({l,y0:Y(l.px),y:Y(l.px)})).sort((a,b)=>a.y-b.y);
+  const GH=11.5,gtop=PT2+7,gbot=PT2+ph-5;
+  for(let r=0;r<2;r++){
+    for(let i=0;i<gl.length;i++){const mn=i?gl[i-1].y+GH:gtop;if(gl[i].y<mn)gl[i].y=mn}
+    for(let i=gl.length-1;i>=0;i--){const mx=i<gl.length-1?gl[i+1].y-GH:gbot;if(gl[i].y>mx)gl[i].y=mx}
+  }
+  gl.forEach(({l,y0,y})=>{const t=(narrow?"":l.t+" ")+num(l.px,(l.px>=1000||l.px%1===0)?0:2);c.font="9.5px "+font;
+    if(GUT){const x=gx0+7;c.strokeStyle=l.c;c.globalAlpha=.7;c.lineWidth=1;c.beginPath();c.moveTo(gx0,y0);c.lineTo(x-1,y);c.stroke();c.globalAlpha=1;c.fillStyle="#000";c.fillRect(x-1,y-5.5,GUT-6,11);c.fillStyle=l.c;c.fillText(t,x,y)}});
   // top-left legend box
   const lg=o.legend||[];
   if(lg.length){
@@ -981,8 +1133,8 @@ async function viewFut(vv){
   } else pos+='<div class="note">No weekly positioning report is mapped for this contract.</div>';
   // seasonality mini
   const S=(VD.v_seas||{}).k||{};const ss=S[k];
-  let seas='<div class="cw"><canvas class="vch" id="fut_seas"></canvas></div>';
-  if(ss){const cm=new Date().getMonth()+1;const mo=ss.months.find(x=>x.m===cm);
+  let seas="";
+  if(ss){seas='<div class="cw"><canvas class="vch" id="fut_seas"></canvas></div>';const cm=new Date().getMonth()+1;const mo=ss.months.find(x=>x.m===cm);
     seas+='<div class="note">'+MONTHS[cm-1]+" average "+(mo&&mo.avg!=null?(mo.avg>0?"+":"−")+Math.abs(mo.avg).toFixed(2)+"%":"—")+" · positive in "+(mo&&mo.hit!=null?mo.hit+"%":"—")+" of "+(mo?mo.n:0)+" years · "+ss.years+" full years from "+dISO(ss.from)+'. <a href="#SEAS:'+k+'">full seasonality →</a></div>';}
   // specs
   let specs=sp?'<table class="lv"><tr><td class="mut">Exchange</td><td>'+esc(sp.exch)+'</td></tr><tr><td class="mut">Contract size</td><td>'+esc(sp.size)+'</td></tr><tr><td class="mut">Tick size</td><td>'+esc(sp.tick)+'</td></tr><tr><td class="mut">Tick value</td><td>'+esc(sp.tickv)+'</td></tr><tr><td class="mut">Quoted in</td><td>'+esc(sp.unit)+'</td></tr><tr><td class="mut">Hours (New York)</td><td>'+esc(sp.hours)+"</td></tr></table>":'<p class="p mut">Contract specs are not listed for this contract.</p>';
@@ -992,7 +1144,7 @@ async function viewFut(vv){
   if(zq.length){fed='<table class="vt2"><thead><tr><th>Month</th><th>Futures</th><th>Implied avg rate</th><th>vs front</th></tr></thead><tbody>'+zq.map((c,i)=>{const r=100-c.px;const r0=100-zq[0].px;return "<tr><td>"+mlab(c.m)+"</td><td>"+num(c.px,3)+"</td><td>"+r.toFixed(3)+"%</td><td>"+(i?((r-r0)>0?"+":"−")+Math.abs((r-r0)*100).toFixed(1)+" bp":"—")+"</td></tr>"}).join("")+"</tbody></table>"+
     '<div class="note">The 30-day Fed funds futures price is 100 minus the average rate expected for that month. A falling implied rate means the market prices cuts.</div>';}
   const right='<div class="col c3r">'+pn("Term structure","listed contract months, front to back",ts,tstamp)+pn("Positioning","weekly government positioning report",pos,cot&&cot.asof?"Report date "+dISO(cot.asof):"awaiting update")+
-    pn("Seasonality","average monthly return",seas,"")+pn("Contract details","",'<div class="pb">'+specs+"</div>")+(fed?pn("Fed funds path","implied average rate by month",fed,""):"")+"</div>";
+    (seas?pn("Seasonality","average monthly return",seas,""):"")+pn("Contract details","",'<div class="pb">'+specs+"</div>")+(fed?pn("Fed funds path","implied average rate by month",fed,""):"")+"</div>";
   vv.innerHTML='<div class="vg c3"><div class="col">'+left+'</div><div class="col">'+center+'</div>'+right+"</div>";
   bindRows(vv,"FUT");
   await finishChart("FUT",k);
@@ -1016,7 +1168,7 @@ async function viewBrd(vv){
   const pma=pn("% above moving averages","20-day, 50-day, 200-day",'<div class="cw"><canvas class="vch" id="brd_ma"></canvas></div>',"");
   const nhl=pn("New 52-week highs vs lows","count per day",'<div class="cw"><canvas class="vch" id="brd_hl"></canvas></div>',"");
   const mcc=pn("McClellan oscillator","19-day minus 39-day average of net advances",'<div class="cw"><canvas class="vch" id="brd_mcc"></canvas></div>',"");
-  const sec='<table class="vt2"><thead><tr><th>Sector</th><th>1D</th><th>&gt;20D</th><th>&gt;50D</th><th>&gt;200D</th></tr></thead><tbody>'+(B.sectors||[]).map(s=>'<tr class="r" data-k="'+s.k+'"><td>'+esc(s.n)+'</td><td>'+chg(s.d1,"px")+"</td>"+["a20","a50","a200"].map(f=>'<td class="'+(s[f]?"up":"dn")+'">'+(s[f]==null?"—":s[f]?"yes":"no")+"</td>").join("")+"</tr>").join("")+"</tbody></table>"+
+  const sec='<table class="vt2"><thead><tr><th>Sector</th><th>1D</th><th>&gt;20D</th><th>&gt;50D</th><th>&gt;200D</th></tr></thead><tbody>'+(B.sectors||[]).map(s=>'<tr class="r'+(s.k===k?" on":"")+'" data-k="'+s.k+'"><td>'+esc(s.n)+'</td><td>'+chg(s.d1,"px")+"</td>"+["a20","a50","a200"].map(f=>'<td class="'+(s[f]?"up":"dn")+'">'+(s[f]==null?"—":s[f]?"yes":"no")+"</td>").join("")+"</tr>").join("")+"</tbody></table>"+
     '<div class="note">Sector breadth here is whether each sector ETF itself is above its 20-, 50- and 200-day average.</div>';
   vv.innerHTML='<div class="vg c3"><div class="col">'+left+part+ad+'</div><div class="col">'+center+adl+pma+'</div><div class="col c3r">'+nhl+mcc+pn("Sector breadth","sector ETFs vs their averages",sec,"")+"</div></div>";
   bindRows(vv,"BRDTH");
@@ -1030,7 +1182,7 @@ async function viewBrd(vv){
 
 /* ======================= IDEAS ======================= */
 async function viewIdeas(vv){
-  const I=Q.ideas||{};const P=Q.p||{};const cards=I.cards||[];
+  const k=VSEL.IDEAS;const I=Q.ideas||{};const P=Q.p||{};const cards=I.cards||[];
   const sideC={long:"up",short:"dn",neutral:"am"},sideT={long:"BULL",short:"BEAR",neutral:"NEUTRAL"};
   const card=c=>'<div class="icard"><div class="ih"><span class="side '+sideC[c.side]+'">'+sideT[c.side]+'</span><span class="it">'+esc(c.title)+'</span><span class="mut">'+c.sym+"</span></div>"+
     '<div class="kv2"><div><div class="k">TRIGGER</div><div class="v">'+(c.trigger!=null?num(c.trigger,c.trigger%1?2:0):"—")+'</div></div><div><div class="k">INVALIDATION</div><div class="v">'+(c.inval!=null?num(c.inval,c.inval%1?2:0):"—")+'</div></div><div><div class="k">TARGETS</div><div class="v">'+(c.targets&&c.targets.length?c.targets.map(t=>num(t,t%1?2:0)).join(" · "):"—")+"</div></div></div>"+
@@ -1041,16 +1193,17 @@ async function viewIdeas(vv){
   const head=pn("Attaché view","our own plan, in plain words",'<div class="pb">'+(bias?'<div class="bias">'+esc(bias)+"</div>":AW)+(I.headline?'<p class="p mut">'+esc(I.headline)+"</p>":"")+"</div>",I.asof?"Plan "+esc(I.asof):"awaiting update");
   const list=pn("Trade ideas","built from our plan's bull, bear and neutral paths · ES points",'<div class="pb">'+(cards.length?cards.map(card).join(""):AW)+"</div>");
   const conf='<table class="vt2"><thead><tr><th>ES level</th><th>Role</th><th>Distance</th><th>Also here</th></tr></thead><tbody>'+(I.confluence||[]).map(c=>"<tr><td>"+num(c.px,c.px%1?2:0)+'</td><td class="'+(c.role==="res"?"dn":c.role==="sup"?"up":"am")+'">'+({res:"resistance",sup:"support",pivot:"pivot",ref:"reference"}[c.role]||c.role)+"</td><td>"+(c.dist==null?"—":(c.dist>0?"+":"−")+Math.abs(c.dist).toFixed(2))+'</td><td style="white-space:normal;text-align:left">'+c.tags.map(esc).join(", ")+"</td></tr>").join("")+"</tbody></table>";
-  const ladder=tableHTML([{n:"",keys:["ES","SPX","SPY","NQ","QQQ"]}],["last","d1","w1"],"ES",["Last","1D","1W"]);
+  const ladder=tableHTML([{n:"",keys:["ES","SPX","SPY","NQ","QQQ"]}],["last","d1","w1"],k,["Last","1D","1W"]);
   const cal=pn("Next catalysts","times in PT",'<div class="pb" id="idea_cal"></div>',P.cal_asof?"Calendar as of "+esc(P.cal_asof):"");
   const right='<div class="col c3r">'+pn("Level confluence","plan levels that line up with gamma walls, dark pool or expected move",conf||AW,"")+pn("Index check","",ladder,"")+cal+"</div>";
-  const center=chartPanel("IDEAS","ES");
+  const center=chartPanel("IDEAS",k);
   vv.innerHTML='<div class="vg c3"><div class="col">'+head+list+'</div><div class="col">'+center+'</div>'+right+"</div>";
   const today=fDay.format(new Date());
   const rows=(P.cal||[]).filter(x=>x.date>=today).slice(0,8);
   $("#idea_cal").innerHTML=rows.length?'<table class="cal">'+rows.map(x=>'<tr class="'+(x.hi?"hi":"")+'"><td class="dt">'+esc(fmtDate(x.date))+"</td><td class=\"dt\">"+esc(x.pt||"")+"</td><td>"+esc(x.name)+"</td></tr>").join("")+"</table>":AW;
   const F=((P.fam||{}).ES)||{};
-  await finishChart("IDEAS","ES",{levels:levelsForKey("ES")});
+  bindRows(vv,"IDEAS");
+  await finishChart("IDEAS",k,{levels:levelsForKey(k)});
 }
 function levelsForKey(k){const save=SEL;SEL=k;const L=levelsFor();SEL=save;return L}
 
@@ -1064,7 +1217,7 @@ function drawGauge(cid,score,zone){
   const zones=[[0,25,"#d8434a"],[25,45,"#e0803a"],[45,55,"#c9c2a8"],[55,75,"#7fbf5a"],[75,100,"#2fae57"]];
   zones.forEach(([a,b,col])=>{c.beginPath();c.arc(cx,cy,R,Math.PI+Math.PI*a/100,Math.PI+Math.PI*b/100);c.strokeStyle=col;c.lineWidth=16;c.stroke()});
   c.lineWidth=1;c.fillStyle="#8a8478";c.font="10px "+font;c.textAlign="center";
-  [[0,"Extreme fear"],[50,"Neutral"],[100,"Extreme greed"]].forEach(([v,t])=>{const a=Math.PI+Math.PI*v/100;c.fillText(t,cx+Math.cos(a)*(R+0),cy+Math.sin(a)*(R+0)+ (v===50?-R-6+0:16))});
+  c.textAlign="left";c.fillText("Extreme fear",Math.max(4,cx-R-8),cy+28);c.textAlign="right";c.fillText("Extreme greed",Math.min(W-4,cx+R+8),cy+28);c.textAlign="center";c.fillText("Neutral",cx,cy-R-14);
   if(score!=null){const a=Math.PI+Math.PI*score/100;c.strokeStyle="#fff";c.lineWidth=2.5;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*(R-12),cy+Math.sin(a)*(R-12));c.stroke();c.lineWidth=1;
     c.fillStyle="#fff";c.beginPath();c.arc(cx,cy,5,0,Math.PI*2);c.fill();
     c.font="bold 30px "+font;c.fillStyle="#fff";c.fillText(String(score),cx,cy-R*0.35);
@@ -1076,7 +1229,8 @@ async function viewSent(vv){
   const comps=S.components||[];
   const g=pn("Sentiment gauge","0 = extreme fear · 100 = extreme greed · our own composite",'<div class="pb"><canvas class="gauge" id="sent_g"></canvas></div>'+
     '<div class="note">The composite averages '+comps.length+' components, each scored 0–100 against its own 3-year history (breadth uses the share itself). It is not a published index.</div>',genPT(S.gen));
-  const ct='<table class="vt2"><thead><tr><th>Component</th><th>Score</th><th>Zone</th><th style="text-align:left">What it measures</th></tr></thead><tbody>'+comps.map(c=>'<tr><td>'+esc(c.n)+'</td><td>'+(c.score??"—")+'</td><td class="'+(c.score<45?"dn":c.score>55?"up":"mut")+'">'+esc(c.zone||"")+'</td><td style="text-align:left;white-space:normal">'+esc(c.read||"")+(c.asof?' <span class="mut">· '+dISO(c.asof)+"</span>":"")+"</td></tr>").join("")+"</tbody></table>"+
+  const zc=c=>c.score<45?"dn":c.score>55?"up":"mut";
+  const ct='<div class="pb">'+comps.map(c=>'<div class="scomp"><div class="sh"><b>'+esc(c.n)+'</b><span class="'+zc(c)+'">'+(c.score??"—")+" · "+esc(c.zone||"")+'</span></div><div class="sr">'+esc(c.read||"")+(c.asof?' <span class="mut">· '+dISO(c.asof)+"</span>":"")+"</div></div>").join("")+"</div>"+
     '<div class="note">Momentum: S&amp;P 500 vs its 125-day average. Volatility: VIX vs its 50-day average (higher VIX = more fear). Term structure: 9-day vs 30-day vs 3-month VIX. Safe haven: stocks vs long bonds over 20 days. Junk bonds: high-yield vs Treasuries over 20 days. Breadth: share of large caps above their 50-day average. Put/call is not included: no free daily series.</div>';
   const bars=pn("Components","score 0–100",'<div class="pb">'+comps.map(c=>'<div class="hbar"><span>'+esc(c.n)+'</span><span class="t"><i style="width:'+(c.score||0)+'%;background:'+(c.score<45?"#d8434a":c.score>55?"#2fae57":"#c9c2a8")+'"></i></span><span>'+(c.score??"—")+"</span></div>").join("")+"</div>","");
   const center=chartPanel("SENT",k);
@@ -1121,7 +1275,7 @@ async function viewSeas(vv){
   list+="</tbody></table>";
   const left=pn("Seasonality by ticker","click a ticker · years = full past years used",list,genPT((VD.v_seas||{}).gen));
   const cm=new Date().getMonth()+1;
-  const mon=pn("Average return by month",esc((meta(k)||{}).n||k)+" · past full years vs "+(s?s.cur_year:""),'<div class="cw"><canvas class="vch mid" id="seas_mon"></canvas></div>'+
+  const mon=pn("Average return by month",esc((meta(k)||{}).n||k)+" · past full years vs "+(s?s.cur_year:""),'<div class="cw"><canvas class="vch mid" id="seas_mon"></canvas></div><div class="note">Bars = average return of that month over past full years (green up, red down). Blue = this year so far. Small figure under each month = share of those years that closed up.</div>'+
     (s?'<table class="vt2"><thead><tr><th>Month</th>'+MONTHS.map((m,i)=>'<th'+(i+1===cm?' class="am"':"")+">"+m+"</th>").join("")+"</tr></thead><tbody><tr><td>Average</td>"+s.months.map(x=>"<td>"+chg(x.avg,"px")+"</td>").join("")+"</tr><tr><td>% years up</td>"+s.months.map(x=>"<td>"+(x.hit==null?"—":x.hit+"%")+"</td>").join("")+"</tr><tr><td>"+(s.cur_year)+"</td>"+s.months.map(x=>"<td>"+chg(x.cur,"px")+"</td>").join("")+"</tr></tbody></table>":""),
     s?"Lookback "+dISO(s.from)+" – "+dISO(s.to)+" · "+s.years+" full years":"awaiting update");
   const path=pn("Year path vs average",s?s.cur_year+" (white) vs average of "+s.years+" past years (magenta) · indexed to 100 at the first session of the year":"",'<div class="cw"><canvas class="vch mid" id="seas_path"></canvas></div>',"");
@@ -1204,6 +1358,7 @@ function ptOf(hhmm,tz){
     return fT.format(new Date(guess))+" PT";
   }catch(e){return ""}
 }
+const cpt=t=>t.replace(" PT","").replace(":00","").replace(" AM","a").replace(" PM","p");
 async function viewGlobal(vv){
   const W=Q.world||[];const k=VSEL.GLOBAL;
   const regs=["Americas","Europe","Asia-Pacific"];
@@ -1215,9 +1370,9 @@ async function viewGlobal(vv){
     if(usIdx[reg])ks=[...usIdx[reg].filter(x=>!ks.includes(x)),...ks];
     if(!ks.length)continue;
     let t='<table class="vt2"><thead><tr><th>Index</th><th>Last</th><th>1D</th><th>1W</th><th>YTD</th><th>Session (PT)</th></tr></thead><tbody>';
-    for(const kk of ks){const x=qcell(kk);if(!x)continue;const {q,m}=x;const w=W.find(z=>z.k===kk)||(usIdx[reg]&&usIdx[reg].includes(kk)?{tz:"America/New_York",o:"09:30",c:"16:00"}:null);
-      const op=w?sessNow(w):null;
-      t+='<tr class="r'+(kk===k?" on":"")+'" data-k="'+kk+'"><td>'+esc(m.n)+'<span class="cd">'+kk+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+chg(q.w1,"px")+"</td><td>"+chg(q.ytd,"px")+'</td><td>'+(op==null?"—":'<span class="pill '+(op?"up":"mut")+'">'+(op?"OPEN":"CLOSED")+"</span>")+(w?' <span class="mut" style="font-size:10px">'+ptOf(w.o,w.tz)+"–"+ptOf(w.c,w.tz)+"</span>":"")+"</td></tr>";
+    for(const kk of ks){const x=qcell(kk);if(!x)continue;const {q,m}=x;const w=W.find(z=>z.k===kk)||(usIdx[reg]&&usIdx[reg].includes(kk)?W.find(z=>z.k==="SPX"):null);
+      const op=w?(w.tz&&w.o?sessNow(w):(w.open!=null?w.open:null)):null;
+      t+='<tr class="r'+(kk===k?" on":"")+'" data-k="'+kk+'"><td>'+esc(m.n)+'<span class="cd">'+kk+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+chg(q.w1,"px")+"</td><td>"+chg(q.ytd,"px")+'</td><td class="sess">'+(op==null?"—":'<span class="pill '+(op?"up":"mut")+'">'+(op?"OPEN":"CLOSED")+"</span>")+(w&&(w.tz&&w.o||w.o_pt)?'<div class="mut" style="font-size:9.5px">'+(w.tz&&w.o?cpt(ptOf(w.o,w.tz))+"–"+cpt(ptOf(w.c,w.tz)):cpt(w.o_pt)+"–"+cpt(w.c_pt)+" PT")+"</div>":"")+"</td></tr>";
       const d1=q.d1||0;const a=Math.min(1,Math.abs(d1)/2);
       grid+='<div class="wcell'+(kk===k?" on":"")+'" data-k="'+kk+'" style="background:'+(d1>=0?"rgba(47,174,87,"+(0.08+a*0.5).toFixed(2)+")":"rgba(216,67,74,"+(0.08+a*0.5).toFixed(2)+")")+'"><div class="n">'+esc(m.n)+'</div><div class="l">'+num(q.last,m.dec)+'</div><div class="d">'+chg(q.d1,"px")+'</div><div class="s">'+esc(reg)+(op==null?"":op?" · open":" · closed")+"</div></div>";
     }
@@ -1227,7 +1382,7 @@ async function viewGlobal(vv){
   const left=pn("World indexes","by region · session status is live in PT · click a row to chart it",tables,stampOf(W.map(w=>w.k)));
   const heat=pn("World heat grid","colored by 1-day change",'<div class="wgrid">'+grid+"</div>","");
   const center=chartPanel("GLOBAL",k);
-  vv.innerHTML='<div class="vg c3"><div class="col">'+left+'</div><div class="col">'+heat+center+'</div><div class="col c3r">'+pn("Country funds","US-listed country ETFs",ctry,"")+"</div></div>";
+  vv.innerHTML='<div class="vg c2w"><div class="col">'+left+pn("Country funds","US-listed country ETFs",ctry,"")+'</div><div class="col">'+heat+center+"</div></div>";
   bindRows(vv,"GLOBAL");
   await finishChart("GLOBAL",k);
 }

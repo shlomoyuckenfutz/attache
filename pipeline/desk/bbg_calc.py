@@ -511,33 +511,56 @@ def contract_symbols(root, today):
     return out
 
 
-def fetch_curves(today):
+def fetch_curves(today, prev=None):
+    """Listed contract months per root. The batch download silently drops symbols now and then, so roots with
+    fewer than 4 months get a one-by-one retry, and months seen in the last good file (within 6 days) are kept."""
     import warnings
     warnings.filterwarnings("ignore")
     import yfinance as yf
     allsyms, owner = [], {}
     for root in EXCH:
-        for s, lab, yy, mm in contract_symbols(root, today):
-            allsyms.append(s); owner[s] = (root, lab, yy, mm)
+        for s_, lab, yy, mm in contract_symbols(root, today):
+            allsyms.append(s_); owner[s_] = (root, lab, yy, mm)
+    curves = {}
+
+    def add(sym, close, d):
+        root, lab, yy, mm = owner[sym]
+        curves.setdefault(root, {})[lab] = {"m": lab, "y": yy, "mo": mm, "px": rnd(close, 4), "d": d}
+
     try:
         df = yf.download(allsyms, period="5d", interval="1d", auto_adjust=False, progress=False, group_by="ticker", threads=True)
+        for s_ in allsyms:
+            try:
+                c = df[s_]["Close"].dropna()
+            except Exception:
+                continue
+            if len(c):
+                add(s_, float(c.iloc[-1]), str(c.index[-1].date()))
     except Exception:
-        return {}
-    curves = {}
-    for s in allsyms:
-        try:
-            c = df[s]["Close"].dropna()
-        except Exception:
+        pass
+    for root in EXCH:
+        if len(curves.get(root, {})) >= 4:
             continue
-        if not len(c):
-            continue
-        root, lab, yy, mm = owner[s]
-        curves.setdefault(root, []).append({"m": lab, "y": yy, "mo": mm, "px": rnd(float(c.iloc[-1]), 4),
-                                            "d": str(c.index[-1].date())})
-    for r in curves:
-        curves[r].sort(key=lambda x: (x["y"], x["mo"]))
-        curves[r] = curves[r][:8]
-    return curves
+        for s_ in [x for x in allsyms if owner[x][0] == root][:13]:
+            if owner[s_][1] in curves.get(root, {}):
+                continue
+            try:
+                h = yf.Ticker(s_).history(period="5d", auto_adjust=False)
+                if len(h):
+                    add(s_, float(h["Close"].dropna().iloc[-1]), str(h.index[-1].date()))
+            except Exception:
+                pass
+    out = {}
+    cutoff = (today - timedelta(days=6)).isoformat()
+    for root in EXCH:
+        d = dict(curves.get(root, {}))
+        for x in ((prev or {}).get(root) or []):
+            if x["m"] not in d and x.get("d", "") >= cutoff:
+                d[x["m"]] = x
+        rows = sorted(d.values(), key=lambda x: (x["y"], x["mo"]))
+        if rows:
+            out[root] = rows[:8]
+    return out
 
 
 WANT_FIN = {"ES": "E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE", "NQ": "NASDAQ-100 Consolidated - CHICAGO MERCANTILE EXCHANGE",
