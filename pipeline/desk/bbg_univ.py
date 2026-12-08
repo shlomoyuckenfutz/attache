@@ -230,7 +230,7 @@ def ind_data(H, stocks, km, spy_rows):
 
 
 # ---------------------------------------------------------------- BRKOUT (daily)
-def _spark(c, a, b, n=70):
+def _spark(c, a, b, n=48):
     seg = c[a:b]
     if len(seg) <= n:
         return [r2(x) for x in seg], 1
@@ -289,33 +289,34 @@ def breakouts(H, stocks, km, spy_rows, months=6):
             l20, l50 = min(lo[i - 20:i]), min(lo[i - 50:i])
             if c[i] > p20 and i - last_evt > 20:
                 # base: longest window ending yesterday whose close range stays within 35% of the high
-                L, depth = 0, None
+                Lf = Lg = 0
+                df_ = dg = None
                 for w in range(15, 200, 5):
                     if i - w < 0:
                         break
                     h, l = max(hi[i - w:i]), min(lo[i - w:i])
                     dp = (h - l) / h * 100
+                    if dp <= 15:
+                        Lf, df_ = w, dp
                     if dp > 35:
                         break
-                    L, depth = w, dp
-                if L < 15:
+                    Lg, dg = w, dp
+                if Lg < 15:
                     continue
+                seg = [max(hi[i - Lg + k * Lg // 3:i - Lg + (k + 1) * Lg // 3]) - min(lo[i - Lg + k * Lg // 3:i - Lg + (k + 1) * Lg // 3]) for k in range(3)]
+                if Lf >= 25:
+                    bt, L, depth = "Flat base", Lf, df_
+                elif Lg >= 25 and seg[0] > seg[1] > seg[2]:
+                    bt, L, depth = "Volatility contraction", Lg, dg
+                elif c[i] > p252:
+                    bt, L, depth = "52-week high", Lg, dg
+                elif c[i] > p50:
+                    bt, L, depth = "50-day high", Lg, dg
+                else:
+                    bt, L, depth = "20-day high", Lg, dg
                 pivot = max(hi[i - L:i])
                 if c[i] <= pivot:
                     continue
-                seg = [max(hi[i - L + k * L // 3:i - L + (k + 1) * L // 3]) - min(lo[i - L + k * L // 3:i - L + (k + 1) * L // 3]) for k in range(3)]
-                if c[i] >= p252 and L < 25:
-                    bt = "52-week high"
-                elif depth <= 15 and L >= 25:
-                    bt = "Flat base"
-                elif seg[0] > seg[1] > seg[2] and L >= 25:
-                    bt = "Volatility contraction"
-                elif c[i] > p252:
-                    bt = "52-week high"
-                elif c[i] > p50:
-                    bt = "50-day high"
-                else:
-                    bt = "20-day high"
                 fw = c[i + 1:i + 41]
                 r4 = r2((c[i + 20] / c[i] - 1) * 100, 1) if i + 20 < n else None
                 r8 = r2((c[i + 40] / c[i] - 1) * 100, 1) if i + 40 < n else None
@@ -328,8 +329,8 @@ def breakouts(H, stocks, km, spy_rows, months=6):
                                "rv": r2(rv, 1), "rsl": int(rsl), "r4": r4, "r8": r8, "max": mx, "sofar": int(i + 40 >= n), "rs": rs_at(t, d[i]),
                                "pivot": r2(pivot), "sp": sp, "bi": round((i - a) / step), "b0": round((i - L - a) / step)})
                 last_evt = i
-            elif c[i] < l20 and i - last_evt > 20:
-                bt = "52-week low" if c[i] < min(lo[i - 252:i]) else ("50-day low" if c[i] < l50 else "20-day low")
+            elif c[i] < l50 and rv >= 2 and i - last_evt > 20:
+                bt = "52-week low" if c[i] < min(lo[i - 252:i]) else "50-day low"
                 r4 = r2((c[i + 20] / c[i] - 1) * 100, 1) if i + 20 < n else None
                 r8 = r2((c[i + 40] / c[i] - 1) * 100, 1) if i + 40 < n else None
                 mn = r2((min(lo[i + 1:i + 41]) / c[i] - 1) * 100, 1) if i + 1 < n else None
@@ -375,6 +376,10 @@ def breakouts(H, stocks, km, spy_rows, months=6):
     if alls:
         alls["bt"] = "All breakouts"; stats.insert(0, alls)
     months_cut = spy_rows[max(0, len(spy_rows) - 63)][0]
+    keep = sorted(events, key=lambda e: -(e["max"] or -99))[:240]
+    recent = [e for e in sorted(events, key=lambda e: e["date"], reverse=True) if e not in keep][:80]
+    events = keep + recent
+    downs = sorted(downs, key=lambda e: e["date"], reverse=True)[:120]
     return {"asof": spy_rows[-1][0], "events": events, "bases": sorted(bases_now, key=lambda b: b["dist"]), "downs": downs, "stats": stats, "cut3": months_cut}
 
 

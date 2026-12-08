@@ -272,6 +272,20 @@ table.pred td.et2,.vt2 td.et2{white-space:normal;text-align:left;color:var(--amb
 .hbr.r{cursor:pointer}.hbr.on .hl{color:var(--amb)}.hbr .hl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbt{position:relative;height:10px}.hbt i{position:absolute;top:0;height:10px}.hbt b{position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid #3a4256}.hbr .hv{text-align:right}
 @media(max-width:800px){.hbr{padding:6px 0}.tmleg{margin-left:0}.sel{min-height:40px}}
+.chain{display:flex;gap:6px;overflow-x:auto;padding:8px}.tier{flex:1 1 0;min-width:112px}.tier .th{border:1px solid var(--ln);padding:4px 6px;margin-bottom:6px;font-size:10.5px;text-align:center}
+.tn{color:var(--amb);font-weight:700;letter-spacing:.04em;min-height:26px}.ctile{border:1px solid #000;padding:6px 7px;margin-bottom:5px;cursor:pointer;display:flex;justify-content:space-between;gap:4px;color:#fff;font-size:11px}
+.ctile.on{outline:2px solid var(--amb);outline-offset:-2px}.ctile:hover{outline:1px solid #fff;outline-offset:-1px}.chain .arr{align-self:center;color:var(--amb2)}
+.sdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+table.ind th{cursor:pointer;white-space:nowrap}table.ind td{white-space:nowrap}table.ind td:first-child{max-width:210px;overflow:hidden;text-overflow:ellipsis}.scrollbox.tall{max-height:560px}
+tr.gr2 td{background:#0c0c0c;color:var(--amb)}
+.bkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:8px;padding:8px}
+.bkc{border:1px solid var(--ln);background:#030303;cursor:pointer;padding:6px 8px;min-width:0}.bkc.on{border-color:var(--amb)}.bkc:hover{border-color:var(--amb2)}
+.bh{display:flex;justify-content:space-between;gap:6px}.bn{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.bg2{font-size:18px;font-weight:700;text-align:right;white-space:nowrap}.bg2 small{display:block;font-size:9px;color:var(--mut);font-weight:400}
+.bm{font-size:10px;color:var(--mut);margin:3px 0}.tb3{background:#2a1600;color:var(--amb);padding:1px 4px}
+.bt2{min-height:16px}.tg{display:inline-block;border:1px solid #1e5a2e;color:#21d158;font-size:9.5px;padding:0 4px;margin-right:4px}
+.bsp{display:block;width:100%;height:84px;margin:4px 0}.bf{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:10.5px;border-top:1px solid var(--ln);padding-top:4px}
+@media(max-width:800px){.chain{flex-direction:column;overflow:visible}.tier{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px;min-width:0}.tier .th{grid-column:1/-1;margin:0}.tier .ctile{margin:0;min-height:40px;align-items:center}.chain .arr{display:none}.bkg{grid-template-columns:1fr}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -371,7 +385,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
  <div id="tape"><div class="in" id="tpi"></div></div>
  <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: /ES, /NQ, ES1!, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
  <div class="hd"><span class="bt"><span>BBA</span>BLOOMBERG BY ATTACHÉ</span><span class="rg" id="rg"></span><span class="ao" id="ao"></span></div>
- <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button><button type="button" data-v="SHORT" role="tab">SHORT</button><button type="button" data-v="MAP" role="tab">MAP</button><button type="button" data-v="CMDTY" role="tab">CMDTY</button></div>
+ <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button><button type="button" data-v="SHORT" role="tab">SHORT</button><button type="button" data-v="MAP" role="tab">MAP</button><button type="button" data-v="CMDTY" role="tab">CMDTY</button><button type="button" data-v="INDMAP" role="tab">INDMAP</button><button type="button" data-v="INDDATA" role="tab">INDDATA</button><button type="button" data-v="BRKOUT" role="tab">BRKOUT</button></div>
  <div id="vv" hidden></div>
  <div class="g" id="mon_view">
   <div class="col">
@@ -921,6 +935,9 @@ const FUN=[
  {c:"SHORT",d:"Short-sale volume",i:"daily short share by stock, sector, market",a:()=>showView("SHORT")},
  {c:"MAP",d:"S&P 500 heat map",i:"treemap by sector, 1D to YTD",a:()=>showView("MAP")},
  {c:"CMDTY",d:"Commodities",i:"weekly crude and product stocks, crack spread, futures",a:()=>showView("CMDTY")},
+ {c:"INDMAP",d:"Industry maps",i:"AI value chain, chips to software",a:()=>showView("INDMAP")},
+ {c:"INDDATA",d:"Industry data",i:"industry returns, RS, % above averages, volume",a:()=>showView("INDDATA")},
+ {c:"BRKOUT",d:"Breakouts",i:"best breakouts, bases today, breakdowns, stats",a:()=>showView("BRKOUT")},
  {c:"RATES",d:"Rates",i:"2Y, 10Y, 30Y yields",a:()=>{select("US10Y");scrollMon("US10Y")}},
  {c:"FX",d:"Currencies",i:"dollar index, yen",a:()=>{select("DXY");scrollMon("DXY")}},
  {c:"CRYPTO",d:"Crypto",i:"bitcoin",a:()=>{select("BTC");scrollMon("BTC")}},
@@ -973,13 +990,13 @@ cbd.addEventListener("mousedown",e=>{const it=e.target.closest(".it");if(it){e.p
 cbi.addEventListener("blur",()=>setTimeout(()=>cbd.classList.remove("on"),120));
 cbi.addEventListener("focus",()=>{if(cbi.value.trim())renderCB()});
 /* ======================= view tabs: MON FUT BRDTH IDEAS SENT GRPS SEAS MACRO CREDIT GLOBAL ======================= */
-const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL","SHORT","MAP","CMDTY"];
+const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL","SHORT","MAP","CMDTY","INDMAP","INDDATA","BRKOUT"];
 const VD={};                 // cached view files
-const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:"",SHORT:"SPY",MAP:"",CMDTY:"WTI"};
+const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:"",SHORT:"SPY",MAP:"",CMDTY:"WTI",INDMAP:"",INDDATA:"",BRKOUT:""};
 const VTF={};                // per-view timeframe
 const VHOV={};
 let VIEW="MON";
-const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal",SHORT:"v_short",MAP:"v_map",CMDTY:"v_cmd"};
+const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal",SHORT:"v_short",MAP:"v_map",CMDTY:"v_cmd",INDMAP:"v_imap",INDDATA:"v_ind",BRKOUT:"v_brk"};
 async function vload(name){if(!VD[name]){try{VD[name]=await getJ(name+".json")}catch(e){VD[name]=null}}return VD[name]}
 async function series(k){if(!SER[k]){try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}return SER[k]}
 const dISO=ds=>{const [y,m,d]=ds.split("-").map(Number);return m+"/"+d+"/"+String(y).slice(2)};
@@ -1117,7 +1134,7 @@ async function renderView(){
   const vv=$("#vv");const v=VIEW;
   const need=VFILE[v];
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
-  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty}[v];
+  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty,INDMAP:viewIndmap,INDDATA:viewInddata,BRKOUT:viewBrk}[v];
   if(fn)await fn(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
@@ -1747,6 +1764,144 @@ async function viewCmdty(vv){
     drawMulti("cm_bal",bal.map(x=>({pts:ma(ser[x].s).slice(-104),c:cl[x],n:nm[x]})),{xlab:d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4)})}
   tipSel("CMDTY",k);
   await finishChart("CMDTY",k);
+}
+
+
+/* ======================= shared: period picker, scatter, sparkline ======================= */
+const PER5={"1D":"d1","1W":"w1","1M":"m1","3M":"m3","YTD":"ytd"};
+function drawScatter(cid,pts,opt){opt=opt||{};const el=document.getElementById(cid);if(!el)return;
+  const r=el.getBoundingClientRect(),dpr=window.devicePixelRatio||1;el.width=Math.round(r.width*dpr);el.height=Math.round(r.height*dpr);
+  const c=el.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height,font=getComputedStyle(document.body).fontFamily;
+  c.fillStyle="#000";c.fillRect(0,0,W,H);const P=pts.filter(p=>p.x!=null&&p.y!=null&&isFinite(p.x)&&isFinite(p.y));
+  if(!P.length){c.fillStyle="#8a8478";c.font="12px "+font;c.fillText("awaiting update",12,22);return}
+  let x0=Math.min(...P.map(p=>p.x)),x1=Math.max(...P.map(p=>p.x)),y0=Math.min(...P.map(p=>p.y)),y1=Math.max(...P.map(p=>p.y));
+  const px=(x1-x0)*0.08||1,py=(y1-y0)*0.08||1;x0-=px;x1+=px;y0-=py;y1+=py;
+  const L=8,R=48,T=10,B=22,pw=W-L-R,ph=H-T-B;const X=v=>L+(v-x0)/(x1-x0)*pw,Y=v=>T+(y1-v)/(y1-y0)*ph;
+  c.font="10px "+font;c.setLineDash([1,3]);c.strokeStyle="#1c2230";c.fillStyle="#7d8799";c.textBaseline="middle";
+  const sy=niceStep((y1-y0)/5);for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy){c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+pw,Y(v));c.stroke();c.fillText((opt.yfmt||fmtAx)(v,sy),L+pw+4,Y(v))}
+  const sx=niceStep((x1-x0)/6);c.textBaseline="alphabetic";for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx){c.beginPath();c.moveTo(X(v),T);c.lineTo(X(v),T+ph);c.stroke();c.fillText((opt.xfmt||fmtAx)(v,sx),X(v)-10,H-6)}
+  c.setLineDash([4,4]);c.strokeStyle="#3a4256";if(opt.x0!=null&&opt.x0>x0&&opt.x0<x1){c.beginPath();c.moveTo(X(opt.x0),T);c.lineTo(X(opt.x0),T+ph);c.stroke()}if(opt.y0!=null&&opt.y0>y0&&opt.y0<y1){c.beginPath();c.moveTo(L,Y(opt.y0));c.lineTo(L+pw,Y(opt.y0));c.stroke()}c.setLineDash([]);
+  if(opt.xl){c.fillStyle="#5f6b80";c.fillText(opt.xl,L+pw-c.measureText(opt.xl).width-4,T+ph-6)}if(opt.yl){c.fillStyle="#5f6b80";c.fillText(opt.yl,L+6,T+10)}
+  const geo=[];P.slice().sort((a,b)=>b.r-a.r).forEach(p=>{const xx=X(p.x),yy=Y(p.y);c.beginPath();c.arc(xx,yy,p.r,0,Math.PI*2);c.fillStyle=p.c;c.globalAlpha=p.on?1:.75;c.fill();c.globalAlpha=1;
+    if(p.on){c.strokeStyle="#ff9f1a";c.lineWidth=2;c.stroke();c.lineWidth=1}geo.push({x:xx,y:yy,r:Math.max(p.r,6),p})});
+  c.font="10px "+font;c.fillStyle="#d5ddef";P.filter(p=>p.lab).forEach(p=>{c.fillText(p.lab,Math.min(X(p.x)+p.r+2,W-R-60),Y(p.y)+3)});
+  el._geo=geo;
+  if(opt.onpick&&!el.dataset.sp){el.dataset.sp="1";el.style.cursor="pointer";el.addEventListener("click",e=>{const b=el.getBoundingClientRect();const mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=1e9;(el._geo||[]).forEach(g=>{const d=Math.hypot(g.x-mx,g.y-my);if(d<g.r+4&&d<bd){bd=d;best=g}});if(best)opt.onpick(best.p)})}
+}
+function drawSpark(el,sp,o){o=o||{};const r=el.getBoundingClientRect(),dpr=window.devicePixelRatio||1;el.width=Math.round(r.width*dpr);el.height=Math.round(r.height*dpr);
+  const c=el.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height;c.fillStyle="#000";c.fillRect(0,0,W,H);
+  const v=sp.filter(x=>x!=null);if(v.length<2)return;let lo=Math.min(...v),hi=Math.max(...v);if(o.pivot!=null){lo=Math.min(lo,o.pivot);hi=Math.max(hi,o.pivot)}const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+  const X=i=>2+i*(W-34)/(sp.length-1),Y=y=>4+(hi-y)/(hi-lo)*(H-8);
+  if(o.b0!=null&&o.bi!=null){c.fillStyle="rgba(255,159,26,.08)";c.fillRect(X(o.b0),0,X(o.bi)-X(o.b0),H)}
+  c.setLineDash([1,3]);c.strokeStyle="#1c2230";for(let k=1;k<4;k++){c.beginPath();c.moveTo(0,H*k/4);c.lineTo(W-32,H*k/4);c.stroke()}c.setLineDash([]);
+  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,"rgba(38,78,170,.55)");gr.addColorStop(1,"rgba(6,12,36,.1)");
+  c.beginPath();sp.forEach((y,i)=>i?c.lineTo(X(i),Y(y)):c.moveTo(X(i),Y(y)));c.lineTo(X(sp.length-1),H);c.lineTo(X(0),H);c.closePath();c.fillStyle=gr;c.fill();
+  c.beginPath();sp.forEach((y,i)=>i?c.lineTo(X(i),Y(y)):c.moveTo(X(i),Y(y)));c.strokeStyle="#dfe8ff";c.lineWidth=1.2;c.stroke();c.lineWidth=1;
+  if(o.pivot!=null){c.setLineDash([3,3]);c.strokeStyle="#ff9f1a";c.beginPath();c.moveTo(o.b0!=null?X(o.b0):0,Y(o.pivot));c.lineTo(W-32,Y(o.pivot));c.stroke();c.setLineDash([])}
+  if(o.bi!=null&&sp[o.bi]!=null){c.fillStyle=o.down?"#ff4a4a":"#21d158";c.beginPath();c.moveTo(X(o.bi),Y(sp[o.bi])+(o.down?-9:9));c.lineTo(X(o.bi)-4,Y(sp[o.bi])+(o.down?-15:15));c.lineTo(X(o.bi)+4,Y(sp[o.bi])+(o.down?-15:15));c.closePath();c.fill()}
+  const last=sp[sp.length-1];c.fillStyle="#dfe8ff";c.fillRect(W-31,Y(last)-7,30,14);c.fillStyle="#000";c.font="9px "+getComputedStyle(document.body).fontFamily;c.textBaseline="middle";c.fillText(last>=1000?Math.round(last):last.toFixed(last>=100?0:2),W-29,Y(last))}
+
+/* ======================= INDMAP: AI value chain ======================= */
+async function viewIndmap(vv){
+  const D=VD.v_imap||{};const P=VTF.IMP||"1D",f=PER5[P],sc={"1D":4,"1W":8,"1M":15,"3M":25,"YTD":50}[P];
+  const tiers=D.tiers||[];const allm=tiers.flatMap(t=>t.mem);
+  if(!VSEL.INDMAP||!meta(VSEL.INDMAP))VSEL.INDMAP=(allm[0]||{}).k||"NVDA";const k=VSEL.INDMAP;
+  const avg=ms=>{const v=ms.map(m=>m[f]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const ts=tiers.map(t=>({n:t.name,mem:t.mem,a:avg(t.mem),best:t.mem.filter(m=>m[f]!=null).sort((a,b)=>b[f]-a[f])[0]}));
+  const srt=ts.filter(t=>t.a!=null).slice().sort((a,b)=>b.a-a.a);
+  const cap=allm.reduce((a,m)=>a+(m.cap||0),0);
+  const head='<div class="phd">'+[["Companies",allm.length],["Market value","$"+(cap/1000).toFixed(2)+"T"],["Chain average ("+P+")",pctc(avg(allm),2)],["Leading link",srt[0]?esc(srt[0].n)+" "+pctc(srt[0].a):"—"],["Lagging link",srt.length?esc(srt[srt.length-1].n)+" "+pctc(srt[srt.length-1].a):"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const cols='<div class="chain">'+ts.map((t,i)=>'<div class="tier"><div class="th"><div class="tn">'+esc(t.n.toUpperCase())+'</div><div>'+pctc(t.a)+'</div><div class="mut">best <span class="am">'+(t.best?t.best.t:"—")+"</span></div></div>"+t.mem.map(m=>'<div class="ctile'+(m.k===k?" on":"")+'" data-k="'+m.k+'" style="background:'+tmColor(m[f],sc)+'" title="'+esc(m.n)+'"><b>'+m.t+"</b><span>"+(m[f]==null?"—":(m[f]>0?"+":"")+m[f].toFixed(1)+"%")+"</span></div>").join("")+"</div>"+(i<ts.length-1?'<div class="arr">→</div>':"")).join("")+"</div>";
+  const ctl='<div class="ctl">'+subBar("IMP",["1D","1W","1M","3M","YTD"],P)+'<span class="mut" style="font-size:11px">left to right: chips → memory → networking → fabs and tools → power and data centers → cloud → software</span></div>';
+  const st=allm.length?dayStamp(allm.map(m=>m.asof).sort().pop(),D.gen):"awaiting update";
+  const tb=pn("Links in the chain",P+" average of each link",hbars(ts.map(t=>({l:t.n,v:t.a})),v=>v==null?"—":(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%"),st);
+  const sel=ts.find(t=>t.mem.some(m=>m.k===k))||ts[0];
+  const mt=sel?pn(esc(sel.n),"members · click to chart",'<table class="vt2"><thead><tr><th>Name</th><th>Last</th><th>1D</th><th>1W</th><th>1M</th><th>YTD</th><th>Value</th></tr></thead><tbody>'+sel.mem.map(m=>'<tr class="r'+(m.k===k?" on":"")+'" data-k="'+m.k+'"><td><span class="am">'+m.t+'</span> <span class="mut">'+esc(m.n.slice(0,20))+"</span></td><td>"+num(m.last,2)+"</td><td>"+pctc(m.d1)+"</td><td>"+pctc(m.w1)+"</td><td>"+pctc(m.m1)+"</td><td>"+pctc(m.ytd)+"</td><td>$"+(m.cap>=1000?(m.cap/1000).toFixed(2)+"T":Math.round(m.cap)+"B")+"</td></tr>").join("")+"</tbody></table>",st):"";
+  vv.innerHTML=head+pn("AI value chain","our own map of who supplies whom in AI · colored by "+P+" change · click a company to chart it",ctl+cols,st)+'<div class="vg c3w" style="margin-top:8px"><div class="col">'+tb+mt+'</div><div class="col">'+chartPanel("INDMAP",k,{size:"mid"})+'</div><div class="col c3r"><div id="tipslot_INDMAP"></div></div></div>';
+  bindPick(vv,"INDMAP");
+  tipSel("INDMAP",k);
+  await finishChart("INDMAP",k);
+}
+
+/* ======================= INDDATA: industry performance ======================= */
+const SECCOL={"Information Technology":"#36c8e8","Communication Services":"#b07cff","Consumer Discretionary":"#ff9f1a","Financials":"#2fae57","Health Care":"#e84bd0","Industrials":"#8a8478","Consumer Staples":"#c9a14a","Energy":"#d8434a","Utilities":"#4f7cff","Real Estate":"#7fd1b9","Materials":"#d6c36a"};
+async function viewInddata(vv){
+  const D=VD.v_ind||{};const mode=VTF.INDM||"Industries",SF=VTF.INDF||"All sectors";
+  let rows=(mode==="Sectors"?D.sectors:D.rows)||[];if(mode==="Industries"&&SF!=="All sectors")rows=rows.filter(r=>r.sec===SF);
+  const sortk=VTF.INDS||"cap",dir=VTF.INDD||-1;rows=rows.slice().sort((a,b)=>((a[sortk]??-1e9)-(b[sortk]??-1e9))*dir);
+  const cur=VTF.INDI&&(D.members||{})[VTF.INDI]?VTF.INDI:((D.rows||[])[0]||{}).ind;
+  const mem=(D.members||{})[cur]||[];
+  if(!VSEL.INDDATA||!meta(VSEL.INDDATA)||!mem.some(m=>m.k===VSEL.INDDATA))VSEL.INDDATA=(mem[0]||{}).k||"SPY";const k=VSEL.INDDATA;
+  const C=[["ind","Industry"],["n","n"],["cap","Value"],["d1","1D"],["w1","1W"],["m1","1M"],["m3","3M"],["ytd","YTD"],["rs","RS"],["rs3","vs SPY 3M"],["a50",">50d"],["a200",">200d"],["vol","Vol"],["vr","Vol/avg"]];
+  const sp=D.spy||{};
+  const cell=(r,c)=>{const v=r[c];if(c==="ind")return '<td title="'+esc(r.sec)+'"><i class="sdot" style="background:'+(SECCOL[r.sec]||"#555")+'"></i>'+esc(v)+"</td>";if(c==="n")return"<td>"+v+"</td>";
+    if(c==="cap")return"<td>$"+(v>=1000?(v/1000).toFixed(1)+"T":Math.round(v)+"B")+"</td>";if(v==null)return'<td class="mut">—</td>';
+    if(c==="rs")return'<td style="background:'+heatBg(v-50,60)+'">'+v+"</td>";if(c==="a50"||c==="a200")return'<td style="background:'+heatBg(v-50,70)+'">'+v.toFixed(0)+"%</td>";
+    if(c==="vol")return"<td>"+v.toFixed(0)+"%</td>";if(c==="vr")return'<td class="'+(v>=1.3?"am":"")+'">'+v.toFixed(2)+"×</td>";
+    const scl={d1:3,w1:5,m1:8,m3:15,ytd:25,rs3:15}[c]||10;return'<td style="background:'+heatBg(v,scl)+'">'+(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+"%</td>"};
+  const all=D.all;
+  let t='<div class="scrollbox tall"><table class="vt2 ind" id="indt"><thead><tr>'+C.map(c=>'<th data-s="'+c[0]+'">'+c[1]+(c[0]===sortk?(dir<0?" ▾":" ▴"):"")+"</th>").join("")+"</tr></thead><tbody>";
+  if(all)t+='<tr class="gr2">'+C.map(c=>cell(all,c[0])).join("")+"</tr>";
+  rows.forEach(r=>{t+='<tr class="r'+(r.ind===cur?" on":"")+'" data-i="'+esc(r.ind)+'">'+C.map(c=>cell(r,c[0])).join("")+"</tr>"});t+="</tbody></table></div>";
+  const secs=[...new Set((D.rows||[]).map(r=>r.sec))].sort();
+  const ctl='<div class="ctl">'+subBar("INDM",["Industries","Sectors"],mode)+(mode==="Industries"?'<select class="sel" id="indf">'+["All sectors",...secs].map(s=>"<option"+(s===SF?" selected":"")+">"+esc(s)+"</option>").join("")+"</select>":"")+'<span class="mut" style="font-size:10.5px">medians of S&amp;P 500 members · RS 1–99 ranks 3- and 6-month strength vs SPY · click a header to sort</span></div>';
+  const st=D.asof?dayStamp(D.asof,D.gen):"awaiting update";
+  const left=pn("Industries",(mode==="Sectors"?(D.sectors||[]).length+" sectors":(D.rows||[]).length+" industries")+" · SPY "+(sp.m3!=null?(sp.m3>0?"+":"")+sp.m3.toFixed(1)+"% 3M":""),ctl+t,st);
+  const ir=(D.rows||[]).find(r=>r.ind===cur)||{};
+  const card=ir.ind?'<div class="phd">'+[["Companies",ir.n],["Value","$"+(ir.cap>=1000?(ir.cap/1000).toFixed(2)+"T":Math.round(ir.cap)+"B")],["3M",pctc(ir.m3)],["RS",ir.rs],["Above 50-day",ir.a50!=null?ir.a50+"%":"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>":"";
+  const mp=pn("The industry map","x: 3-month return vs SPY · y: % of members above their 50-day · size: market value · click a dot",'<div class="cw"><canvas class="vch tall" id="ind_sc"></canvas></div>',st);
+  const big=mem.slice(0,10);const capT=mem.reduce((a,m)=>a+(m.cap||0),0)||1;
+  const bars=pn("Its largest companies","by market value, share of the industry",hbars(big.map(m=>({l:m.t+" "+m.n.slice(0,16),v:m.cap,k:m.k,on:m.k===k,c:"#3b6fd8"})),v=>"$"+(v>=1000?(v/1000).toFixed(2)+"T":Math.round(v)+"B")+" "+Math.round(100*v/capT)+"%"),st);
+  const mt=pn(esc(cur||"Members"),(ir.sec?esc(ir.sec)+" · ":"")+'<a href="#MAP" id="ind2map" style="color:var(--cy)">heat map →</a>',card+'<table class="vt2"><thead><tr><th>Name</th><th>1D</th><th>1M</th><th>3M</th><th>YTD</th><th>&gt;50d</th><th>&gt;200d</th></tr></thead><tbody>'+mem.map(m=>'<tr class="r'+(m.k===k?" on":"")+'" data-k="'+m.k+'"><td><span class="am">'+m.t+'</span> <span class="mut">'+esc(m.n.slice(0,20))+"</span></td><td>"+pctc(m.d1)+"</td><td>"+pctc(m.m1)+"</td><td>"+pctc(m.m3)+"</td><td>"+pctc(m.ytd)+"</td><td>"+(m.a50?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td><td>"+(m.a200?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td></tr>").join("")+"</tbody></table>",st);
+  vv.innerHTML=left+'<div class="vg c3w" style="margin-top:8px"><div class="col">'+mp+bars+'</div><div class="col">'+mt+chartPanel("INDDATA",k,{size:"mid"})+'</div><div class="col c3r"><div id="tipslot_INDDATA"></div></div></div>';
+  vv.querySelectorAll("#indt th[data-s]").forEach(h=>h.onclick=()=>{const s=h.dataset.s;if(VTF.INDS===s)VTF.INDD=-(VTF.INDD||-1);else{VTF.INDS=s;VTF.INDD=s==="ind"?1:-1}renderView()});
+  vv.querySelectorAll("#indt tr[data-i]").forEach(r=>r.onclick=()=>{if(mode==="Sectors"){VTF.INDM="Industries";VTF.INDF=r.dataset.i}else VTF.INDI=r.dataset.i;renderView()});
+  const f=$("#indf");if(f)f.onchange=()=>{VTF.INDF=f.value;renderView()};
+  const m2=$("#ind2map");if(m2)m2.onclick=e=>{e.preventDefault();VTF.MAPF=ir.sec||"All sectors";showView("MAP")};
+  vv.querySelectorAll(".vg .col").forEach(c=>bindPick(c,"INDDATA"));
+  const capMax=Math.max(...(D.rows||[]).map(r=>r.cap||0))||1;
+  const top=new Set((D.rows||[]).slice().sort((a,b)=>b.cap-a.cap).slice(0,6).map(r=>r.ind));
+  drawScatter("ind_sc",(D.rows||[]).filter(r=>SF==="All sectors"||r.sec===SF).map(r=>({x:r.rs3,y:r.a50,r:3+Math.sqrt((r.cap||0)/capMax)*16,c:SECCOL[r.sec]||"#888",on:r.ind===cur,lab:(top.has(r.ind)||r.ind===cur)?r.ind.slice(0,24):"",ind:r.ind})),{x0:0,y0:50,xfmt:v=>(v>0?"+":"")+v.toFixed(0)+"%",yfmt:v=>v.toFixed(0)+"%",xl:"3M vs SPY →",yl:"↑ % above 50-day",onpick:p=>{VTF.INDI=p.ind;renderView()}});
+  tipSel("INDDATA",k);
+  await finishChart("INDDATA",k);
+}
+
+/* ======================= BRKOUT: breakouts and bases ======================= */
+async function viewBrk(vv){
+  const D=VD.v_brk||{};const tab=VTF.BKT||"Best trades",BT=VTF.BKB||"All bases",SF=VTF.BKS||"All sectors",PR=VTF.BKP||"6M",SO=VTF.BKO||"Max gain";
+  const lim=VTF.BKN||24;
+  let ev=(tab==="Breakdowns"?D.downs:tab==="Bases today"?D.bases:D.events)||[];
+  if(BT!=="All bases")ev=ev.filter(e=>e.bt===BT);if(SF!=="All sectors")ev=ev.filter(e=>e.sec===SF);
+  if(PR==="3M"&&tab!=="Bases today"&&D.cut3)ev=ev.filter(e=>e.date>=D.cut3);
+  const sk={"Max gain":tab==="Breakdowns"?"min":"max","4 weeks":"r4","8 weeks":"r8","Newest":"date","Closest to pivot":"dist"}[SO];
+  ev=ev.slice().sort((a,b)=>sk==="date"?(b.date>a.date?1:-1):sk==="min"?((a.min??99)-(b.min??99)):sk==="dist"?((a.dist??99)-(b.dist??99)):((b[sk]??-99)-(a[sk]??-99)));
+  const k=VSEL.BRKOUT&&meta(VSEL.BRKOUT)?VSEL.BRKOUT:((ev[0]||{}).k||"SPY");VSEL.BRKOUT=k;
+  const types=tab==="Breakdowns"?["All bases","52-week low","50-day low"]:tab==="Bases today"?["All bases","Flat base","Volatility contraction","Base"]:["All bases","Flat base","Volatility contraction","52-week high","50-day high","20-day high"];
+  const secs=[...new Set(((D.events||[]).concat(D.bases||[])).map(e=>e.sec))].sort();
+  const sorts=tab==="Bases today"?["Closest to pivot"]:["Max gain","4 weeks","8 weeks","Newest"];
+  const ctl='<div class="ctl"><select class="sel" id="bkb">'+types.map(s=>"<option"+(s===BT?" selected":"")+">"+s+"</option>").join("")+'</select><select class="sel" id="bks">'+["All sectors",...secs].map(s=>"<option"+(s===SF?" selected":"")+">"+esc(s)+"</option>").join("")+"</select>"+(tab==="Bases today"?"":subBar("BKP",["3M","6M"],PR))+'<select class="sel" id="bko">'+sorts.map(s=>"<option"+(s===SO?" selected":"")+">"+s+"</option>").join("")+"</select></div>";
+  const tabs=tfBar("BKT",["Best trades","Bases today","Breakdowns","Stats"],tab);
+  const st=D.asof?"Daily closes through "+fmtDate(D.asof)+" · rebuilt after each close · built "+genPT(D.gen):"awaiting update";
+  const card=e=>{const g=tab==="Breakdowns"?e.min:tab==="Bases today"?null:e.max;const vol=e.rv!=null?'<span class="tg">Volume +'+Math.round((e.rv-1)*100)+"%</span>":"";
+    const top=tab==="Bases today"?'<div class="bg2"><span class="am">'+e.dist.toFixed(1)+'%</span><small>to pivot</small></div>':'<div class="bg2 '+(g>=0?"up":"dn")+'">'+(g==null?"—":(g>0?"+":"−")+Math.abs(g).toFixed(1)+"%")+"<small>"+(tab==="Breakdowns"?"max drop":"max")+(e.sofar?" · so far":"")+"</small></div>";
+    const foot=tab==="Bases today"?[["Pivot",num(e.pivot,2)],["Base",e.wk+" wks · "+e.depth+"%"],["RS",e.rs??"—"]]:[["4 weeks",e.r4==null?"—":pctc(e.r4)],["8 weeks",e.r8==null?"—":pctc(e.r8)],["RS then",e.rs??"—"]];
+    return '<div class="bkc'+(e.k===k?" on":"")+'" data-k="'+e.k+'"><div class="bh"><div><b class="am">'+e.t+'</b><div class="mut bn">'+esc(e.n)+"</div></div>"+top+'</div><div class="bm"><span class="tb3">'+esc(e.bt)+"</span> "+(e.date?fmtDate(e.date):"")+(e.wk?" · "+e.wk+" wks":"")+(e.depth!=null?" · "+e.depth+"%":"")+'</div><div class="bt2">'+vol+(e.rsl?'<span class="tg">RS line high</span>':"")+'</div><canvas class="bsp" data-i="'+e._i+'"></canvas><div class="bf">'+foot.map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div></div>"};
+  let body;
+  if(tab==="Stats"){const S=D.stats||[];
+    body='<table class="vt2"><thead><tr><th>Setup</th><th>Count</th><th>Up after 4 wks</th><th>Avg 4 wks</th><th>Avg 8 wks</th><th>Avg max gain</th><th>Median max</th></tr></thead><tbody>'+S.map(s=>"<tr><td>"+esc(s.bt)+"</td><td>"+s.n+"</td><td>"+(s.win4!=null?s.win4+"%":"—")+"</td><td>"+pctc(s.r4)+"</td><td>"+pctc(s.r8)+"</td><td>"+pctc(s.max)+"</td><td>"+pctc(s.med)+"</td></tr>").join("")+"</tbody></table>"+
+      '<div class="vg c2" style="margin-top:8px"><div>'+pn("Average max gain by setup","best close-to-high within 8 weeks of the breakout",hbars(S.map(s=>({l:s.bt,v:s.max})),v=>v==null?"—":(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%"),st)+"</div><div>"+pn("Share up after 4 weeks","",hbars(S.map(s=>({l:s.bt,v:s.win4,c:"#3b6fd8"})),v=>v==null?"—":v+"%",{max:100}),st)+"</div></div>";
+  }else{ev.forEach((e,i)=>e._i=i);const shown=ev.slice(0,lim);
+    body='<div class="bkg">'+(shown.length?shown.map(card).join(""):'<div class="note">Nothing matches these filters right now.</div>')+"</div>"+(ev.length>lim?'<div style="text-align:center;margin:8px"><button class="btn" id="bkmore">Show more ('+(ev.length-lim)+")</button></div>":"");}
+  const ttl={"Best trades":"The best breakouts of the last "+(PR==="3M"?"3":"6")+" months","Bases today":"Bases forming now","Breakdowns":"Breakdowns of the last "+(PR==="3M"?"3":"6")+" months","Stats":"How each setup has done"}[tab];
+  const sub={"Best trades":"a close above the base's high on volume 1.5× the 50-day average · pivot shaded, breakout marked","Bases today":"tight ranges of 5+ weeks with price within 5% of the top","Breakdowns":"a close below the 50-day low on 2× volume","Stats":"S&amp;P 500 and large U.S.-listed stocks, last 6 months"}[tab];
+  vv.innerHTML=tabs+pn(ttl,sub+" · "+ev.length+" found",(tab==="Stats"?"":ctl)+body,st)+'<div class="vg c2" style="margin-top:8px"><div>'+chartPanel("BRKOUT",k,{size:"mid"})+'</div><div><div id="tipslot_BRKOUT"></div></div></div><div class="note">Bought at the close above the pivot. Gains are measured from that close after 20 and 40 sessions; max is the best high within 40 sessions. Past setups chosen after the fact; they show what worked, not what will.</div>';
+  vv.querySelectorAll(".bsp").forEach(cv=>{const e=ev[+cv.dataset.i];if(e)drawSpark(cv,e.sp,{pivot:e.pivot,b0:e.b0,bi:e.bi,down:tab==="Breakdowns"})});
+  vv.querySelectorAll(".bkc").forEach(c=>c.onclick=()=>vpick("BRKOUT",c.dataset.k,true));
+  [["bkb","BKB"],["bks","BKS"],["bko","BKO"]].forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.onchange=()=>{VTF[key]=el.value;VTF.BKN=24;renderView()}});
+  const mo=$("#bkmore");if(mo)mo.onclick=()=>{VTF.BKN=lim+24;renderView()};
+  const tb=document.getElementById("tf_BKT");if(tb)tb.onclick=e=>{const b=e.target.closest("button");if(!b)return;VTF.BKT=b.dataset.t;VTF.BKB="All bases";VTF.BKO=b.dataset.t==="Bases today"?"Closest to pivot":"Max gain";VTF.BKN=24;renderView()};
+  tipSel("BRKOUT",k);
+  await finishChart("BRKOUT",k);
 }
 
 /* ======================= PRED ======================= */
