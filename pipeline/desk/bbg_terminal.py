@@ -594,7 +594,15 @@ def main():
                     cot = fresh_cot
                 state["cot"] = gen
             specs = {k: dict(zip(("tick", "tickv", "size", "unit", "hours", "exch"), v)) for k, v in C.SPECS.items()}
-            if (curves or cot) and twrite("v_fut.json", {"gen": gen, "curves": curves, "cot": cot, "specs": specs}):
+            past = dict(prev.get("past") or {})
+            for root, cv in (curves or {}).items():
+                if not cv:
+                    continue
+                d0 = max(c.get("d") or "" for c in cv)
+                snaps = [x for x in (past.get(root) or []) if x.get("d") != d0]
+                snaps.append({"d": d0, "c": [[c["m"], c["px"]] for c in cv]})
+                past[root] = sorted(snaps, key=lambda x: x["d"])[-30:]
+            if (curves or cot) and twrite("v_fut.json", {"gen": gen, "curves": curves, "cot": cot, "specs": specs, "past": past}):
                 state["fut"] = gen; built.append("fut")
         except Exception as e:
             print(f"WARN futures: {type(e).__name__}", file=sys.stderr)

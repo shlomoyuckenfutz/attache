@@ -294,6 +294,8 @@ tr.gr2 td{background:#0c0c0c;color:var(--amb)}
 @media(max-width:800px){.vg.c2l{grid-template-columns:minmax(0,1fr)}.cpl{max-height:300px}.itw{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.itl{min-height:44px}.chip2 .x{min-width:40px;min-height:40px}}
 @media(min-width:801px){#vt{flex-wrap:wrap;overflow:visible}}
 table.mo td,table.mo th{padding-left:4px;padding-right:4px}
+.hstrip{display:flex;gap:1px;padding:8px;height:44px}.hstrip i{flex:1 1 0;min-width:1px}
+@media(min-width:1181px){.vg.c3.futg{grid-template-columns:minmax(440px,38fr) minmax(0,38fr) minmax(300px,26fr)}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -417,6 +419,8 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
    <div class="pn"><div class="pt"><span class="a">Gamma levels</span><span class="b" id="gmb"></span><span class="s"><a href="../gammamap/">map →</a></span></div><div class="pb" id="gmc"></div><div class="stamp" id="gmst"></div></div>
    <div class="pn"><div class="pt"><span class="a">Expected move</span><span class="b" id="emb"></span></div><div class="pb" id="emc"></div><div class="stamp" id="emst"></div></div>
    <div class="pn"><div class="pt"><span class="a">Economic calendar</span><span class="b">times in PT</span></div><div class="pb" id="clc"></div><div class="stamp" id="clst"></div></div>
+   <div class="pn" id="mvp" hidden><div class="pt"><span class="a">S&amp;P 500 movers</span><span class="b">biggest 1D moves · click to chart</span><span class="s"><a href="#MAP">map →</a></span></div><div class="pb" id="mvc"></div><div class="stamp" id="mvst"></div></div>
+   <div class="pn" id="erp" hidden><div class="pt"><span class="a">Earnings</span><span class="b" id="erb">next reports</span><span class="s"><a href="#CAL">calendar →</a></span></div><div class="pb" id="erc"></div><div class="stamp" id="erst"></div></div>
    <div class="pn sec"><div class="pt"><span class="a">Sectors</span><span class="b">S&amp;P 500 sector ETFs · 1D · click one to chart it</span></div><div class="pb" id="scc"></div><div class="stamp" id="scst"></div></div>
   </div>
  </div>
@@ -485,7 +489,25 @@ async function start(){
 /* ---------- static panels ---------- */
 function renderAll(){
   $("#ao").textContent="Data as of "+pt(Q.gen);
-  renderTape();renderMon();renderRegime();renderCal();renderSec();
+  renderTape();renderMon();renderRegime();renderCal();renderSec();renderMovers();
+}
+async function renderMovers(){
+  try{await Promise.all([vload("v_map"),vload("v_cal")])}catch(e){}
+  const D=VD.v_map||{};const rows=(D.rows||[]).filter(r=>r[5]!=null&&meta(r[0]));
+  if(rows.length){const up=rows.slice().sort((a,b)=>b[5]-a[5]).slice(0,5),dn=rows.slice().sort((a,b)=>a[5]-b[5]).slice(0,5);
+    const li=r=>'<tr class="r" data-k="'+r[0]+'"><td><span class="am">'+r[1]+'</span> <span class="mut">'+esc((meta(r[0])||{}).n||"").slice(0,18)+"</span></td><td>"+num(r[10],2)+"</td><td>"+pctc(r[5],2)+"</td></tr>";
+    $("#mvc").innerHTML='<table class="vt2"><tbody><tr class="gr"><td colspan="3">Gainers</td></tr>'+up.map(li).join("")+'<tr class="gr"><td colspan="3">Losers</td></tr>'+dn.map(li).join("")+"</tbody></table>";
+    $("#mvst").innerHTML=dayStamp(D.asof,D.gen);$("#mvp").hidden=false;
+    $("#mvc").querySelectorAll("tr[data-k]").forEach(r=>r.onclick=()=>select(r.dataset.k,false,true))}
+  const C=VD.v_cal||{};const today=fDay.format(new Date());const ds=Object.keys(C.days||{}).filter(d=>d>=today).sort();
+  for(const d of ds.slice(0,3)){const e=(C.days[d].e||[]);if(!e.length)continue;
+    const big=e.slice().sort((a,b)=>(b.cap||0)-(a.cap||0)).slice(0,14);
+    const grp=t=>big.filter(x=>x.t===t);const ch=x=>'<span class="chip'+(meta(x.s)?" r":"")+'" data-k="'+esc(x.s)+'">'+esc(x.s)+"</span>";
+    const sec=(lab,a)=>a.length?'<div class="mut" style="font-size:10px;margin:4px 0 2px">'+lab+'</div><div class="chips">'+a.map(ch).join("")+"</div>":"";
+    $("#erb").textContent=(d===today?"today":fmtDate(d))+" · "+e.length+" companies";
+    $("#erc").innerHTML=sec("Before the open",grp("pre"))+sec("After the close",grp("post"))+sec("Time not confirmed",big.filter(x=>x.t!=="pre"&&x.t!=="post"));
+    $("#erst").textContent=C.gen?"Company calendar "+genPT(C.gen):"";$("#erp").hidden=false;
+    $("#erc").querySelectorAll(".chip.r").forEach(c=>c.onclick=()=>select(c.dataset.k,false,true));break}
 }
 function renderTape(){
   const ks=["ES","NQ","RTY","YM","SPX","SPY","QQQ","IWM","VIX","US10Y","US2Y","DXY","USDJPY","WTI","GOLD","SILVER","BTC"];
@@ -1213,18 +1235,30 @@ function carryInfo(curve){
   return {ann,shape:ann>0.3?"Backwardation":ann<-0.3?"Contango":"Flat",front:a,next:b};
 }
 async function viewFut(vv){
+  await vload("v_pred");
   const F=VD.v_fut||{};const k=VSEL.FUT;const root=FUT_ROOT[k];
+  const THM=VTF.FUTH||"All themes";const FG=THM==="All themes"?FUT_GROUPS:FUT_GROUPS.filter(g=>g[0]===THM);
+  const allk=FUT_GROUPS.flatMap(g=>g[1]).filter(x=>qcell(x));
+  const sig=x=>{const q=Q.q[x];return q&&q.vol&&q.d1!=null?q.d1/(q.vol/Math.sqrt(252)):null};
+  let back=0,tot=0;allk.forEach(x=>{const ci=carryInfo((F.curves||{})[FUT_ROOT[x]]);if(ci){tot++;if(ci.ann<0)back++}});
+  const big=allk.slice().sort((a,b)=>Math.abs(sig(b)||0)-Math.abs(sig(a)||0))[0];
+  const fed0=((VD.v_pred||{}).fed||[])[0];const zn=Q.q.ZN;
+  const fhead='<div class="phd">'+[["Fed, next meeting",fed0?esc(fed0.outs[0].n)+" "+fed0.outs[0].p.toFixed(0)+"%":"—"],["10-year note",zn?num(zn.last,3)+" "+chg(zn.d1,"px"):"—"],["Curves in backwardation",tot?back+" / "+tot:"—"],["Biggest move today",big?esc((meta(big)||{}).n||big)+" "+chg(Q.q[big].d1,"px")+" ("+(sig(big)>0?"+":"−")+Math.abs(sig(big)).toFixed(1)+"σ)":"—"],["Contracts",allk.length]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const fctl='<div class="ctl"><select class="sel" id="futh"><option>All themes</option>'+FUT_GROUPS.map(g=>"<option"+(g[0]===THM?" selected":"")+">"+esc(g[0])+"</option>").join("")+'</select><select class="sel" id="futc">'+FUT_GROUPS.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].filter(x=>qcell(x)).map(x=>'<option value="'+x+'"'+(x===k?" selected":"")+">"+esc(meta(x).n)+"</option>").join("")+"</optgroup>").join("")+"</select></div>";
   const curve=(F.curves||{})[root]||[];const cot=(F.cot||{})[root];const sp=(F.specs||{})[root];
   // list with carry + positioning columns
-  let list='<table class="vt2"><thead><tr><th>Contract</th><th>Last</th><th>1D</th><th>Curve</th><th>Positioning</th></tr></thead><tbody>';
-  for(const [g,ks] of FUT_GROUPS){
+  let list='<table class="vt2"><thead><tr><th>Contract</th><th>Last</th><th>1D</th><th>YTD</th><th>σ today</th><th>Carry</th><th>COT</th></tr></thead><tbody>';
+  for(const [g,ks] of FG){
     const rows=ks.map(kk=>{const x=qcell(kk);if(!x)return"";const {q,m}=x;const r=FUT_ROOT[kk];const ci=carryInfo((F.curves||{})[r]);const ct=(F.cot||{})[r];
-      return '<tr class="r'+(kk===k?" on":"")+'" data-k="'+kk+'"><td>'+esc(m.n)+'<span class="cd">'+kk+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+(ci?'<span class="'+(ci.ann>0.3?"up":ci.ann<-0.3?"dn":"mut")+'">'+ci.shape.slice(0,5)+". "+(ci.ann>0?"+":"−")+Math.abs(ci.ann).toFixed(1)+"%</span>":'<span class="mut">—</span>')+"</td><td>"+(ct&&ct.pct!=null?ct.pct+"th":'<span class="mut">—</span>')+"</td></tr>"}).filter(Boolean);
-    if(rows.length)list+='<tr class="gr"><td colspan="5">'+g+"</td></tr>"+rows.join("");
+      return '<tr class="r'+(kk===k?" on":"")+'" data-k="'+kk+'"><td>'+esc(m.n)+'<span class="cd">'+kk+"</span>"+(isStale(q)?'<span class="sd">'+md(q.ts)+"</span>":"")+"</td><td>"+num(q.last,m.dec)+"</td><td>"+chg(q.d1,"px")+"</td><td>"+chg(q.ytd,"px")+"</td><td>"+(sig(kk)==null?'<span class="mut">—</span>':'<span class="'+(Math.abs(sig(kk))>=2?"am":"")+'">'+(Math.abs(sig(kk))<0.05?"0.0":(sig(kk)>0?"+":"−")+Math.abs(sig(kk)).toFixed(1))+"</span>")+"</td><td>"+(ci?'<span class="'+(ci.ann>0.3?"up":ci.ann<-0.3?"dn":"mut")+'">'+(ci.ann>0?"+":"−")+Math.abs(ci.ann).toFixed(1)+"%</span>":'<span class="mut">—</span>')+"</td><td>"+(ct&&ct.pct!=null?ct.pct:'<span class="mut">—</span>')+"</td></tr>"}).filter(Boolean);
+    if(rows.length)list+='<tr class="gr"><td colspan="7">'+g+"</td></tr>"+rows.join("");
   }
   list+="</tbody></table>";
-  const left=pn("Futures monitor","click a contract · curve = front vs next month, annualized · positioning = 3-yr percentile",list,stampOf(FUT_GROUPS.flatMap(g=>g[1])));
-  const center=chartPanel("FUT",k);
+  const left=pn("Futures monitor","by theme · click a contract · σ = today's move in daily standard deviations · carry = front vs next month, annualized · COT = 3-yr percentile",fctl+list,stampOf(FG.flatMap(g=>g[1])));
+  const q0=Q.q[k]||{},ci0=carryInfo(curve);
+  const rngp=q0.hi52!=null&&q0.lo52!=null&&q0.hi52>q0.lo52?Math.round(100*(q0.last-q0.lo52)/(q0.hi52-q0.lo52)):null;
+  const scards='<div class="phd">'+[["Last",num(q0.last,(meta(k)||{}).dec)+" "+chg(q0.d1,"px")],["3 months",chg(q0.m3,"px")+' <span class="mut">YTD</span> '+chg(q0.ytd,"px")],["52-week range",rngp!=null?rngp+'<span class="mut"> · '+num(q0.lo52,2)+" – "+num(q0.hi52,2)+"</span>":"—"],["Volatility",q0.vol!=null?q0.vol.toFixed(1)+'% <span class="mut">daily σ '+(q0.vol/Math.sqrt(252)).toFixed(2)+"%</span>":"—"],["Carry",ci0?(ci0.ann>0?"+":"−")+Math.abs(ci0.ann).toFixed(1)+'% <span class="mut">'+ci0.shape+"</span>":"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const center=pn(esc((meta(k)||{}).n||k),"contract overview",scards,"")+chartPanel("FUT",k);
   // term structure
   const ci=carryInfo(curve);
   let ts='<div class="cw"><canvas class="vch" id="fut_curve"></canvas></div>';
@@ -1252,10 +1286,16 @@ async function viewFut(vv){
     '<div class="note">The 30-day Fed funds futures price is 100 minus the average rate expected for that month. A falling implied rate means the market prices cuts.</div>';}
   const right='<div class="col c3r">'+pn("Term structure","listed contract months, front to back",ts,tstamp)+pn("Positioning","weekly government positioning report",pos,cot&&cot.asof?"Report date "+dISO(cot.asof):"awaiting update")+
     (seas?pn("Seasonality","average monthly return",seas,""):"")+pn("Contract details","",'<div class="pb">'+specs+"</div>")+(fed?pn("Fed funds path","implied average rate by month",fed,""):"")+"</div>";
-  vv.innerHTML='<div class="vg c3"><div class="col">'+left+'</div><div class="col">'+center+'</div>'+right+"</div>";
+  vv.innerHTML=fhead+'<div class="vg c3 futg"><div class="col">'+left+'</div><div class="col">'+center+'</div>'+right+"</div>";
   bindRows(vv,"FUT");
+  const fh=$("#futh");if(fh)fh.onchange=()=>{VTF.FUTH=fh.value;renderView()};const fc=$("#futc");if(fc)fc.onchange=()=>vpick("FUT",fc.value,true);
   await finishChart("FUT",k);
-  if(curve.length)drawMulti("fut_curve",[{pts:curve.map(c=>[mlab(c.m),c.px]),c:"#dfe8ff",n:"price by month",dots:true}],{xlab:x=>x});
+  if(curve.length){const past=((F.past||{})[root]||[]);const d0=past.length?past[past.length-1].d:null;
+    const ago=n=>{if(!d0)return null;const t=new Date(d0);t.setDate(t.getDate()-n);const ts=t.toISOString().slice(0,10);const c=past.filter(p=>p.d<=ts);return c.length?c[c.length-1]:null};
+    const w1=ago(7),m1=ago(28);const ser=[{pts:curve.map(c=>[mlab(c.m),c.px]),c:"#2fae57",n:"today",dots:true,w:1.6}];
+    if(w1){const mm=new Map(w1.c);ser.push({pts:curve.map(c=>[mlab(c.m),mm.get(c.m)??null]),c:"#36c8e8",n:"1 week ago ("+dISO(w1.d)+")"})}
+    if(m1){const mm=new Map(m1.c);ser.push({pts:curve.map(c=>[mlab(c.m),mm.get(c.m)??null]),c:"#8a8478",n:"1 month ago ("+dISO(m1.d)+")",dash:[4,3]})}
+    drawMulti("fut_curve",ser,{xlab:x=>x})}
   if(cot&&cot.hist&&cot.hist.length)drawMulti("fut_cot",[{pts:cot.hist.map(h=>[h[0],h[1]]),c:"#dfe8ff",n:cot.kind+" net"},{pts:cot.hist.map(h=>[h[0],h[2]]),c:"#ff9f1a",n:cot.hedge_kind+" net"}],{zero:true,xlab:d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4)});
   if(ss){const cm=new Date().getMonth()+1;drawBars("fut_seas",ss.months.map(x=>({l:MONTHS[x.m-1],v:x.avg,hl:x.m===cm,sub:x.hit!=null?x.hit+"%":null})),{pct:true,sub:true})}
 }
@@ -1277,7 +1317,13 @@ async function viewBrd(vv){
   const mcc=pn("McClellan oscillator","19-day minus 39-day average of net advances",'<div class="cw"><canvas class="vch" id="brd_mcc"></canvas></div>',"");
   const sec='<table class="vt2"><thead><tr><th>Sector</th><th>1D</th><th>&gt;20D</th><th>&gt;50D</th><th>&gt;200D</th></tr></thead><tbody>'+(B.sectors||[]).map(s=>'<tr class="r'+(s.k===k?" on":"")+'" data-k="'+s.k+'"><td>'+esc(s.n)+'</td><td>'+chg(s.d1,"px")+"</td>"+["a20","a50","a200"].map(f=>'<td class="'+(s[f]?"up":"dn")+'">'+(s[f]==null?"—":s[f]?"yes":"no")+"</td>").join("")+"</tr>").join("")+"</tbody></table>"+
     '<div class="note">Sector breadth here is whether each sector ETF itself is above its 20-, 50- and 200-day average.</div>';
-  vv.innerHTML='<div class="vg c3"><div class="col">'+left+part+ad+'</div><div class="col">'+center+adl+pma+'</div><div class="col c3r">'+nhl+mcc+pn("Sector breadth","sector ETFs vs their averages",sec,"")+"</div></div>";
+  await vload("v_ind");const I=VD.v_ind||{};
+  const spd=(B.direction||[])[0];
+  const bhead='<div class="phd">'+[["Above 50-day",last.a50!=null?last.a50.toFixed(1)+"%":"—"],["Above 200-day",last.a200!=null?last.a200.toFixed(1)+"%":"—"],["52-week highs / lows",last.nh!=null?'<span class="up">'+last.nh+'</span> / <span class="dn">'+(last.nl??0)+"</span>":"—"],["McClellan",last.mcc!=null?(last.mcc>0?"+":"")+last.mcc.toFixed(1):"—"],[spd?esc(spd.n):"Direction",spd?'<span class="'+(spd.dir==="Correction"?"dn":spd.dir==="Confirmed uptrend"?"up":"am")+'">'+esc(spd.dir)+"</span>":"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const SETF={"Information Technology":"XLK","Communication Services":"XLC","Consumer Discretionary":"XLY","Financials":"XLF","Health Care":"XLV","Industrials":"XLI","Consumer Staples":"XLP","Energy":"XLE","Utilities":"XLU","Real Estate":"XLRE","Materials":"XLB"};
+  const mb=(I.sectors||[]).length?pn("Breadth by sector","S&amp;P 500 members · share above each average · click to chart the sector",'<table class="vt2"><thead><tr><th>Sector</th><th>n</th><th>1D</th><th>&gt;50d</th><th>&gt;200d</th><th>RS</th></tr></thead><tbody>'+(I.all?'<tr class="gr2"><td>All members</td><td>'+I.all.n+"</td><td>"+pctc(I.all.d1,2)+'</td><td style="background:'+heatBg(I.all.a50-50,70)+'">'+I.all.a50+'%</td><td style="background:'+heatBg(I.all.a200-50,70)+'">'+I.all.a200+"%</td><td>—</td></tr>":"")+I.sectors.slice().sort((a,b)=>b.a50-a.a50).map(s=>'<tr class="r'+(SETF[s.ind]===k?" on":"")+'" data-k="'+(SETF[s.ind]||"SPY")+'"><td>'+esc(s.ind)+"</td><td>"+s.n+"</td><td>"+pctc(s.d1,2)+'</td><td style="background:'+heatBg(s.a50-50,70)+'">'+s.a50+'%</td><td style="background:'+heatBg(s.a200-50,70)+'">'+s.a200+"%</td><td>"+pctc(s.rs3)+"</td></tr>").join("")+"</tbody></table>",dayStamp(I.asof,I.gen)):"";
+  const strip=H.slice(-120);const heat=strip.length?pn("Participation strip","% above 50-day, one cell per session, last "+strip.length+" sessions",'<div class="hstrip">'+strip.map(h=>'<i title="'+esc(h.d)+" · "+(h.a50!=null?h.a50.toFixed(0)+"%":"—")+'" style="background:'+heatBg((h.a50??50)-50,40)+'"></i>').join("")+'</div><div class="note">Green: most of the basket above its 50-day; red: most below.</div>',B.asof?"As of "+dISO(B.asof)+" close":""):"";
+  vv.innerHTML=bhead+'<div class="vg c3"><div class="col">'+left+part+ad+mb+'</div><div class="col">'+center+adl+pma+heat+'</div><div class="col c3r">'+nhl+mcc+pn("Sector ETFs","each sector ETF vs its own averages",sec,"")+"</div></div>";
   bindRows(vv,"BRDTH");
   await finishChart("BRDTH",k);
   const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
@@ -1304,7 +1350,14 @@ async function viewIdeas(vv){
   const cal=pn("Next catalysts","times in PT",'<div class="pb" id="idea_cal"></div>',P.cal_asof?"Calendar as of "+esc(P.cal_asof):"");
   const right='<div class="col c3r">'+pn("Level confluence","plan levels that line up with gamma walls, dark pool or expected move",conf||AW,"")+pn("Index check","",ladder,"")+cal+"</div>";
   const center=chartPanel("IDEAS",k);
-  vv.innerHTML='<div class="vg c3"><div class="col">'+head+list+'</div><div class="col">'+center+'</div>'+right+"</div>";
+  await vload("v_brk");const BK=VD.v_brk||{};
+  const recent=(BK.events||[]).filter(e=>BK.asof&&e.date>=(()=>{const t=new Date(BK.asof);t.setDate(t.getDate()-7);return t.toISOString().slice(0,10)})()).sort((a,b)=>b.date>a.date?1:-1).slice(0,8);
+  const near=(BK.bases||[]).slice(0,8);
+  const srow=(e,kind)=>'<tr class="r'+(e.k===k?" on":"")+'" data-k="'+e.k+'"><td><span class="am">'+e.t+'</span> <span class="mut">'+esc(e.n.slice(0,16))+"</span></td><td>"+kind+"</td><td>"+esc(e.bt)+"</td><td>"+num(e.pivot,2)+"</td><td>"+(e.dist!=null?e.dist.toFixed(1)+"% below":fmtDate(e.date))+"</td><td>"+(e.rs??"—")+"</td></tr>";
+  const setups=(recent.length||near.length)?pn("Stock setups","from today's breakout scan · click to chart · full list in BRKOUT",'<table class="vt2"><thead><tr><th>Stock</th><th>Setup</th><th>Base</th><th>Pivot</th><th>When / distance</th><th>RS</th></tr></thead><tbody>'+recent.map(e=>srow(e,"Broke out")).join("")+near.map(e=>srow(e,"Near pivot")).join("")+'</tbody></table><div class="bkg">'+recent.concat(near).slice(0,4).map((e,i)=>'<div class="bkc" data-k="'+e.k+'"><div class="bh"><b class="am">'+e.t+'</b><span class="mut">'+esc(e.bt)+'</span></div><canvas class="bsp" data-j="'+i+'"></canvas></div>').join("")+"</div>",BK.asof?"Daily closes through "+fmtDate(BK.asof):""):"";
+  vv.innerHTML='<div class="vg c3"><div class="col">'+head+list+'</div><div class="col">'+center+setups+'</div>'+right+"</div>";
+  const wall=recent.concat(near).slice(0,4);vv.querySelectorAll(".bsp[data-j]").forEach(cv=>{const e=wall[+cv.dataset.j];if(e)drawSpark(cv,e.sp,{pivot:e.pivot,b0:e.b0,bi:e.bi})});
+  vv.querySelectorAll(".bkc[data-k]").forEach(c=>c.onclick=()=>vpick("IDEAS",c.dataset.k,true));
   const today=fDay.format(new Date());
   const rows=(P.cal||[]).filter(x=>x.date>=today).slice(0,8);
   $("#idea_cal").innerHTML=rows.length?'<table class="cal">'+rows.map(x=>'<tr class="'+(x.hi?"hi":"")+'"><td class="dt">'+esc(fmtDate(x.date))+"</td><td class=\"dt\">"+esc(x.pt||"")+"</td><td>"+esc(x.name)+"</td></tr>").join("")+"</table>":AW;
