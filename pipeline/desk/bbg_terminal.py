@@ -663,6 +663,99 @@ def main():
     except Exception as e:
         print(f"WARN extras: {type(e).__name__}: {e}", file=sys.stderr)
 
+    # ---- stock and ETF universe: MAP, INDMAP, MOST every refresh (about hourly); INDDATA, BRKOUT, ETF, SHORT daily; CMDTY on release
+    try:
+        import bbg_univ as UV
+        import bbg_extra as X2
+        cat_sx = {sx: k for k, sx, *_ in SYMS}
+        ex_sx = {sx: k for k, sx, *_ in X2.load_extras([k for k, *_ in SYMS])}
+        try:
+            import site_sanitize as SS
+            _nm = re.compile("(?i)" + "|".join(re.escape(n) for n in SS.NAMES if len(n) >= 4))
+        except Exception:
+            _nm = None
+        _bad = re.compile(SCRUB.pattern + (("|" + _nm.pattern[4:]) if _nm else ""))
+        stocks, etfs, ai, km, own = UV.load(cat_sx, ex_sx, _bad)
+        tick = list(km)
+        uday = due_daily(state, "ind", now)
+        uquick = time.time() - state.get("uq", 0) > 50 * 60 or not (OUT / "v_map.json").exists()
+        if uday or uquick:
+            if uday:
+                raw = batch([t for t in tick if t in stocks], "2y", "1d")
+                raw.update(batch([t for t in tick if t in etfs and t not in stocks], "4y", "1d"))
+            else:
+                raw = batch(tick, "5d", "1d")
+            Hs = {}
+            for t in tick:
+                k = km[t]
+                sfile = OUT / f"s_{k}.json"
+                prevs = jload(sfile) or {}
+                hist = [list(r) for r in (prevs.get("d") or [])]
+                rows = UV.merge(hist, raw.get(t)) if not uday else UV.merge([r for r in hist if raw.get(t) and r[0] > raw[t][-1][0]], raw.get(t)) or hist
+                if not rows:
+                    continue
+                Hs[t] = rows
+                if uday and t in own and raw.get(t):
+                    keep = [r[:6] for r in rows[-300:]]
+                    pd_ = prevs.get("d") or []
+                    if not pd_ or pd_[-1][:5] != keep[-1][:5] or len(pd_[-1]) < 6:
+                        sfile.write_text(json.dumps({"k": k, "d": keep, "i": []}, separators=(",", ":")), encoding="utf-8")
+            if len(Hs) > 0.8 * len(tick):
+                if uday:
+                    ref = {t: {"av": round(UV.avgvol(r, 20, False) or 0)} for t, r in Hs.items() if UV.avgvol(r, 20, False)}
+                    twrite("u_ref.json", {"gen": gen, "r": ref})
+                else:
+                    ref = (tload("u_ref.json") or {}).get("r") or {}
+                spy_rows = Hs.get("SPY") or []
+                mp, im, mo = UV.quick_views(Hs, stocks, etfs, ai, km, ref, spy_rows)
+                if mp["rows"] and twrite("v_map.json", {"gen": gen, **mp}):
+                    built.append("map")
+                if im["tiers"] and twrite("v_imap.json", {"gen": gen, **im}):
+                    built.append("imap")
+                if mo["rows"] and twrite("v_most.json", {"gen": gen, **mo}):
+                    built.append("most")
+                umeta, uq = [], {}
+                for t in own:
+                    rows = Hs.get(t)
+                    if not rows:
+                        continue
+                    st = stats(km[t], "px", [r[:5] for r in rows], None, None)
+                    if not st:
+                        continue
+                    st["stale"] = bool(gen - st["ts"] > 4 * 86400)
+                    uq[km[t]] = st
+                    s_ = stocks.get(t)
+                    g = s_["sec"] if s_ else "ETF · " + etfs[t]["th"]
+                    umeta.append({"k": km[t], "n": (s_ or etfs[t])["n"], "g": g, "kind": "px", "dec": 2, "clock": "daily", "x": 1, "u": 1, "t": t})
+                twrite("u.json", {"gen": gen, "meta": umeta, "q": uq})
+                state["uq"] = gen
+                if uday and spy_rows:
+                    ind = UV.ind_data(Hs, stocks, km, spy_rows)
+                    if ind["rows"] and twrite("v_ind.json", {"gen": gen, **ind}):
+                        built.append("ind")
+                    bk = UV.breakouts(Hs, stocks, km, spy_rows)
+                    if bk["events"] and twrite("v_brk.json", {"gen": gen, **bk}):
+                        built.append("brk")
+                    ev = UV.etf_view(Hs, etfs, km)
+                    if ev["rows"] and twrite("v_etf.json", {"gen": gen, **ev}):
+                        built.append("etf")
+                    sv, got = UV.short_view(tload("v_short.json"), {t: km[t] for t in tick}, [r[0] for r in spy_rows])
+                    if sv["days"] and (got or not (OUT / "v_short.json").exists()) and twrite("v_short.json", {"gen": gen, **sv}):
+                        built.append("short")
+                    state["ind"] = gen
+        if due_release(state, "cmd", 6):
+            cm = UV.cmdty_view()
+            if cm["rows"]:
+                def ser(k):
+                    return {r[0]: r[1] for r in (H.get(k) or [])}
+                w_, rb, ho = ser("WTI"), ser("RBOB"), ser("HO")
+                cm["crack"] = [[d, round((2 * rb[d] * 42 + ho[d] * 42 - 3 * w_[d]) / 3, 2)] for d in sorted(w_) if d in rb and d in ho][-260:]
+                if twrite("v_cmd.json", {"gen": gen, **cm}):
+                    state["cmd"] = gen; built.append("cmd")
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print(f"WARN universe: {type(e).__name__}: {e}", file=sys.stderr)
+
     # ---- prediction markets (about every 40 minutes) and the calendar (daily)
     def clean_rows(rows, fields):
         bad = re.compile(SCRUB.pattern + r"|polymarket|kalshi|nasdaq\.com|\bpoly\b", re.I)
@@ -696,7 +789,7 @@ def main():
     except Exception as e:
         print(f"WARN pred/cal: {type(e).__name__}: {e}", file=sys.stderr)
 
-    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry", "pred", "cal"):
+    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry", "pred", "cal", "ind", "uq", "cmd"):
         if state.get(k):
             doc["tiers"][k] = state[k]
     doc["dropped"] = dropped

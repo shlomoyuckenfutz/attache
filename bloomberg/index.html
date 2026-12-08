@@ -259,6 +259,19 @@ table.pred td.et2,.vt2 td.et2{white-space:normal;text-align:left;color:var(--amb
 @media(max-width:800px){.cd2{min-height:70px;font-size:9.5px;padding:3px}.cd2 .ce{display:none}.cd2 .cn{white-space:normal}.chip{padding:6px 8px}}
 .phd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.phd .k{color:var(--mut);font-size:9.5px;letter-spacing:.08em}.phd .v{font-size:15px;color:var(--wh)}.phd .x{font-size:10px}
 @media(max-width:800px){.phd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tm{position:relative;width:100%;margin:4px 0 2px;overflow:hidden}
+.tt{position:absolute;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;line-height:1.1}
+.tt b{font-weight:700}.tt span{font-size:10px;opacity:.92}
+.tt.on{outline:2px solid var(--amb);outline-offset:-2px;z-index:2}.tt:hover{outline:1px solid #fff;outline-offset:-1px;z-index:3}
+.ts{position:absolute;font-size:10px;color:var(--amb);white-space:nowrap;overflow:hidden;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 8px}.ctl .tb2{margin:0;padding:0;border:0}
+.sel{background:#000;color:var(--txt);border:1px solid var(--ln2);font:11px var(--mono);padding:5px 6px;min-height:30px;max-width:100%}
+.tmleg{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--mut);margin-left:auto}.tmleg i{display:inline-block;width:16px;height:10px}
+.fbox{display:block;width:calc(100% - 16px);margin:6px 8px;background:#000;border:1px solid var(--ln2);color:var(--txt);font:12px var(--mono);padding:6px 8px;outline:none}
+.hb{padding:6px 8px}.hbr{display:grid;grid-template-columns:minmax(0,42%) 1fr 64px;gap:6px;align-items:center;font-size:11px;padding:2px 0}
+.hbr.r{cursor:pointer}.hbr.on .hl{color:var(--amb)}.hbr .hl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbt{position:relative;height:10px}.hbt i{position:absolute;top:0;height:10px}.hbt b{position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid #3a4256}.hbr .hv{text-align:right}
+@media(max-width:800px){.hbr{padding:6px 0}.tmleg{margin-left:0}.sel{min-height:40px}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -358,7 +371,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
  <div id="tape"><div class="in" id="tpi"></div></div>
  <div id="cb"><span class="ic">&gt;</span><input id="cbi" type="text" spellcheck="false" autocomplete="off" placeholder="Type a ticker or function: /ES, /NQ, ES1!, VIX, GOLD, DP, GEX, PLAN…  (Enter runs · Esc closes)" aria-label="Command bar"><div id="cbd" role="listbox"></div></div>
  <div class="hd"><span class="bt"><span>BBA</span>BLOOMBERG BY ATTACHÉ</span><span class="rg" id="rg"></span><span class="ao" id="ao"></span></div>
- <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button></div>
+ <div id="vt" role="tablist" aria-label="Terminal views"><button type="button" data-v="MON" role="tab">MON</button><button type="button" data-v="FUT" role="tab">FUT</button><button type="button" data-v="BRDTH" role="tab">BRDTH</button><button type="button" data-v="IDEAS" role="tab">IDEAS</button><button type="button" data-v="SENT" role="tab">SENT</button><button type="button" data-v="GRPS" role="tab">GRPS</button><button type="button" data-v="SEAS" role="tab">SEAS</button><button type="button" data-v="MACRO" role="tab">MACRO</button><button type="button" data-v="CREDIT" role="tab">CREDIT</button><button type="button" data-v="GLOBAL" role="tab">GLOBAL</button><button type="button" data-v="VOL" role="tab">VOL</button><button type="button" data-v="CORR" role="tab">CORR</button><button type="button" data-v="CRYPTO" role="tab">CRYPTO</button><button type="button" data-v="PRED" role="tab">PRED</button><button type="button" data-v="CAL" role="tab">CAL</button><button type="button" data-v="SHORT" role="tab">SHORT</button><button type="button" data-v="MAP" role="tab">MAP</button><button type="button" data-v="CMDTY" role="tab">CMDTY</button></div>
  <div id="vv" hidden></div>
  <div class="g" id="mon_view">
   <div class="col">
@@ -373,7 +386,7 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
     <div class="cw"><canvas id="cv"></canvas><div class="tt" id="tt"></div></div>
     <div class="lg" id="lg"></div>
     <div class="stamp" id="chst"></div></div>
-   <div class="pn" id="tip" hidden><div class="pt"><span class="a">Ticker info</span><span class="b" id="tib"></span></div><div class="tig" id="tic"></div></div>
+   <span id="tiphome" hidden></span><div class="pn" id="tip" hidden><div class="pt"><span class="a">Ticker info</span><span class="b" id="tib"></span></div><div class="tig" id="tic"></div></div>
    <div class="pn" id="plp"><div class="pt"><span class="a">Today's plan</span><span class="b" id="plb"></span></div><div class="pb" id="plc"></div><div class="stamp" id="plst"></div></div>
    <div class="pn" id="dpp"><div class="pt"><span class="a">Dark pool levels</span><span class="b" id="dpb">nearest to spot</span><span class="s"><a href="../darkpool/">full page →</a></span></div><div class="pb" id="dpc"></div><div class="stamp" id="dpst"></div></div>
   </div>
@@ -436,7 +449,7 @@ async function start(){
   document.body.classList.add("unl");
   if(started)return;started=true;
   try{Q=await getJ("q.json")}catch(e){Q=null}
-  if(Q)await mergeX();
+  if(Q){await mergeX();await mergeU()}
   if(!Q){$("#ao").innerHTML=AW;$("#rg").innerHTML=AW;return}
   const ph=parseHash();
   SEL=(ph.v==="MON"&&ph.k)?ph.k:"ES";
@@ -444,7 +457,7 @@ async function start(){
   select(SEL,true);
   if(ph.v&&ph.v!=="MON")showView(ph.v,ph.k);else showView("MON");
   if(!matchMedia("(pointer:coarse)").matches)$("#cbi").focus();
-  setInterval(async()=>{try{const n=await getJ("q.json");if(n&&n.gen>Q.gen){Q=n;XQ=null;await mergeX();for(const k in SER)delete SER[k];renderAll();select(SEL,true)}}catch(e){}},300000);
+  setInterval(async()=>{try{const n=await getJ("q.json");if(n&&n.gen>Q.gen){Q=n;XQ=null;UQ=null;await mergeX();await mergeU();for(const k in SER)delete SER[k];renderAll();select(SEL,true)}}catch(e){}},300000);
 }
 
 /* ---------- static panels ---------- */
@@ -592,7 +605,7 @@ async function renderInfo(k){
   let s,refs;
   try{
     s=await series(k);
-    await Promise.all([vload("v_grp"),vload("v_brd"),vload("v_cal")]);
+    await Promise.all([vload("v_grp"),vload("v_brd"),vload("v_cal"),vload("v_short"),vload("v_map")]);
     refs=await Promise.all(["SPX","NDX","US10Y","DXY","GOLD"].map(series));
   }catch(e){s=SER[k]||{d:[],i:[]};refs=[]}
   if(tok!==TIT||SEL!==k)return;
@@ -654,7 +667,7 @@ async function renderInfo(k){
   }
   /* group membership and performance */
   {
-    const peers=Q.meta.filter(x=>x.g===m.g&&Q.q[x.k]).map(x=>({k:x.k,d1:Q.q[x.k].d1,w1:Q.q[x.k].w1,ytd:Q.q[x.k].ytd}));
+    const peers=Q.meta.filter(x=>x.g===m.g&&!x.u===!m.u&&Q.q[x.k]).map(x=>({k:x.k,d1:Q.q[x.k].d1,w1:Q.q[x.k].w1,ytd:Q.q[x.k].ytd}));
     const rank=peers.slice().sort((a,b)=>(b.d1??-1e9)-(a.d1??-1e9)).findIndex(x=>x.k===k)+1;
     const avg=f=>{const v=peers.map(x=>x[f]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
     const grows=(VD.v_grp||{}).rows||[];const gr=grows.find(r=>r.k===k);const grank=gr?grows.filter(r=>r.rs3m!=null&&r.rs3m>gr.rs3m).length+1:0;
@@ -662,6 +675,12 @@ async function renderInfo(k){
     if(gr)h+='<p class="p" style="margin:0">'+esc(gr.grp==="Sector"?"S&amp;P 500 sector":"Industry group")+" · rank <b>"+grank+"</b> of "+grows.length+" by 3-month strength vs S&amp;P 500 ("+chg(gr.rs3m,"px")+" 3M, "+chg(gr.rs1m,"px")+" 1M).</p>";
     B.push(tib("Group &amp; peers",h,"Quotes as of "+pt(Math.max(...peers.map(x=>(Q.q[x.k]||{}).ts||0)))+(gr?" · groups as of "+pt(VD.v_grp.gen):"")));
   }
+  /* company facts and short-sale volume */
+  {const MP=(VD.v_map||{}).rows||[];const r=MP.find(x=>x[0]===k);const S=VD.v_short||{};const t=m.t||k;const arr=(S.h||{})[t];let h="";
+    if(r)h+='<p class="p" style="margin:0 0 3px">'+esc(r[2])+" · "+esc(r[3])+" · market value $"+(r[4]>=1000?(r[4]/1000).toFixed(2)+"T":r[4].toFixed(0)+"B")+' · <a href="#MAP:'+k+'" style="color:var(--cy)">heat map →</a></p>';
+    else if(m.u&&m.g)h+='<p class="p" style="margin:0 0 3px">'+esc(m.g)+"</p>";
+    if(arr&&arr[arr.length-1]!=null){const l20=arr.slice(-20).filter(x=>x!=null);h+='<p class="p" style="margin:0">Short-sale share of volume: <b>'+arr[arr.length-1].toFixed(1)+"%</b> last session · "+(l20.reduce((a,b)=>a+b,0)/l20.length).toFixed(1)+'% 20-day average. <a href="#SHORT:'+k+'" style="color:var(--cy)">short view →</a></p>'}
+    if(h)B.push(tib(r||m.u?"Company":"Short-sale volume",h,S.days&&S.days.length?"Short-sale data for "+fmtDate(S.days[S.days.length-1]):""))}
   /* next earnings, from the company calendar */
   {const C=VD.v_cal||{},today=fDay.format(new Date());let hit=null;
     for(const ds of Object.keys(C.days||{}).sort()){if(ds<today)continue;const e=(C.days[ds].e||[]).find(x=>x.s===k);if(e){hit=[ds,e];break}}
@@ -899,9 +918,11 @@ const FUN=[
  {c:"PRED",d:"Prediction markets",i:"Fed path, economy, geopolitics, tariffs, crypto, AI odds",a:()=>showView("PRED")},
  {c:"CAL",d:"Calendar",i:"holidays, economy, earnings, dividends, splits, IPOs",a:()=>showView("CAL")},
  {c:"CRYPTO",d:"Crypto",i:"coins, crypto stocks, bitcoin cycle",a:()=>showView("CRYPTO")},
+ {c:"SHORT",d:"Short-sale volume",i:"daily short share by stock, sector, market",a:()=>showView("SHORT")},
+ {c:"MAP",d:"S&P 500 heat map",i:"treemap by sector, 1D to YTD",a:()=>showView("MAP")},
+ {c:"CMDTY",d:"Commodities",i:"weekly crude and product stocks, crack spread, futures",a:()=>showView("CMDTY")},
  {c:"RATES",d:"Rates",i:"2Y, 10Y, 30Y yields",a:()=>{select("US10Y");scrollMon("US10Y")}},
  {c:"FX",d:"Currencies",i:"dollar index, yen",a:()=>{select("DXY");scrollMon("DXY")}},
- {c:"CMDTY",d:"Commodities",i:"crude, gold, silver",a:()=>{select("WTI");scrollMon("WTI")}},
  {c:"CRYPTO",d:"Crypto",i:"bitcoin",a:()=>{select("BTC");scrollMon("BTC")}},
  {c:"SECT",d:"Sectors",i:"S&P 500 sector ETFs",a:()=>{select("XLK");document.querySelector(".sec").scrollIntoView({behavior:"smooth",block:"center"})}},
  {c:"PLAN",d:"Daily plan",i:"Daily page",a:()=>go("../daily/")},
@@ -952,13 +973,13 @@ cbd.addEventListener("mousedown",e=>{const it=e.target.closest(".it");if(it){e.p
 cbi.addEventListener("blur",()=>setTimeout(()=>cbd.classList.remove("on"),120));
 cbi.addEventListener("focus",()=>{if(cbi.value.trim())renderCB()});
 /* ======================= view tabs: MON FUT BRDTH IDEAS SENT GRPS SEAS MACRO CREDIT GLOBAL ======================= */
-const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL"];
+const VIEWS=["MON","FUT","BRDTH","IDEAS","SENT","GRPS","SEAS","MACRO","CREDIT","GLOBAL","VOL","CORR","CRYPTO","PRED","CAL","SHORT","MAP","CMDTY"];
 const VD={};                 // cached view files
-const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:""};
+const VSEL={FUT:"WTI",BRDTH:"SPY",IDEAS:"ES",SENT:"SPX",GRPS:"XLK",SEAS:"SPX",MACRO:"US10Y",CREDIT:"HYG",GLOBAL:"SPX",VOL:"VIX",CORR:"",CRYPTO:"BTC",PRED:"",CAL:"",SHORT:"SPY",MAP:"",CMDTY:"WTI"};
 const VTF={};                // per-view timeframe
 const VHOV={};
 let VIEW="MON";
-const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal"};
+const VFILE={FUT:"v_fut",BRDTH:"v_brd",SENT:"v_sent",GRPS:"v_grp",SEAS:"v_seas",MACRO:"v_mac",CREDIT:"v_cr",VOL:"v_vol",CORR:"v_corr",CRYPTO:"v_cry",PRED:"v_pred",CAL:"v_cal",SHORT:"v_short",MAP:"v_map",CMDTY:"v_cmd"};
 async function vload(name){if(!VD[name]){try{VD[name]=await getJ(name+".json")}catch(e){VD[name]=null}}return VD[name]}
 async function series(k){if(!SER[k]){try{SER[k]=await getJ("s_"+k+".json")}catch(e){SER[k]={d:[],i:[]}}}return SER[k]}
 const dISO=ds=>{const [y,m,d]=ds.split("-").map(Number);return m+"/"+d+"/"+String(y).slice(2)};
@@ -1082,7 +1103,7 @@ function showView(v,k){
   VIEW=v;
   document.querySelectorAll("#vt button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
   const mon=$("#mon_view"),vv=$("#vv");
-  if(v==="MON"){mon.hidden=false;vv.hidden=true;if(k&&meta(k))select(k,false,false);else draw();setHash();return}
+  if(v==="MON"){tipHome();mon.hidden=false;vv.hidden=true;if(k&&meta(k))select(k,false,false);else draw();setHash();return}
   mon.hidden=true;vv.hidden=false;
   if(k&&meta(k))VSEL[v]=k;
   setHash();
@@ -1092,10 +1113,11 @@ $("#vt").addEventListener("click",e=>{const b=e.target.closest("button");if(b)sh
 addEventListener("hashchange",()=>{const p=parseHash();if(p.v&&(p.v!==VIEW||(p.k&&p.v!=="MON"&&p.k!==VSEL[p.v])))showView(p.v,p.k);else if(p.v==="MON"&&p.k&&p.k!==SEL)select(p.k)});
 
 async function renderView(){
+  tipHome();
   const vv=$("#vv");const v=VIEW;
   const need=VFILE[v];
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
-  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal}[v];
+  const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty}[v];
   if(fn)await fn(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
@@ -1580,6 +1602,152 @@ async function viewCrypto(vv){
   await finishChart("CRYPTO",k);
 }
 
+
+
+/* ======================= stock & ETF universe helpers ======================= */
+let UQ=null;
+async function mergeU(){try{if(!UQ)UQ=await getJ("u.json")}catch(e){UQ=null}if(!UQ||!Q)return;const have=new Set(Q.meta.map(m=>m.k));(UQ.meta||[]).forEach(m=>{if(!have.has(m.k)&&UQ.q[m.k]){Q.meta.push(m);Q.q[m.k]=UQ.q[m.k]}})}
+function tipInto(id){const s=document.getElementById(id),t=$("#tip");if(s&&t&&t.parentNode!==s)s.appendChild(t)}
+function tipHome(){const t=$("#tip"),h=$("#tiphome");if(t&&h&&h.nextElementSibling!==t)h.after(t)}
+function tipSel(v,k){tipInto("tipslot_"+v);if(meta(k)&&k!==SEL)select(k,false,false);else if(meta(k))renderInfo(k)}
+const pctc=(v,d)=>v==null||!isFinite(v)?'<span class="mut">—</span>':'<span class="'+(v>0?"up":v<0?"dn":"mut")+'">'+(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d==null?1:d)+"%</span>";
+const tkr=k=>{const m=meta(k);return m&&m.t?m.t:k};
+function hbars(items,fmt,opt){opt=opt||{};const mx=opt.max||Math.max(...items.map(i=>Math.abs(i.v||0)))||1;const div=items.some(i=>i.v<0);
+  return '<div class="hb">'+items.map(i=>{const w=Math.abs(i.v||0)/mx*(div?50:100);const col=i.c||(i.v>=0?"#2fae57":"#d8434a");
+    const bar=div?(i.v>=0?'<i style="left:50%;width:'+w.toFixed(1)+'%;background:'+col+'"></i>':'<i style="left:'+(50-w).toFixed(1)+'%;width:'+w.toFixed(1)+'%;background:'+col+'"></i>'):'<i style="left:0;width:'+w.toFixed(1)+'%;background:'+col+'"></i>';
+    return '<div class="hbr'+(i.k?" r":"")+(i.on?" on":"")+'"'+(i.k?' data-k="'+i.k+'"':"")+'><span class="hl">'+esc(i.l)+'</span><span class="hbt">'+(div?'<b></b>':"")+bar+'</span><span class="hv">'+fmt(i.v)+"</span></div>"}).join("")+"</div>"}
+function bindPick(root,v){root.querySelectorAll("[data-k]").forEach(r=>{if(r.dataset.b)return;r.dataset.b="1";r.addEventListener("click",e=>{e.stopPropagation();vpick(v,r.dataset.k,true)})})}
+function dayStamp(ds,gen){if(!ds)return genPT(gen);const today=fDay.format(new Date());return ds>=today?"As of "+genPT(gen)+" · delayed":'<span style="color:#c9a14a">Closes through '+fmtDate(ds)+"</span> · built "+genPT(gen)}
+function tmColor(v,scale){if(v==null)return"#1a1a1a";const a=Math.max(-1,Math.min(1,v/scale));if(a>=0){const t=a;return"rgb("+Math.round(28-10*t)+","+Math.round(60+110*t)+","+Math.round(40+20*t)+")"}const t=-a;return"rgb("+Math.round(70+150*t)+","+Math.round(32-10*t)+","+Math.round(36-6*t)+")"}
+function squarify(items,x,y,w,h){const out=[];const tot=items.reduce((a,b)=>a+b.v,0);if(!tot||w<=0||h<=0)return out;
+  const sc=w*h/tot;let rest=items.map(it=>({it,a:it.v*sc}));
+  while(rest.length){const sh=Math.min(w,h);let row=[],best=Infinity,i=0;
+    while(i<rest.length){const tr=row.concat(rest[i]);const s=tr.reduce((a,b)=>a+b.a,0);let mx=0,mn=Infinity;tr.forEach(r=>{mx=Math.max(mx,r.a);mn=Math.min(mn,r.a)});
+      const worst=Math.max(sh*sh*mx/(s*s),(s*s)/(sh*sh*mn));if(worst>best)break;best=worst;row=tr;i++}
+    const s=row.reduce((a,b)=>a+b.a,0);
+    if(w>=h){const cw=s/h;let yy=y;row.forEach(r=>{const rh=r.a/cw;out.push(Object.assign({},r.it,{x,y:yy,w:cw,h:rh}));yy+=rh});x+=cw;w-=cw}
+    else{const rh=s/w;let xx=x;row.forEach(r=>{const rw=r.a/rh;out.push(Object.assign({},r.it,{x:xx,y,w:rw,h:rh}));xx+=rw});y+=rh;h-=rh}
+    rest=rest.slice(row.length)}
+  return out}
+const SECS=["Information Technology","Communication Services","Consumer Discretionary","Financials","Health Care","Industrials","Consumer Staples","Energy","Utilities","Real Estate","Materials"];
+
+/* ======================= MAP: S&P 500 treemap ======================= */
+async function viewMap(vv){
+  const D=VD.v_map||{};const P=VTF.MAPP||"1D",SZ=VTF.MAPS||"Market cap",SF=VTF.MAPF||"All sectors";
+  const pi={"1D":5,"1W":6,"1M":7,"3M":8,"YTD":9}[P],sc={"1D":3,"1W":5,"1M":8,"3M":15,"YTD":25}[P];
+  const all=(D.rows||[]).filter(r=>r[pi]!=null&&r[4]>0);
+  const rows=all.filter(r=>SF==="All sectors"||r[2]===SF);
+  if(!VSEL.MAP||!meta(VSEL.MAP))VSEL.MAP=(rows.slice().sort((a,b)=>b[4]-a[4])[0]||[])[0]||"SPY";
+  const k=VSEL.MAP;
+  const secs={};all.forEach(r=>{(secs[r[2]]=secs[r[2]]||[]).push(r)});
+  const wavg=rs=>{let s=0,w=0;rs.forEach(r=>{if(r[pi]!=null){s+=r[pi]*r[4];w+=r[4]}});return w?s/w:null};
+  const secRows=Object.entries(secs).map(([s,rs])=>({s,v:wavg(rs),n:rs.length,up:rs.filter(r=>r[pi]>0).length,best:rs.slice().sort((a,b)=>b[pi]-a[pi])[0],worst:rs.slice().sort((a,b)=>a[pi]-b[pi])[0],cap:rs.reduce((a,r)=>a+r[4],0)})).sort((a,b)=>b.v-a.v);
+  const adv=all.filter(r=>r[pi]>0).length,dec=all.filter(r=>r[pi]<0).length;
+  const sel='<select id="mapf" class="sel">'+["All sectors",...SECS.filter(s=>secs[s])].map(s=>'<option'+(s===SF?" selected":"")+">"+esc(s)+"</option>").join("")+"</select>";
+  const head='<div class="phd">'+[["Index","S&P 500 · "+all.length+" stocks"],["Advancing / declining",'<span class="up">'+adv+'</span> / <span class="dn">'+dec+"</span>"],["Best sector",secRows[0]?esc(secRows[0].s)+" "+pctc(secRows[0].v,2):"—"],["Worst sector",secRows.length?esc(secRows[secRows.length-1].s)+" "+pctc(secRows[secRows.length-1].v,2):"—"],["Period",P]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const leg='<span class="tmleg">'+[-1,-.5,0,.5,1].map(f=>'<i style="background:'+tmColor(f*sc,sc)+'"></i><span>'+(f>0?"+":f<0?"−":"")+Math.abs(f*sc)+"%</span>").join("")+"</span>";
+  const ctl='<div class="ctl">'+sel+subBar("MAPP",["1D","1W","1M","3M","YTD"],P)+subBar("MAPS",["Market cap","Equal"],SZ)+leg+"</div>";
+  const tbl='<table class="vt2"><thead><tr><th>Sector</th><th>'+P+'</th><th>Up</th><th>Best</th><th>Worst</th></tr></thead><tbody>'+secRows.map(s=>'<tr class="r" data-sf="'+esc(s.s)+'"><td>'+esc(s.s)+'</td><td>'+pctc(s.v,2)+"</td><td>"+s.up+"/"+s.n+'</td><td><span class="am">'+s.best[1]+"</span> "+pctc(s.best[pi])+'</td><td><span class="am">'+s.worst[1]+"</span> "+pctc(s.worst[pi])+"</td></tr>").join("")+"</tbody></table>";
+  vv.innerHTML=head+pn("S&amp;P 500 heat map","sized by "+(SZ==="Equal"?"equal weight":"market value")+" · colored by "+P+" change · click a box to chart it",ctl+'<div class="tm" id="tmap"></div>',dayStamp(D.asof,D.gen))+
+    '<div class="vg c3w" style="margin-top:8px"><div class="col">'+pn("Sectors","click one to map it alone",tbl,dayStamp(D.asof,D.gen))+'</div><div class="col">'+chartPanel("MAP",k,{size:"mid"})+'</div><div class="col c3r"><div id="tipslot_MAP"></div></div></div>';
+  const box=$("#tmap");const W=box.clientWidth;const phone=W<700;
+  const val=r=>SZ==="Equal"?1:r[4];
+  const groups=Object.entries(rows.reduce((o,r)=>{(o[r[2]]=o[r[2]]||[]).push(r);return o},{})).map(([s,rs])=>({s,rs:rs.sort((a,b)=>val(b)-val(a)),v:rs.reduce((a,r)=>a+val(r),0)})).sort((a,b)=>b.v-a.v);
+  let html="";const tot=groups.reduce((a,g)=>a+g.v,0);
+  const tile=(t,ox,oy)=>{const r=t.r,big=t.w>44&&t.h>26,fs=Math.max(9,Math.min(22,Math.sqrt(t.w*t.h)/5.5));
+    return '<div class="tt'+(r[0]===k?" on":"")+'" data-k="'+r[0]+'" title="'+esc(r[1]+" · "+r[3])+'" style="left:'+(ox+t.x).toFixed(1)+"px;top:"+(oy+t.y).toFixed(1)+"px;width:"+Math.max(0,t.w-1).toFixed(1)+"px;height:"+Math.max(0,t.h-1).toFixed(1)+"px;background:"+tmColor(r[pi],sc)+'">'+(big?'<b style="font-size:'+fs.toFixed(0)+'px">'+r[1]+"</b><span>"+(r[pi]>0?"+":"")+r[pi].toFixed(2)+"%</span>":(t.w>22&&t.h>12?'<b style="font-size:9px">'+r[1]+"</b>":""))+"</div>"};
+  const secBox=(g,x,y,w,h)=>{let s='<div class="ts" style="left:'+x.toFixed(1)+"px;top:"+y.toFixed(1)+"px;width:"+(w-2).toFixed(1)+'px;height:14px">'+esc(g.s.toUpperCase())+" "+pctc(wavg(g.rs),2)+"</div>";
+    squarify(g.rs.map(r=>({v:val(r),r})),0,0,w-2,h-16).forEach(t=>{s+=tile(t,x,y+15)});return s};
+  let Hh;
+  if(!phone){Hh=Math.max(520,Math.min(760,Math.round(W*0.52)));squarify(groups.map(g=>({v:g.v,g})),0,0,W,Hh).forEach(b=>{html+=secBox(b.g,b.x,b.y,b.w,b.h)})}
+  else{let y=0;groups.forEach(g=>{const h=Math.max(120,Math.round(g.v/tot*1900));html+=secBox(g,0,y,W,h);y+=h+4});Hh=y}
+  box.style.height=Hh+"px";box.innerHTML=html||'<div class="note">awaiting update</div>';
+  box.onclick=e=>{const t=e.target.closest(".tt");if(t)vpick("MAP",t.dataset.k,true)};
+  const f=$("#mapf");if(f)f.onchange=()=>{VTF.MAPF=f.value;renderView()};
+  vv.querySelectorAll("tr[data-sf]").forEach(r=>r.onclick=()=>{VTF.MAPF=r.dataset.sf;renderView();window.scrollTo({top:0,behavior:"smooth"})});
+  tipSel("MAP",k);
+  await finishChart("MAP",k);
+}
+
+/* ======================= SHORT: daily short-sale volume ======================= */
+function shortStats(S){const out=[];const n=(S.days||[]).length;
+  for(const [t,arr] of Object.entries(S.h||{})){const k=(S.keys||{})[t]||t;if(!meta(k))continue;
+    const v=arr.filter(x=>x!=null);if(v.length<10||arr[n-1]==null)continue;
+    const l20=arr.slice(-20).filter(x=>x!=null),l5=arr.slice(-5).filter(x=>x!=null);
+    const a20=l20.reduce((a,b)=>a+b,0)/l20.length,a5=l5.reduce((a,b)=>a+b,0)/l5.length;
+    const m=meta(k),q=Q.q[k]||{};const etf=/^ETF|indexes|ETF/.test(m.g||"")||!SECS.includes(m.g);
+    out.push({t,k,n:m.n,sec:etf?"ETFs and funds":m.g,today:arr[n-1],a20,a5,chg:a5-a20,vol:(S.vol||{})[t]||0,m3:q.m3,arr})}
+  return out}
+async function viewShort(vv){
+  const S=VD.v_short||{};const days=S.days||[];const R=shortStats(S);
+  if(!VSEL.SHORT||!meta(VSEL.SHORT))VSEL.SHORT="SPY";const k=VSEL.SHORT;
+  const mk=S.mkt||[];const ml=mk.length?mk[mk.length-1][1]:null;const m20=mk.slice(-20).reduce((a,b)=>a+b[1],0)/Math.max(1,mk.slice(-20).length);
+  const head='<div class="phd">'+[["Market short-sale share",ml!=null?ml.toFixed(1)+"%":"—"],["20-day average",m20?m20.toFixed(1)+"%":"—"],["Stocks and funds",R.length],["Heaviest today",R.length?(()=>{const x=R.filter(r=>r.vol>1e6).sort((a,b)=>b.today-a.today)[0];return x?'<span class="am">'+x.t+"</span> "+x.today.toFixed(0)+"%":"—"})():"—"],["Session",days.length?fmtDate(days[days.length-1]):"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const bySec={};R.forEach(r=>(bySec[r.sec]=bySec[r.sec]||[]).push(r));
+  const order=[...SECS,"ETFs and funds"].filter(s=>bySec[s]);
+  let t='<input class="fbox" id="shf" placeholder="Find a stock or fund…"><div class="scrollbox"><table class="vt2" id="sht"><thead><tr><th>Name</th><th>Today</th><th>20D avg</th><th>5D vs 20D</th><th>Volume</th></tr></thead><tbody>';
+  order.forEach(s=>{const rs=bySec[s].sort((a,b)=>b.a20-a.a20);t+='<tr class="gr"><td colspan="5">'+esc(s)+" · "+rs.length+"</td></tr>";
+    rs.forEach(r=>{t+='<tr class="r'+(r.k===k?" on":"")+'" data-k="'+r.k+'" data-q="'+esc((r.t+" "+r.n).toLowerCase())+'"><td><span class="am">'+r.t+'</span> <span class="mut">'+esc(r.n.slice(0,26))+"</span></td><td>"+r.today.toFixed(0)+"%</td><td>"+r.a20.toFixed(1)+"%</td><td>"+(r.chg>0?'<span class="dn">+':'<span class="up">−')+Math.abs(r.chg).toFixed(1)+"</span></td><td>"+(r.vol>=1e6?(r.vol/1e6).toFixed(1)+"M":Math.round(r.vol/1e3)+"K")+"</td></tr>"})});
+  t+="</tbody></table></div>";
+  const stamp=days.length?"Session of "+fmtDate(days[days.length-1])+" · posted after the close · built "+genPT(S.gen):"awaiting update";
+  const left=pn("Short-sale volume by sector","share of each day's volume sold short · highest 20-day average first",t,stamp);
+  const me=R.find(r=>r.k===k);
+  const cards=me?'<div class="phd">'+[["Today",me.today.toFixed(1)+"%"],["20-day avg",me.a20.toFixed(1)+"%"],["5D vs 20D",(me.chg>0?"+":"−")+Math.abs(me.chg).toFixed(1)+" pts"],["vs market",ml!=null?((me.a20-m20)>0?"+":"−")+Math.abs(me.a20-m20).toFixed(1)+" pts":"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>":'<div class="note">No short-sale volume on file for this symbol.</div>';
+  const mid=pn("Daily short-sale share",(me?'<span class="am">'+me.t+"</span> vs the whole market":"")+" · last "+days.length+" sessions",cards+'<div class="cw"><canvas class="vch" id="sh_line"></canvas></div>',stamp)+chartPanel("SHORT",k,{size:"mid"});
+  const rising=R.filter(r=>r.vol>5e5).sort((a,b)=>b.chg-a.chg).slice(0,12),falling=R.filter(r=>r.vol>5e5).sort((a,b)=>a.chg-b.chg).slice(0,8);
+  const chT=rs=>rs.map(r=>'<tr class="r" data-k="'+r.k+'"><td><span class="am">'+r.t+'</span> <span class="mut">'+esc(r.sec.slice(0,18))+"</span></td><td>"+r.a5.toFixed(1)+"%</td><td>"+r.a20.toFixed(1)+"%</td><td>"+(r.chg>0?"+":"−")+Math.abs(r.chg).toFixed(1)+"</td></tr>").join("");
+  const big=pn("Biggest changes","5-day average against the 20-day average, in points",'<table class="vt2"><thead><tr><th>Name</th><th>5D</th><th>20D</th><th>Δ</th></tr></thead><tbody><tr class="gr"><td colspan="4">1) Rising</td></tr>'+chT(rising)+'<tr class="gr"><td colspan="4">2) Falling</td></tr>'+chT(falling)+"</tbody></table>",stamp);
+  const secMed=order.map(s=>{const v=bySec[s].map(r=>r.a20).sort((a,b)=>a-b);return{l:s,v:v[Math.floor(v.length/2)]}}).sort((a,b)=>b.v-a.v);
+  const bysec=pn("By sector","median 20-day short-sale share",hbars(secMed,v=>v.toFixed(1)+"%",{max:Math.max(...secMed.map(x=>x.v))}),stamp);
+  const press=R.filter(r=>r.a20>=55&&r.m3!=null&&r.m3>=15).sort((a,b)=>b.m3-a.m3).slice(0,12);
+  const pr=press.length?pn("Shorts leaning against strength","20-day short share above 55% while the stock is up 15%+ in three months",'<table class="vt2"><thead><tr><th>Name</th><th>20D short</th><th>3M</th></tr></thead><tbody>'+press.map(r=>'<tr class="r" data-k="'+r.k+'"><td><span class="am">'+r.t+'</span> <span class="mut">'+esc(r.n.slice(0,22))+"</span></td><td>"+r.a20.toFixed(1)+"%</td><td>"+pctc(r.m3)+"</td></tr>").join("")+"</tbody></table>",stamp):"";
+  const mkp=pn("Whole market","short-sale share of all reported volume",'<div class="cw"><canvas class="vch" id="sh_mkt"></canvas></div>',stamp);
+  vv.innerHTML=head+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+mid+'</div><div class="col c3r">'+mkp+big+bysec+pr+'<div id="tipslot_SHORT"></div></div></div><div class="note">Short-sale volume counts trades marked short on the day; much of it is market makers and hedging, so it runs near half of all volume. It is not the same as short interest.</div>';
+  bindPick(vv,"SHORT");
+  const f=$("#shf");if(f)f.oninput=()=>{const q=f.value.trim().toLowerCase();vv.querySelectorAll("#sht tr.r").forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?"":"none")};
+  const xl=d=>MONTHS[+d.slice(5,7)-1]+" "+(+d.slice(8,10));
+  if(me)drawMulti("sh_line",[{pts:days.map((d,i)=>[d,me.arr[i]]),c:"#dfe8ff",n:me.t+" short share",w:1.6},{pts:mk.map(m=>[m[0],m[1]]),c:"#36c8e8",n:"whole market"}],{xlab:xl,yfmt:v=>v.toFixed(0)+"%"});
+  drawMulti("sh_mkt",[{pts:mk.map(m=>[m[0],m[1]]),c:"#dfe8ff",n:"market short share"}],{xlab:xl,yfmt:v=>v.toFixed(0)+"%"});
+  tipSel("SHORT",k);
+  await finishChart("SHORT",k);
+}
+
+/* ======================= CMDTY: weekly petroleum fundamentals ======================= */
+const CMD_ROWS=[["Energy","Energy"],["Metals","Metals"],["Agriculture","Agriculture"]];
+async function viewCmdty(vv){
+  const C=VD.v_cmd||{};const rows=C.rows||[];const ser=C.series||{};
+  const sk=(VTF.CMDS&&ser[VTF.CMDS])?VTF.CMDS:(rows[0]||{}).k;
+  if(!VSEL.CMDTY||!meta(VSEL.CMDTY))VSEL.CMDTY="WTI";const k=VSEL.CMDTY;
+  const fmtV=(r,v)=>v==null?"—":r.u==="%"?v.toFixed(1)+"%":r.u==="M bbl"?v.toFixed(1)+"M bbl":Math.round(v).toLocaleString("en-US")+" "+r.u;
+  const fmtW=(r,v)=>v==null?"—":(v>0?"+":v<0?"−":"")+(r.u==="%"?Math.abs(v).toFixed(1)+" pts":r.u==="M bbl"?Math.abs(v).toFixed(1)+"M":Math.round(Math.abs(v)).toLocaleString("en-US"));
+  const rng=v=>v==null?"—":v>100?'<span class="up">above</span>':v<0?'<span class="dn">below</span>':v.toFixed(0)+"%";
+  const crude=rows.find(r=>r.k==="crude"),gas=rows.find(r=>r.k==="gas"),util=rows.find(r=>r.k==="util");const cr=C.crack||[];
+  const head='<div class="phd">'+[["Crude stocks vs 5Y",crude?pctc(crude.vs5):"—"],["Gasoline vs 5Y",gas?pctc(gas.vs5):"—"],["Refinery utilization",util?util.last.toFixed(1)+"%":"—"],["3-2-1 crack spread",cr.length?"$"+cr[cr.length-1][1].toFixed(2):"—"],["Report week",C.asof?fmtDate(C.asof):"—"]].map(x=>'<div><div class="mut">'+x[0]+"</div><div>"+x[1]+"</div></div>").join("")+"</div>";
+  const stamp=C.asof?"Week ending "+fmtDate(C.asof)+" · official weekly report · checked "+genPT(C.gen):"awaiting update";
+  let t='<table class="vt2"><thead><tr><th>Series</th><th>Last</th><th>Week</th><th>vs 5Y avg</th><th>5Y range</th></tr></thead><tbody>';
+  ["Crude oil","Products","Natural gas"].forEach(g=>{const rs=rows.filter(r=>r.g===g);if(!rs.length)return;t+='<tr class="gr"><td colspan="5">'+g+"</td></tr>";
+    rs.forEach(r=>{t+='<tr class="r'+(r.k===sk?" on":"")+'" data-s="'+r.k+'"><td>'+esc(r.n)+"</td><td>"+fmtV(r,r.last)+"</td><td>"+fmtW(r,r.wk)+"</td><td>"+(r.u==="%"?fmtW(r,r.vs5):pctc(r.vs5))+"</td><td>"+rng(r.rng)+"</td></tr>"})});
+  t+="</tbody></table>";
+  const left=pn("Fundamentals monitor","weekly U.S. petroleum figures · click a row for its seasonal chart",t,stamp);
+  const sr=rows.find(r=>r.k===sk);
+  const seas=pn(sr?esc(sr.n):"Seasonal","this year against last year and the 5-year average and range",'<div class="cw"><canvas class="vch tall" id="cm_seas"></canvas></div>',stamp);
+  const vs=rows.filter(r=>r.vs5!=null&&r.u!=="%").map(r=>({l:r.n,v:r.vs5})).sort((a,b)=>b.v-a.v);
+  const right=pn("3-2-1 crack spread","refining margin from crude, gasoline and heating oil futures, $ a barrel",'<div class="cw"><canvas class="vch" id="cm_crack"></canvas></div>',cr.length?"Futures closes through "+fmtDate(cr[cr.length-1][0]):"")+pn("Against the 5-year average","this week vs the same week in the last five years",hbars(vs,v=>(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%"),stamp);
+  const bal=["prod","imp","exp"].filter(x=>ser[x]);
+  const balp=bal.length?pn("Crude balance","production, imports and exports, thousand barrels a day, 4-week average",'<div class="cw"><canvas class="vch" id="cm_bal"></canvas></div>',stamp):"";
+  const groups=[{n:"Energy",keys:Q.meta.filter(m=>m.g==="Energy"&&!m.u).map(m=>m.k)},{n:"Metals",keys:Q.meta.filter(m=>m.g==="Metals"&&!m.u).map(m=>m.k)},{n:"Agriculture",keys:Q.meta.filter(m=>m.g==="Agriculture"&&!m.u).map(m=>m.k)}];
+  const fut=pn("Commodity futures","front contracts · click a row to chart it",tableHTML(groups,["last","d1","w1","m3","ytd"],k,["Last","1D","1W","3M","YTD"]),stampOf(groups.flatMap(g=>g.keys)));
+  vv.innerHTML=head+'<div class="vg c3w"><div class="col">'+left+fut+'</div><div class="col">'+seas+chartPanel("CMDTY",k,{size:"mid"})+balp+'</div><div class="col c3r">'+right+'<div id="tipslot_CMDTY"></div></div></div>';
+  bindRows(vv,"CMDTY");
+  vv.querySelectorAll("tr[data-s]").forEach(r=>r.onclick=()=>{VTF.CMDS=r.dataset.s;renderView()});
+  if(sr&&ser[sk]){const S=ser[sk].seas;const y0=C.asof?+C.asof.slice(0,4):0;const wl=w=>MONTHS[Math.min(11,Math.floor((w-1)/4.35))];
+    drawMulti("cm_seas",[{pts:S.map(s=>[s[0],s[1]]),c:"#ffffff",n:String(y0),w:2},{pts:S.map(s=>[s[0],s[2]]),c:"#36c8e8",n:String(y0-1)},{pts:S.map(s=>[s[0],s[3]]),c:"#8a8478",n:"5-year average",dash:[4,3]},{pts:S.map(s=>[s[0],s[4]]),c:"#3a3a3a",n:"5-year low"},{pts:S.map(s=>[s[0],s[5]]),c:"#3a3a3a",n:"5-year high"}],{xlab:w=>wl(w),areaIdx:0})}
+  if(cr.length)drawMulti("cm_crack",[{pts:cr.slice(-130).map(c=>[c[0],c[1]]),c:"#dfe8ff",n:"3-2-1 crack"}],{xlab:d=>MONTHS[+d.slice(5,7)-1]});
+  if(bal.length){const ma=a=>a.map((p,i)=>[p[0],i>=3?(a[i][1]+a[i-1][1]+a[i-2][1]+a[i-3][1])/4:null]);const nm={prod:"Production",imp:"Imports",exp:"Exports"},cl={prod:"#dfe8ff",imp:"#36c8e8",exp:"#e84bd0"};
+    drawMulti("cm_bal",bal.map(x=>({pts:ma(ser[x].s).slice(-104),c:cl[x],n:nm[x]})),{xlab:d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4)})}
+  tipSel("CMDTY",k);
+  await finishChart("CMDTY",k);
+}
 
 /* ======================= PRED ======================= */
 const fmtUSD=v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":v>=1e3?"$"+Math.round(v/1e3)+"K":"$"+Math.round(v);
