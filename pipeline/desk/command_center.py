@@ -163,7 +163,7 @@ def ladder_rows(C):
     for L in plan.get("levels") or []:
         tags = list(L.get("tags") or [])
         note = L["note"] if plan_cur else f"{dlab(plan['for_session'])} plan level — " + L["note"]
-        rows.append({"p": L["es"], "k": "T" if L.get("kind") == "T" and plan_cur else "L", "lab": L["label"], "note": note,
+        rows.append({"p": L["es"], "k": "T" if L.get("kind") == "T" and plan_cur else "L", "t": "PIVOT" if L.get("kind") == "T" and plan_cur else "PLAN", "lab": L["label"], "note": note,
                      "tags": tags + ([] if plan_cur else [f"plan {dlab(plan['for_session'])}"]), "w": 2.5 if L.get("kind") == "T" else 1})
     im = C.S["im"].get("symbols") or {}
     if C.im_ok and im.get("SPX"):
@@ -171,17 +171,18 @@ def ladder_rows(C):
             v = im["SPX"].get(key) or {}
             if v.get("upper") and v.get("lower"):
                 ex = dlab(v["expiry"])
-                rows.append({"p": round(C.es_of_spx(v["upper"])), "k": "B", "lab": f"{C.es_of_spx(v['upper']):.0f}",
+                pre = "EM" if key == "daily" else "WK"
+                rows.append({"p": round(C.es_of_spx(v["upper"])), "k": "B", "t": pre + " HI", "lab": f"{C.es_of_spx(v['upper']):.0f}",
                              "note": f"Top of the {name} SPX expected range to {ex} ({v['upper']:,.2f}).", "tags": [f"range {ex}"]})
-                rows.append({"p": round(C.es_of_spx(v["lower"])), "k": "B", "lab": f"{C.es_of_spx(v['lower']):.0f}",
+                rows.append({"p": round(C.es_of_spx(v["lower"])), "k": "B", "t": pre + " LO", "lab": f"{C.es_of_spx(v['lower']):.0f}",
                              "note": f"Bottom of the {name} SPX expected range to {ex} ({v['lower']:,.2f}).", "tags": [f"range {ex}"]})
     es = (C.S["orb"].get("orb") or {}).get("ES") or {}
     if es.get("bars"):
         b = es["bars"]; hi = max(x[2] for x in b); lo = min(x[3] for x in b)
         ih = next(x[0] for x in b if x[2] == hi); il = next(x[0] for x in b if x[3] == lo)
         d = dlab(es["date"])
-        rows.append({"p": hi, "k": "P", "lab": f"{hi:.2f}", "note": f"{d} regular-session high ({pt_of_idx(es['date'], ih)}).", "tags": ["session"]})
-        rows.append({"p": lo, "k": "P", "lab": f"{lo:.2f}", "note": f"{d} regular-session low ({pt_of_idx(es['date'], il)}).", "tags": ["session"]})
+        rows.append({"p": hi, "k": "P", "t": "HOD", "lab": f"{hi:.2f}", "note": f"{d} regular-session high ({pt_of_idx(es['date'], ih)}).", "tags": ["session"]})
+        rows.append({"p": lo, "k": "P", "t": "LOD", "lab": f"{lo:.2f}", "note": f"{d} regular-session low ({pt_of_idx(es['date'], il)}).", "tags": ["session"]})
     bd = C.S["board"]
     for sym, keys in (("SPX", ("magnet", "call_wall", "put_wall")), ("SPY", ("magnet", "put_wall"))):
         for ex, lv in ((bd.get("levels") or {}).get(sym) or {}).items():
@@ -193,11 +194,11 @@ def ladder_rows(C):
                     continue
                 p = C.es_of_spx(x) if sym == "SPX" else C.es_of_spy(x)
                 nm = {"magnet": "biggest strike", "call_wall": "call wall", "put_wall": "put wall"}[k]
-                rows.append({"p": round(p), "k": "G", "lab": f"{p:.0f}", "note": f"{sym} {x:g} — {dlab(ex)} expiry {nm}.",
+                rows.append({"p": round(p), "k": "G", "t": {"magnet": "MAGNET", "call_wall": "CALL W", "put_wall": "PUT W"}[k], "lab": f"{p:.0f}", "note": f"{sym} {x:g} — {dlab(ex)} expiry {nm}.",
                              "tags": [f"gamma {bd.get('asof_label', '')}".strip()]})
     for L in (sw.get("darkpool") or {}).get("lines") or []:
         p = C.es_of_spy(L["spy"])
-        rows.append({"p": round(p), "k": "N", "lab": f"{p:.0f}", "note": f"SPY {L['label']} dark pool — {L['note']}.", "tags": ["dark pool"]})
+        rows.append({"p": round(p), "k": "N", "t": "DP", "lab": f"{p:.0f}", "note": f"SPY {L['label']} dark pool — {L['note']}.", "tags": ["dark pool"]})
     return rows, plan_cur
 
 
@@ -224,10 +225,46 @@ def ladder_window(C, rows):
     return out, px
 
 
+def ladder_h(rows):
+    return max(470, min(900, 14 * len(rows) + 60))
+
+
+def esmap_data(C, rows, px, plan_cur):
+    """Everything the ES MAP chart draws: today's ES 1-minute bars, every mapped level at its true ES price, the expected-range band."""
+    lo, hi = px * 0.955, px * 1.045
+    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140]} for r in rows if r.get("t") and lo <= r["p"] <= hi]
+    nxt = C.next_session
+    for ex, g in sorted((((C.S["board"].get("levels") or {}).get("SPX")) or {}).items()):
+        if nxt and ex < nxt:
+            continue
+        if g.get("flip") is not None:
+            p = round(C.es_of_spx(g["flip"]))
+            if lo <= p <= hi:
+                lv.append({"p": p, "t": "FLIP", "n": f"SPX {g['flip']:g} — {dlab(ex)} expiry gamma flip."})
+        break
+    es = (C.S["orb"].get("orb") or {}).get("ES") or {}
+    bars, t0, stamp = [], 390, ""
+    if es.get("bars"):
+        bars = [[b[0], b[2], b[3], b[4]] for b in es["bars"]]
+        t = datetime.fromisoformat(es["date"]).replace(hour=9, minute=30, tzinfo=ET).astimezone(PT)
+        t0 = t.hour * 60 + t.minute
+        stamp = dlab(es["date"]) + " session · 1-min"
+        if C.tape_day and es["date"] < C.tape_day:
+            stamp += " · older session"
+    em = None
+    d = (((C.S["im"].get("symbols") or {}).get("SPX") or {}).get("daily")) or {}
+    if C.im_ok and d.get("upper") and d.get("lower"):
+        em = [round(C.es_of_spx(d["lower"]), 2), round(C.es_of_spx(d["upper"]), 2), dlab(d["expiry"])]
+    day = [C.es["lo"], C.es["hi"]] if C.es and C.es.get("hi") and C.es.get("lo") else None
+    return {"px": px, "quote": ("quote " + C.es["label"] + " (delayed)") if C.es else "quote awaiting update", "stamp": stamp or "session bars awaiting update",
+            "bars": bars, "nb": 390, "t0": t0, "em": em, "day": day, "lv": lv,
+            "plan": "" if plan_cur else "plan from " + (dlab(((C.S["sweep"].get("plan") or {}).get("for_session"))) if (C.S["sweep"].get("plan") or {}).get("for_session") else "an earlier session")}
+
+
 def ladder_svg(C, rows, px):
     ps = [r["p"] for r in rows] + [px]
     top, bot = max(ps) + 12, min(ps) - 12
-    W, H = 560, max(470, min(900, 14 * len(rows) + 60))
+    W, H = 560, ladder_h(rows)
     y = lambda p: 18 + (top - p) / ((top - bot) or 1) * (H - 36)
     col = {"R": "#ff4d4d", "S": "#3ddc5c", "T": "#ffb000", "B": "#22c7e8", "P": "#e6e0cc", "G": "#ffb000", "N": "#a06ae0"}
     out = [f'<svg viewBox="0 0 {W} {H}" class="lad" role="img" aria-label="ES level ladder">',
@@ -323,8 +360,8 @@ def build(S, now=None):
         if C.im_ok and v.get("upper"):
             bands_txt.append(f'{dlab(v["expiry"])} SPX expected range in ES ({C.es_of_spx(v["lower"]):.0f}–{C.es_of_spx(v["upper"]):.0f})')
     ladder = sec("ladder", "ES MAP", "one ladder · plan + gamma + expected range + dark pool, all in ES points",
-      f'''<div class="two"><div class="card">{ladder_svg(C, lrows, px)}
-  <p class="lg"><span style="color:#22c7e8">▮</span> {E(" · ".join(bands_txt) or "expected range awaiting update")} · <span style="color:#a06ae0">▮</span> futures day range · dashed = gamma, expected range and dark pool · white = ES last</p></div>
+      f'''<div class="two"><div class="card"><div class="esc" style="aspect-ratio:560/{ladder_h(lrows)}"><canvas role="img" aria-label="ES today with every mapped level"></canvas><button type="button" class="esc-more esc-up" hidden></button><button type="button" class="esc-more esc-dn" hidden></button><noscript>{ladder_svg(C, lrows, px)}</noscript></div>
+  <div class="lgw"><p class="lg lgs" aria-hidden="true"><span style="color:#22c7e8">▮</span> {E(" · ".join(bands_txt) or "expected range awaiting update")} · <span style="color:#a06ae0">▮</span> futures day range · dashed = gamma, expected range and dark pool · white = ES last</p><div class="lg esc-key"></div></div></div>
   <div class="card esr-card"><div class="esr-in"><div class="ux-tw esr"><table class="t esr-t"><thead><tr><th>ES</th><th>Why it matters</th><th class="r">SPY≈</th><th class="r">vs ES</th></tr></thead><tbody>{lad_rows}</tbody></table></div>
   <p class="lg esr-fn">ES = SPX {C.basis:+.1f} ({E(C.basis_note)}) · SPY = SPX ÷ {C.ratio:.4f} · conversions are approximate.</p>
   <button class="ux-more esr-more" type="button" hidden></button></div></div></div>''',
@@ -488,6 +525,7 @@ def build(S, now=None):
 if(!n){a.textContent='next sweep';b.textContent='calendar awaiting update';c.textContent='';return}let s=Math.floor((Date.parse(n.t)-now)/1000);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
 a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';b.textContent=n.n;const r=ev.filter(e=>Date.parse(e.t)>Date.parse(n.t)).slice(0,3).map(e=>e.pt);c.textContent=n.pt+(r.length?' · then '+r.join(' · '):'')};f();setInterval(f,1000)})()</script>''')
     imx = {k: v for k, v in (S["im"] or {}).items() if k in ("generated_pt", "session_for", "week_expiry", "symbols")}
+    em_tag = '<script id="cc-esmap" type="application/json">' + json.dumps(esmap_data(C, rows, px, plan_cur), ensure_ascii=False).replace("</", "<\\/") + "</script>"
     im_tag = ('<script id="cc-im" type="application/json">' + json.dumps(imx, ensure_ascii=False).replace("</", "<\\/") + "</script>") if imx.get("symbols") else ""
     orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>"
 
@@ -497,7 +535,7 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
 <div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#ladder">ES MAP</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
 {rail}{hero}{ladder}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
 <footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
-</main>{js}{orb_js}{im_tag}</body></html>'''
+</main>{js}{em_tag}{orb_js}{im_tag}</body></html>'''
     return page
 
 

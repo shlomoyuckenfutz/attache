@@ -82,3 +82,10 @@ tr.esr-h{display:none}
 }
 @media(max-width:900px){.esr-card .esr-more{order:1}.esr-card .esr-fn{order:2}.esr-in{display:flex;flex-direction:column}}
 .esr-card .esr-more[hidden]{display:none}
+/* ES MAP chart: fills the same box the ladder svg used (aspect ratio is set inline from the same formula) */
+.esc{position:relative;width:100%;display:block}.esc canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.esc .esc-more{position:absolute;min-height:0!important;height:15px;padding:0 4px;margin:0;background:#000;color:var(--amb);border:1px dashed var(--ln2);border-radius:2px;font:9.5px 'DejaVu Sans Mono',Consolas,monospace;line-height:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esc .esc-more:hover{border-color:var(--amb2)}.esc .esc-more[hidden]{display:none}
+.lgw{position:relative}.lgs{visibility:hidden}.esc-key{position:absolute;left:0;right:0;top:0;margin-top:6px;overflow:hidden;font-size:10px;display:flex;flex-wrap:wrap;gap:1px 9px;align-content:flex-start}
+.esk{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.esk i{display:inline-block;width:8px;height:3px}.esk+.esk{margin-left:-3px}
+@media(max-width:900px){.esc .esc-more{height:18px;line-height:16px;font-size:10px}}
