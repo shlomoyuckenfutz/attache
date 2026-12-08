@@ -219,6 +219,16 @@ td.sess{white-space:nowrap;line-height:1.25}
  .btn{min-height:36px;min-width:36px}
  .wgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 }
+
+.qtabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 2px 8px}
+.vg.c2s{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.scrollbox{max-height:620px;overflow:auto}
+.seasx td,.seasx th{white-space:nowrap}
+table.mbm td,table.mbm th{text-align:center;min-width:44px}
+table.mbm tr.med td{font-weight:600;border-bottom:1px solid #333}
+@media(max-width:800px){.vg.c2s{grid-template-columns:1fr}.scrollbox{max-height:420px}}
+.vch.tall{height:340px}
+@media(max-width:800px){.vch.tall{height:300px}table.mbm tr.r td{padding-top:10px;padding-bottom:10px}}
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -974,8 +984,9 @@ function drawMulti(cid,seriesList,opt){
   const xs=seriesList[0].pts;let lastLab="",lastX=-99;c.fillStyle="#7d8799";c.textBaseline="alphabetic";
   xs.forEach((p,i)=>{const lab=opt.xlab?opt.xlab(p[0],i):String(p[0]).slice(2,7).replace("-","/");const x=X(i);
     if(lab!==lastLab&&x-lastX>(W<520?46:64)){c.fillText(lab,Math.max(PL,x-12),H-6);lastLab=lab;lastX=x}});
-  seriesList.forEach((s,si)=>{
-    if(si===0&&opt.area!==false){const gr=c.createLinearGradient(0,PT2,0,PT2+ph);gr.addColorStop(0,"rgba(38,78,170,.55)");gr.addColorStop(1,"rgba(6,12,36,.10)");
+  const AI=opt.areaIdx||0,ord=seriesList.map((s,i)=>i);if(opt.drawOrder==="reverse")ord.reverse();
+  ord.forEach(si=>{const s=seriesList[si];
+    if(si===AI&&opt.area!==false){const gr=c.createLinearGradient(0,PT2,0,PT2+ph);gr.addColorStop(0,"rgba(38,78,170,.55)");gr.addColorStop(1,"rgba(6,12,36,.10)");
       c.beginPath();let st=false;s.pts.forEach((p,i)=>{if(p[1]==null)return;st?c.lineTo(X(i),Y(p[1])):(c.moveTo(X(i),Y(p[1])),st=true)});
       c.lineTo(X(s.pts.length-1),PT2+ph);c.lineTo(X(0),PT2+ph);c.closePath();c.fillStyle=gr;c.fill()}
     c.beginPath();let st=false;s.pts.forEach((p,i)=>{if(p[1]==null)return;st?c.lineTo(X(i),Y(p[1])):(c.moveTo(X(i),Y(p[1])),st=true)});
@@ -1234,12 +1245,46 @@ async function viewSent(vv){
     '<div class="note">Momentum: S&amp;P 500 vs its 125-day average. Volatility: VIX vs its 50-day average (higher VIX = more fear). Term structure: 9-day vs 30-day vs 3-month VIX. Safe haven: stocks vs long bonds over 20 days. Junk bonds: high-yield vs Treasuries over 20 days. Breadth: share of large caps above their 50-day average. Put/call is not included: no free daily series.</div>';
   const bars=pn("Components","score 0–100",'<div class="pb">'+comps.map(c=>'<div class="hbar"><span>'+esc(c.n)+'</span><span class="t"><i style="width:'+(c.score||0)+'%;background:'+(c.score<45?"#d8434a":c.score>55?"#2fae57":"#c9c2a8")+'"></i></span><span>'+(c.score??"—")+"</span></div>").join("")+"</div>","");
   const center=chartPanel("SENT",k);
-  vv.innerHTML='<div class="vg c3"><div class="col">'+g+bars+'</div><div class="col">'+center+'</div><div class="col c3r">'+pn("Sentiment components","each reading in plain words",ct,genPT(S.gen))+"</div></div>";
+  const SH=S.hist||[];
+  const hp=SH.length>20?pn("Sentiment over the past year","composite score 0–100 (white) · 25 / 75 lines mark the extremes",'<div class="cw"><canvas class="vch mid" id="sent_hist"></canvas></div>',"Daily closes through "+dISO(SH[SH.length-1][0])):"";
+  const hp2=SH.length>20?pn("Score vs the S&amp;P 500","the S&amp;P 500 close over the same days",'<div class="cw"><canvas class="vch" id="sent_spx"></canvas></div>',""):"";
+  vv.innerHTML='<div class="vg c3"><div class="col">'+g+bars+'</div><div class="col">'+center+hp+hp2+'</div><div class="col c3r">'+pn("Sentiment components","each reading in plain words",ct,genPT(S.gen))+"</div></div>";
   drawGauge("sent_g",S.score,S.zone);
+  if(SH.length>20){const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
+    drawMulti("sent_hist",[{pts:SH.map(h=>[h[0],h[1]]),c:"#ffffff",n:"Sentiment score"},{pts:SH.map(h=>[h[0],75]),c:"rgba(47,174,87,.6)",dash:[3,3]},{pts:SH.map(h=>[h[0],25]),c:"rgba(216,67,74,.6)",dash:[3,3]}],{xlab:xl});
+    drawMulti("sent_spx",[{pts:SH.map(h=>[h[0],h[2]]),c:"#dfe8ff",n:"S&P 500"}],{xlab:xl});}
   await finishChart("SENT",k);
 }
 
 /* ======================= GRPS ======================= */
+
+/* rotation map (relative rotation: strength vs its 50-day average, and 10-day momentum of that) */
+function rrgOf(line){const v=line.map(p=>p[1]);if(v.length<75)return null;const ratio=[];
+  for(let i=49;i<v.length;i++){let s=0;for(let j=i-49;j<=i;j++)s+=v[j];ratio.push(100*v[i]/(s/50))}
+  const out=[];for(let i=10;i<ratio.length;i++)out.push([ratio[i],100*ratio[i]/ratio[i-10]]);return out}
+const QUAD=(x,y)=>x>=100?(y>=100?"Leading":"Weakening"):(y>=100?"Improving":"Lagging");
+const QCOL={Leading:"#2fae57",Weakening:"#ff9f1a",Lagging:"#d8434a",Improving:"#36c8e8"};
+function drawRRG(cid,items,sel,onPick){
+  const el=document.getElementById(cid);if(!el)return;
+  const r=el.getBoundingClientRect(),dpr=window.devicePixelRatio||1;el.width=Math.round(r.width*dpr);el.height=Math.round(r.height*dpr);
+  const c=el.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height,font=getComputedStyle(document.body).fontFamily;
+  c.fillStyle="#000";c.fillRect(0,0,W,H);
+  const xs=items.flatMap(i=>i.tail.map(p=>p[0])),ys=items.flatMap(i=>i.tail.map(p=>p[1]));
+  const dx=Math.max(1,...xs.map(x=>Math.abs(x-100)))*1.15,dy=Math.max(0.5,...ys.map(y=>Math.abs(y-100)))*1.15;
+  const PL=30,PR=10,PT=10,PB=22,pw=W-PL-PR,ph=H-PT-PB;
+  const X=x=>PL+(x-(100-dx))/(2*dx)*pw,Y=y=>PT+((100+dy)-y)/(2*dy)*ph;
+  [["Improving",PL,PT],["Leading",X(100),PT],["Lagging",PL,Y(100)],["Weakening",X(100),Y(100)]].forEach(([q,x,y])=>{c.fillStyle=QCOL[q]+"14";c.fillRect(x,y,pw/2,ph/2);c.fillStyle=QCOL[q];c.font="10px "+font;c.globalAlpha=.8;c.fillText(q.toUpperCase(),x+6,y+14);c.globalAlpha=1});
+  c.strokeStyle="#333";c.setLineDash([1,3]);c.beginPath();c.moveTo(X(100),PT);c.lineTo(X(100),PT+ph);c.moveTo(PL,Y(100));c.lineTo(PL+pw,Y(100));c.stroke();c.setLineDash([]);
+  c.fillStyle="#7d8799";c.font="9.5px "+font;c.fillText("relative strength →",PL+pw-100,H-6);c.save();c.translate(10,PT+ph/2+40);c.rotate(-Math.PI/2);c.fillText("momentum →",0,0);c.restore();
+  const hit=[];
+  items.forEach(it=>{const col=QCOL[QUAD(...it.tail[it.tail.length-1])];const on=it.k===sel;
+    c.strokeStyle=col;c.globalAlpha=on?1:.55;c.lineWidth=on?2:1;c.beginPath();it.tail.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();
+    it.tail.forEach((p,i)=>{c.fillStyle=col;c.beginPath();c.arc(X(p[0]),Y(p[1]),i===it.tail.length-1?(on?5:4):1.6,0,Math.PI*2);c.fill()});
+    const [lx,ly]=it.tail[it.tail.length-1];c.globalAlpha=1;c.lineWidth=1;c.fillStyle=on?"#fff":"#d5ddef";c.font=(on?"bold ":"")+"10px "+font;c.fillText(it.k,X(lx)+6,Y(ly)-5);hit.push([X(lx),Y(ly),it.k])});
+  el.onclick=e=>{const b=el.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=900;hit.forEach(([x,y,k])=>{const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=k}});if(best&&onPick)onPick(best)};
+  el.style.cursor="pointer";
+}
+
 async function viewGrps(vv){
   const G=VD.v_grp||{};const rows=(G.rows||[]).slice();const k=VSEL.GRPS;
   const sortKey=VTF["GRPS_sort"]||"rs3m";
@@ -1258,8 +1303,24 @@ async function viewGrps(vv){
   const lead=sorted.filter(r=>r.rs3m!=null);
   const ll=pn("Leaders &amp; laggards","by 3-month relative strength",'<div class="pb"><div class="mut" style="font-size:10px;letter-spacing:.08em">LEADERS</div>'+lead.slice(0,5).map(r=>'<div class="hbar r" data-k="'+r.k+'" style="cursor:pointer"><span>'+esc(r.n)+'</span><span class="t"><i style="width:'+Math.min(100,Math.abs(r.rs3m)/Math.max(1,...lead.map(x=>Math.abs(x.rs3m)))*100)+'%;background:#2fae57"></i></span><span>'+chg(r.rs3m,"px")+"</span></div>").join("")+
     '<div class="mut" style="font-size:10px;letter-spacing:.08em;margin-top:6px">LAGGARDS</div>'+lead.slice(-5).reverse().map(r=>'<div class="hbar r" data-k="'+r.k+'" style="cursor:pointer"><span>'+esc(r.n)+'</span><span class="t"><i style="width:'+Math.min(100,Math.abs(r.rs3m)/Math.max(1,...lead.map(x=>Math.abs(x.rs3m)))*100)+'%;background:#d8434a"></i></span><span>'+chg(r.rs3m,"px")+"</span></div>").join("")+"</div>","");
-  vv.innerHTML='<div class="vg c21"><div class="col">'+left+'</div><div class="col">'+center+rs+ll+"</div></div>";
+  const secs=rows.filter(r=>r.grp==="Sector"&&r.rsline);
+  const rr=secs.map(r=>{const q=rrgOf(r.rsline);return q?{k:r.k,n:r.n,tail:[20,15,10,5,0].map(b=>q[q.length-1-b]).filter(Boolean),prev:q[q.length-6]}:null}).filter(Boolean);
+  const chgd=rr.filter(x=>x.prev&&QUAD(...x.prev)!==QUAD(...x.tail[x.tail.length-1]));
+  const rot=rr.length?pn("Sector rotation map","strength vs S&amp;P 500 (right = stronger) against its momentum (up = improving) · tails = last 4 weeks · click a dot",'<div class="cw"><canvas class="vch tall" id="grp_rrg"></canvas></div>'+
+    '<div class="pb" style="font-size:11px">'+(chgd.length?'<b class="am">Changed this week:</b> '+chgd.map(x=>esc(x.n)+" "+QUAD(...x.prev).toLowerCase()+' → <b style="color:'+QCOL[QUAD(...x.tail[x.tail.length-1])]+'">'+QUAD(...x.tail[x.tail.length-1]).toLowerCase()+"</b>").join(" · "):'<span class="mut">No sector changed quadrant this week.</span>')+"</div>",
+    "Daily closes through "+dISO(secs[0].rsline[secs[0].rsline.length-1][0])):"";
+  const wkp=secs.length?pn("Week by week","sector ETF returns by calendar week · latest week on the right",'<div class="pb" id="grp_wk"></div>',""):"";
+  vv.innerHTML='<div class="vg c21"><div class="col">'+left+wkp+'</div><div class="col">'+rot+center+rs+ll+"</div></div>";
   bindRows(vv,"GRPS");
+  if(rr.length)drawRRG("grp_rrg",rr,k,x=>vpick("GRPS",x,true));
+  (async()=>{const el=$("#grp_wk");if(!el)return;const ss=await Promise.all(secs.map(r=>series(r.k)));
+    const wk={};secs.forEach((r,i)=>{const d=(ss[i]||{}).d||[];const byW={};d.forEach(b=>{byW[monOf(b[0])]=b[4]});const ws=Object.keys(byW).sort().slice(-9);
+      wk[r.k]=ws.slice(1).map((w,j)=>[w,(byW[w]/byW[ws[j]]-1)*100])});
+    const cols=(wk[secs[0].k]||[]).map(x=>x[0]);if(!cols.length){el.closest(".pn").remove();return}
+    const cell=v=>{if(v==null||!isFinite(v))return'<td class="mut">—</td>';const a=Math.min(1,Math.abs(v)/4);return '<td style="background:'+(v>=0?"rgba(47,174,87,":"rgba(216,67,74,")+(0.1+a*0.6).toFixed(2)+')">'+(v>0?"+":"")+v.toFixed(1)+"</td>"};
+    el.innerHTML='<div style="overflow-x:auto"><table class="vt2 heat mbm"><thead><tr><th style="text-align:left">Sector</th>'+cols.map(w=>"<th>"+dISO(w).slice(0,-3)+"</th>").join("")+"</tr></thead><tbody>"+
+      secs.map(r=>'<tr class="r'+(r.k===k?" on":"")+'" data-k="'+r.k+'"><td style="text-align:left">'+esc(r.n)+"</td>"+(wk[r.k]||[]).map(x=>cell(x[1])).join("")+"</tr>").join("")+'</tbody></table></div><div class="note" style="padding-left:0">Columns are weeks starting Monday; the latest week may be partial.</div>';
+    el.querySelectorAll("tr.r").forEach(t=>t.addEventListener("click",()=>vpick("GRPS",t.dataset.k,true)))})();
   await finishChart("GRPS",k);
   if(sel&&sel.rsline)drawMulti("grp_rs",[{pts:sel.rsline,c:"#dfe8ff",n:"RS line"}],{xlab:d=>MONTHS[+d.slice(5,7)-1]});
 }
@@ -1267,26 +1328,44 @@ async function viewGrps(vv){
 /* ======================= SEAS ======================= */
 async function viewSeas(vv){
   await vload("v_seas");
-  const S=(VD.v_seas||{}).k||{};const k=S[VSEL.SEAS]?VSEL.SEAS:"SPX";VSEL.SEAS=k;const s=S[k];
-  const pickGroups=[["Indexes & futures",["SPX","NDX","DJI","RUT","SPY","QQQ","IWM","ES","NQ","YM","RTY"]],["Commodities & FX",["GOLD","SILVER","COPPER","WTI","BRENT","NG","CORN","WHEAT","SOY","COFFEE","SUGAR","COCOA","CATTLE","HOGS","DXY","EURUSD","USDJPY"]],["Rates, credit, volatility, crypto",["US10Y","ZN","ZB","TLT","HYG","VIX","BTC"]],["Sectors & industries",Object.keys(S).filter(x=>/^XL|^SMH|^SOXX|^IGV|^XBI|^KRE|^XHB|^ITB|^XRT|^GDX|^XME|^COPX|^URA|^TAN|^PBW|^JETS|^ITA|^ARKK/.test(x))]];
-  let list='<table class="vt2"><thead><tr><th>Ticker</th><th>History from</th><th>Years</th></tr></thead><tbody>';
-  for(const [g,ks] of pickGroups){const rows=[...new Set(ks)].filter(x=>S[x]).map(x=>'<tr class="r'+(x===k?" on":"")+'" data-k="'+x+'"><td>'+esc((meta(x)||{}).n||x)+'<span class="cd">'+x+"</span></td><td>"+dISO(S[x].from)+"</td><td>"+S[x].years+"</td></tr>");
-    if(rows.length)list+='<tr class="gr"><td colspan="3">'+g+"</td></tr>"+rows.join("")}
+  const S=(VD.v_seas||{}).k||{};const k=S[VSEL.SEAS]?VSEL.SEAS:"SPY";VSEL.SEAS=k;const s=S[k];
+  const cm=new Date().getMonth()+1,nm=cm%12+1;
+  const nm_=x=>esc((meta(x)||{}).n||x);
+  const quick=[["SPY","SPY"],["QQQ","QQQ"],["IWM","IWM"],["GOLD","Gold"],["WTI","Oil"],["BTC","Bitcoin"]].filter(q=>S[q[0]]);
+  const qbar='<div class="qtabs">'+quick.map(([x,l])=>'<button class="btn'+(x===k?" on":"")+'" data-k="'+x+'">'+l+"</button>").join("")+'<span class="mut" style="margin-left:8px;font-size:10.5px">or type any ticker in the command bar</span></div>';
+  const pickGroups=[["1) Indexes",["SPX","NDX","DJI","RUT","SPY","QQQ","IWM"]],["2) Index futures",["ES","NQ","YM","RTY"]],["3) Sectors",Object.keys(S).filter(x=>/^XL/.test(x))],["4) Industries",Object.keys(S).filter(x=>/^(SMH|SOXX|IGV|XBI|KRE|XHB|ITB|XRT|GDX|XME|COPX|URA|TAN|PBW|JETS|ITA|ARKK)$/.test(x))],["5) Commodities",["GOLD","SILVER","COPPER","WTI","BRENT","NG","CORN","WHEAT","SOY","COFFEE","SUGAR","COCOA","CATTLE","HOGS"]],["6) Rates, dollar, volatility, crypto",["US10Y","ZN","ZB","TLT","HYG","DXY","EURUSD","USDJPY","VIX","BTC"]]];
+  const mo=(x,m)=>(S[x].months||[]).find(z=>z.m===m)||{};
+  let list='<table class="vt2 seasx"><thead><tr><th>Market</th><th>'+MONTHS[cm-1]+'</th><th>% up</th><th>'+MONTHS[nm-1]+'</th><th>% up</th><th>Best</th><th>Worst</th></tr></thead><tbody>';
+  for(const [g,ks] of pickGroups){const rows=[...new Set(ks)].filter(x=>S[x]).map(x=>{const a=mo(x,cm),b=mo(x,nm);
+      return '<tr class="r'+(x===k?" on":"")+'" data-k="'+x+'"><td>'+nm_(x)+'<span class="cd">'+x+"</span></td><td>"+chg(a.avg,"px")+"</td><td>"+(a.hit==null?"—":a.hit+"%")+"</td><td>"+chg(b.avg,"px")+"</td><td>"+(b.hit==null?"—":b.hit+"%")+'</td><td class="up">'+(S[x].best?MONTHS[S[x].best-1]:"—")+'</td><td class="dn">'+(S[x].worst?MONTHS[S[x].worst-1]:"—")+"</td></tr>"});
+    if(rows.length)list+='<tr class="gr"><td colspan="7">'+g+"</td></tr>"+rows.join("")}
   list+="</tbody></table>";
-  const left=pn("Seasonality by ticker","click a ticker · years = full past years used",list,genPT((VD.v_seas||{}).gen));
-  const cm=new Date().getMonth()+1;
-  const mon=pn("Average return by month",esc((meta(k)||{}).n||k)+" · past full years vs "+(s?s.cur_year:""),'<div class="cw"><canvas class="vch mid" id="seas_mon"></canvas></div><div class="note">Bars = average return of that month over past full years (green up, red down). Blue = this year so far. Small figure under each month = share of those years that closed up.</div>'+
-    (s?'<table class="vt2"><thead><tr><th>Month</th>'+MONTHS.map((m,i)=>'<th'+(i+1===cm?' class="am"':"")+">"+m+"</th>").join("")+"</tr></thead><tbody><tr><td>Average</td>"+s.months.map(x=>"<td>"+chg(x.avg,"px")+"</td>").join("")+"</tr><tr><td>% years up</td>"+s.months.map(x=>"<td>"+(x.hit==null?"—":x.hit+"%")+"</td>").join("")+"</tr><tr><td>"+(s.cur_year)+"</td>"+s.months.map(x=>"<td>"+chg(x.cur,"px")+"</td>").join("")+"</tr></tbody></table>":""),
-    s?"Lookback "+dISO(s.from)+" – "+dISO(s.to)+" · "+s.years+" full years":"awaiting update");
-  const path=pn("Year path vs average",s?s.cur_year+" (white) vs average of "+s.years+" past years (magenta) · indexed to 100 at the first session of the year":"",'<div class="cw"><canvas class="vch mid" id="seas_path"></canvas></div>',"");
-  const wk=pn("Week of year","average weekly-bucketed daily return and share of up days",'<div class="cw"><canvas class="vch" id="seas_wk"></canvas></div>',"");
+  const left=pn("Seasonality across markets","average return of this month and next · share of past years up · click a row",'<div class="scrollbox">'+list+"</div>",genPT((VD.v_seas||{}).gen));
+  const ttl=nm_(k)+' <span class="cd">'+k+"</span>";
+  const mon=pn("Average return by month",ttl+(s?" · "+s.years+" full years since "+s.from.slice(0,4):""),'<div class="cw"><canvas class="vch mid" id="seas_mon"></canvas></div><div class="note">Bars = average return of each month over past full years; '+MONTHS[cm-1]+' is outlined. Blue = this year. The figure under each month = share of those years that closed the month up.</div>',
+    s?"Lookback "+dISO(s.from)+" – "+dISO(s.to):"awaiting update");
+  let rankTxt="";
+  if(s&&s.cur_path&&s.cur_path.length&&s.ypaths){const i=s.cur_path.length-1,cur=s.cur_path[i];const ys=Object.values(s.ypaths).map(p=>p[Math.min(i,p.length-1)]).filter(v=>v!=null);
+    if(ys.length)rankTxt=" · this year ranks "+(ys.filter(v=>v>cur).length+1)+" of "+(ys.length+1)+" at this date"}
+  const path=pn("This year against past years",s?s.cur_year+" (white) vs average of "+s.years+" years (magenta) and each past year (grey)"+rankTxt:"",'<div class="cw"><canvas class="vch mid" id="seas_path"></canvas></div><div class="note">Each line is one year, indexed to 100 at the first session of that year.</div>',"");
+  let heat="";
+  if(s&&s.grid){const yrs=Object.keys(s.grid).sort().reverse();
+    const med=[];for(let m=0;m<12;m++){const v=yrs.map(y=>s.grid[y][m]).filter(x=>x!=null).sort((a,b)=>a-b);med.push(v.length?v[Math.floor(v.length/2)]:null)}
+    const cell=v=>{if(v==null)return'<td class="mut">—</td>';const a=Math.min(1,Math.abs(v)/6);return '<td style="background:'+(v>=0?"rgba(47,174,87,":"rgba(216,67,74,")+(0.12+a*0.6).toFixed(2)+')">'+(v>0?"+":"")+v.toFixed(1)+"</td>"};
+    const yr=y=>{let t=1,n=0;s.grid[y].forEach(v=>{if(v!=null){t*=1+v/100;n++}});return n?(t-1)*100:null};
+    heat='<div style="overflow-x:auto"><table class="vt2 heat mbm"><thead><tr><th></th>'+MONTHS.map((m,i)=>"<th"+(i+1===cm?' class="am"':"")+">"+m+"</th>").join("")+"<th>Year</th></tr></thead><tbody>"+
+      '<tr class="med"><td>Median</td>'+med.map(cell).join("")+"<td></td></tr>"+yrs.map(y=>"<tr><td>"+y+"</td>"+s.grid[y].map(cell).join("")+cell(yr(y))+"</tr>").join("")+"</tbody></table></div>";}
+  const mbm=heat?pn("Month by month","% change · "+ttl,heat,s?"Monthly closes through "+dISO(s.to):""):"";
+  const wk=pn("Week of year","average daily return by week",'<div class="cw"><canvas class="vch" id="seas_wk"></canvas></div>',"");
   const dom=pn("Day of month","average daily return by calendar day",'<div class="cw"><canvas class="vch" id="seas_dom"></canvas></div>',"");
-  vv.innerHTML='<div class="vg c2"><div class="col">'+left+'</div><div class="col">'+mon+path+'<div class="vg c2">'+wk+dom+"</div></div></div>";
+  vv.innerHTML=qbar+'<div class="vg c2s"><div class="col">'+left+'</div><div class="col">'+mon+path+"</div></div>"+mbm+'<div class="vg c2">'+wk+dom+"</div>";
   bindRows(vv,"SEAS");
+  vv.querySelectorAll(".qtabs button[data-k]").forEach(b=>b.addEventListener("click",()=>vpick("SEAS",b.dataset.k)));
   if(!s)return;
-  drawBars("seas_mon",s.months.map(x=>({l:MONTHS[x.m-1],v:x.avg,v2:x.cur,hl:false,sub:x.hit!=null?x.hit+"%":null})),{pct:true,sub:true});
+  drawBars("seas_mon",s.months.map(x=>({l:MONTHS[x.m-1],v:x.avg,v2:x.cur,hl:x.m===cm,sub:x.hit!=null?x.hit+"%":null})),{pct:true,sub:true});
   const idx=a=>a.map((v,i)=>[i+1,v]);
-  drawMulti("seas_path",[{pts:idx(s.cur_path),c:"#dfe8ff",n:String(s.cur_year)},{pts:idx(s.avg_path),c:"#e84bd0",n:"average"}],{area:true,xlab:(x,i)=>{const d=new Date(Date.UTC(s.cur_year,0,1+Math.round(i*1.45)));return MONTHS[d.getUTCMonth()]}});
+  const past=Object.entries(s.ypaths||{}).map(([y,p])=>({pts:idx(p),c:"rgba(150,150,150,.35)",w:1}));
+  drawMulti("seas_path",[{pts:idx(s.cur_path),c:"#ffffff",n:String(s.cur_year),w:1.6},{pts:idx(s.avg_path),c:"#e84bd0",n:"average",w:1.4},...past],{areaIdx:0,drawOrder:"reverse",xlab:(x,i)=>{const d=new Date(Date.UTC(s.cur_year,0,1+Math.round(i*1.45)));return MONTHS[d.getUTCMonth()]}});
   const cw=new Date();const wkNow=Math.ceil((((cw-new Date(cw.getFullYear(),0,1))/86400000)+new Date(cw.getFullYear(),0,1).getDay()+1)/7);
   drawBars("seas_wk",s.woy.map(x=>({l:String(x.w),v:x.avg,hl:x.w===wkNow})),{pct:true});
   drawBars("seas_dom",s.dom.map(x=>({l:String(x.d),v:x.avg,hl:x.d===cw.getDate()})),{pct:true});

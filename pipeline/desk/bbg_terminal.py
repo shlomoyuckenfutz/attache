@@ -99,7 +99,7 @@ def fetch_2y():
 
 def day_epoch(ds, hour=13):
     d = datetime.strptime(ds, "%Y-%m-%d").replace(hour=hour, tzinfo=PT)
-    return int(d.timestamp())
+    return min(int(d.timestamp()), int(time.time()))  # a session still trading abroad is stamped "now", never in the future
 
 
 def stats(key, kind, daily, intra, prev_hint):
@@ -313,6 +313,23 @@ def batch(symbols, period, interval):
             rows = _frame_rows(sub, interval != "1d")
             if rows:
                 res[s] = rows
+    # batches sometimes drop symbols silently: retry the missing ones once in small chunks
+    missing = [s for s in syms if s not in res]
+    for i in range(0, len(missing), 12):
+        chunk = missing[i:i + 12]
+        try:
+            df = yf.download(chunk, period=period, interval=interval, auto_adjust=False, progress=False,
+                             group_by="ticker", threads=False)
+        except Exception:
+            continue
+        for s in chunk:
+            try:
+                sub = df[s].dropna(how="all")
+            except Exception:
+                continue
+            rows = _frame_rows(sub, interval != "1d")
+            if rows:
+                res[s] = rows
     return res
 
 
@@ -453,6 +470,11 @@ def main():
             intra = intra_raw.get(sym) if key in INTRADAY else None
         sfile = OUT / f"s_{key}.json"
         if daily:
+            # the feed sometimes withholds the latest close after publishing it: keep newer rows we already had
+            prevs = jload(sfile) or {}
+            newer = [r for r in (prevs.get("d") or []) if r[0] > daily[-1][0]]
+            if newer:
+                daily = daily + [list(r[:5]) + [0] for r in newer]
             series = {"k": key, "d": [r[:5] for r in daily[-520:]], "i": intra or []}
             sfile.write_text(json.dumps(series, separators=(",", ":")), encoding="utf-8")
         else:

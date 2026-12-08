@@ -226,6 +226,41 @@ def sentiment(H, brd):
                           "read": f"{h[-1]:.0f}% of the {brd['universe_n']}-stock basket is above its 50-day average",
                           "asof": brd.get("asof")})
 
+    def pser(pairs, invert=False, days=260):
+        out = {}
+        vals = [v for _, v in pairs]
+        for i in range(max(0, len(pairs) - days), len(pairs)):
+            sc = percentile(vals[max(0, i - 755):i + 1], vals[i])
+            if sc is not None:
+                out[pairs[i][0]] = 100 - sc if invert else sc
+        return out
+
+    hs = []
+    try:
+        if len(spx) > 200:
+            vals = [c for _, c in spx]; m = sma(vals, 125)
+            hs.append(pser([(spx[i][0], vals[i] / m[i] - 1) for i in range(len(vals)) if m[i]]))
+        if len(vix) > 60:
+            vals = [c for _, c in vix]; m = sma(vals, 50)
+            hs.append(pser([(vix[i][0], vals[i] / m[i] - 1) for i in range(len(vals)) if m[i]], True))
+        if vix and v9 and v3:
+            dv, d9, d3 = by_date(vix), by_date(v9), by_date(v3)
+            cm = sorted(set(dv) & set(d9) & set(d3))
+            hs.append(pser([(d, (d9[d] / dv[d] + dv[d] / d3[d]) / 2) for d in cm], True))
+        for a, b in (("SPY", "TLT"), ("HYG", "IEF")):
+            ma, mb = by_date(cl(a)), by_date(cl(b)); cm = sorted(set(ma) & set(mb))
+            if len(cm) > 60:
+                hs.append(pser([(cm[i], pct(ma[cm[i - 20]], ma[cm[i]]) - pct(mb[cm[i - 20]], mb[cm[i]])) for i in range(20, len(cm))]))
+        if brd and brd.get("hist"):
+            hs.append({x["d"]: round(x["a50"]) for x in brd["hist"] if x.get("a50") is not None})
+    except Exception:
+        hs = []
+    hist = []
+    for d, px in spx[-260:]:
+        v = [h[d] for h in hs if d in h]
+        if len(v) >= 4:
+            hist.append([d, round(sum(v) / len(v)), rnd(px, 2)])
+
     def zone(s):
         if s is None:
             return None
@@ -235,7 +270,7 @@ def sentiment(H, brd):
         c["zone"] = zone(c.get("score"))
     scores = [c["score"] for c in comps if c.get("score") is not None]
     comp = round(sum(scores) / len(scores)) if scores else None
-    return {"score": comp, "zone": zone(comp), "components": comps}
+    return {"score": comp, "zone": zone(comp), "components": comps, "hist": hist}
 
 
 # ---------------------------------------------------------------- groups
@@ -269,6 +304,9 @@ def groups(H, sector_list, industry_list):
 
 
 # ---------------------------------------------------------------- seasonality
+SEAS_QUICK = {"SPY", "QQQ", "IWM", "GOLD", "WTI", "BTC", "SPX", "NDX"}
+
+
 def seasonality(H, keys):
     out = {}
     for k in keys:
@@ -317,7 +355,20 @@ def seasonality(H, keys):
                 continue
             dom[int(c[i][0][8:10])].append(r)
             wom[date.fromisoformat(c[i][0]).isocalendar()[1]].append(r)
+        grid = {}
+        for m in range(1, 13):
+            for y, r in mret.get(m, []):
+                if y >= cur_year - 15:
+                    grid.setdefault(str(y), [None] * 12)[m - 1] = rnd(r, 2)
+        hasav = [x for x in mon if x["avg"] is not None]
+        best = max(hasav, key=lambda x: x["avg"])["m"] if hasav else None
+        worst = min(hasav, key=lambda x: x["avg"])["m"] if hasav else None
+        ypaths = {}
+        if k in SEAS_QUICK:
+            for y in [y for y in past][-12:]:
+                ypaths[str(y)] = [rnd(x, 1) for x in paths[y]]
         out[k] = {"from": c[0][0], "to": c[-1][0], "years": len(past), "cur_year": cur_year,
+                  "grid": grid, "best": best, "worst": worst, "ypaths": ypaths,
                   "months": mon, "avg_path": avg_path,
                   "cur_path": [rnd(x, 2) for x in paths.get(cur_year, [])],
                   "dom": [{"d": i, "avg": rnd(sum(v) / len(v), 3) if v else None} for i, v in dom.items()],
