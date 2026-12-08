@@ -100,6 +100,10 @@ run "command_center" python3 command_center.py "$ORB_SITE/command/index.html"
 # 11d) ORB STATUS section on Command: same ORB15 builder as before, now patching the Command Center page
 run "orb_status" python3 orb_status.py "$ORB_SITE/command/index.html"
 
+# 11e) Bloomberg By Attaché (passcode-gated): monitor quotes, chart series, desk side panels. Free delayed data;
+#      non-fatal, so a feed hiccup leaves the last file in place with its own dated stamps.
+run "bbg_terminal" bash -c 'timeout 240 python3 bbg_terminal.py "$ORB_SITE"'
+
 # 12) Copy pages into site root
 mkdir -p "$ORB_SITE/overnight" "$ORB_SITE/weekly/charts/prior" "$ORB_SITE/weekly/charts/plan" \
          "$ORB_SITE/daily/charts" "$ORB_SITE/darkpool" "$ORB_SITE/exposure" "$ORB_SITE/study"
@@ -119,7 +123,8 @@ run "ui_shell" python3 ui_shell.py \
   "weekly=$ORB_SITE/weekly/index.html" \
   "daily=$ORB_SITE/daily/index.html" \
   "gammamap=$ORB_SITE/gammamap/index.html" \
-  "livetrades=$ORB_SITE/live-trades/index.html"
+  "livetrades=$ORB_SITE/live-trades/index.html" \
+  "bloomberg=$ORB_SITE/bloomberg/index.html"
 
 # 14) Study re-encrypt (nav shell may change; payload from study_plain)
 if [ -f study_src/study_plain.html ] && [ -f "$ORB_SITE/study/index.html" ]; then

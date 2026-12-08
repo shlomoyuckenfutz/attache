@@ -309,7 +309,7 @@ html,body{overflow-x:hidden;max-width:100%}
 /* tab SIZE = original (padding 4px 9px); keep horizontal scroll / wrap behavior from mobile-nav pass */
 #ub nav{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 #ub nav a{color:var(--mut);text-decoration:none;padding:4px 9px;border:1px solid var(--ln2);border-radius:var(--rad);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 auto;white-space:nowrap;scroll-snap-align:center;line-height:1.2}
-#ub nav a:hover{color:var(--amb);border-color:var(--amb2)}#ub nav a.on{color:#000;background:var(--amb);border-color:var(--amb)}
+#ub nav a:hover{color:var(--amb);border-color:var(--amb2)}#ub nav a .ub-lk{margin-right:5px;flex:0 0 auto;width:9px!important;height:11px!important;max-width:none!important}#ub nav a.on{color:#000;background:var(--amb);border-color:var(--amb)}
 .chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:700 11px/1.4 'DejaVu Sans Mono',Consolas,monospace;text-decoration:none;letter-spacing:.04em}
 .chip.up{color:var(--up)}.chip.dn{color:var(--dn)}.chip.lv{color:var(--amb)}.chip.na{color:var(--na)}.chip.acc{color:var(--acc)}
 .pn,.dk,.card,.zone>.dk{border-radius:var(--rad)}
@@ -377,8 +377,9 @@ img,svg,canvas,video{max-width:100%!important;height:auto}
 @media(max-width:420px){
 #ub nav{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none;row-gap:4px}
 #ub nav a{flex:1 1 calc(33.33% - 4px);min-width:calc(33.33% - 4px);text-align:center;padding:4px 6px;min-height:40px;font-size:11px}
+#ub nav a.ub-bb{flex-basis:100%;min-width:100%}
 }
-</style><header id="ub"><a class="ub-w" href="../command/">ATTACHÉ</a><nav><a href="../command/">COMMAND CENTER</a><a href="../overnight/">OVERNIGHT</a><a href="../weekly/">WEEKLY</a><a href="../daily/">DAILY</a><a href="../live-trades/">LIVE TRADES</a><a href="../study/">STUDY</a><a href="../exposure/" class=on>HEAT</a><a href="../darkpool/">DARK POOL</a><a href="../gammamap/">GAMMA MAP</a></nav></header><script>(()=>{
+</style><header id="ub"><a class="ub-w" href="../command/">ATTACHÉ</a><nav><a href="../bloomberg/" class=ub-bb><svg class="ub-lk" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor"/><path d="M2.8 5V3.4a2.2 2.2 0 0 1 4.4 0V5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>BLOOMBERG BY ATTACHÉ</a><a href="../command/">COMMAND CENTER</a><a href="../darkpool/">DARK POOL</a><a href="../gammamap/">GAMMA MAP</a><a href="../daily/">DAILY</a><a href="../weekly/">WEEKLY</a><a href="../exposure/" class=on>HEAT</a><a href="../overnight/">OVERNIGHT</a><a href="../live-trades/">LIVE TRADES</a><a href="../study/">STUDY</a></nav></header><script>(()=>{
 const nav=document.querySelector('#ub nav'),on=nav&&nav.querySelector('a.on');
 if(nav&&on&&nav.scrollWidth>nav.clientWidth){try{on.scrollIntoView({inline:'center',block:'nearest',behavior:'instant'})}catch(e){on.scrollIntoView(false)}}
 const run=()=>{document.querySelectorAll('table').forEach(tb=>{if(tb.closest('#ub')||tb.closest('.ux-tw'))return;const w=document.createElement('div');w.className='ux-tw';tb.parentNode.insertBefore(w,tb);w.appendChild(tb);

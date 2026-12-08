@@ -1,6 +1,6 @@
 """ATTACHÉ shared UI shell: sticky top bar (wordmark, tabs)
 + shared design tokens, collapsible dense tables, mobile rules. Injected post-build into every page.
-usage: python3 ui_shell.py PAGE=FILE [PAGE=FILE ...]   PAGE in command|overnight|weekly|daily|livetrades|study|studylock|exposure|exposurelock|darkpool|darkpoollock|projectb|projectblock|hub|hublock
+usage: python3 ui_shell.py PAGE=FILE [PAGE=FILE ...]   PAGE in bloomberg|command|overnight|weekly|daily|livetrades|study|studylock|exposure|exposurelock|darkpool|darkpoollock|projectb|projectblock|hub|hublock
 Note: DESK tab removed — site root redirects to /command/. Pass page=command for the merged Command page.
 Legacy page=desk is accepted as an alias for command (active tab) with root=./ for a root-level file.
 Ticker strip (SPY/QQQ sparklines, bias chip, market status, PT clock) removed 2026-10-31."""
@@ -8,6 +8,8 @@ import sys, re
 from pathlib import Path
 R = Path(__file__).resolve().parent
 MARK = "<!--UISHELL-->"
+# small inline lock glyph for passcode-gated tabs (inherits the tab color)
+LOCK = '<svg class="ub-lk" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor"/><path d="M2.8 5V3.4a2.2 2.2 0 0 1 4.4 0V5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
 CSS = """<style id="uishell">
 :root{--bg:#000;--ln:#232323;--ln2:#333;--amb:#ffb000;--amb2:#a87400;--txt:#e6e0cc;--mut:#857d6a;--up:#3ddc5c;--dn:#ff4d4d;--acc:#22c7e8;--na:#6b6b6b;--rad:6px;--gap:10px}
@@ -17,7 +19,7 @@ html,body{overflow-x:hidden;max-width:100%}
 /* tab SIZE = original (padding 4px 9px); keep horizontal scroll / wrap behavior from mobile-nav pass */
 #ub nav{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 #ub nav a{color:var(--mut);text-decoration:none;padding:4px 9px;border:1px solid var(--ln2);border-radius:var(--rad);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 auto;white-space:nowrap;scroll-snap-align:center;line-height:1.2}
-#ub nav a:hover{color:var(--amb);border-color:var(--amb2)}#ub nav a.on{color:#000;background:var(--amb);border-color:var(--amb)}
+#ub nav a:hover{color:var(--amb);border-color:var(--amb2)}#ub nav a .ub-lk{margin-right:5px;flex:0 0 auto;width:9px!important;height:11px!important;max-width:none!important}#ub nav a.on{color:#000;background:var(--amb);border-color:var(--amb)}
 .chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:700 11px/1.4 'DejaVu Sans Mono',Consolas,monospace;text-decoration:none;letter-spacing:.04em}
 .chip.up{color:var(--up)}.chip.dn{color:var(--dn)}.chip.lv{color:var(--amb)}.chip.na{color:var(--na)}.chip.acc{color:var(--acc)}
 .pn,.dk,.card,.zone>.dk{border-radius:var(--rad)}
@@ -85,6 +87,7 @@ img,svg,canvas,video{max-width:100%!important;height:auto}
 @media(max-width:420px){
 #ub nav{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none;row-gap:4px}
 #ub nav a{flex:1 1 calc(33.33% - 4px);min-width:calc(33.33% - 4px);text-align:center;padding:4px 6px;min-height:40px;font-size:11px}
+#ub nav a.ub-bb{flex-basis:100%;min-width:100%}
 }
 </style>"""
 
@@ -97,7 +100,8 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
 
 def bar(page, root):
     # No DESK tab — root redirects to command/
-    tabs = [("command", "COMMAND CENTER", "command/"), ("overnight", "OVERNIGHT", "overnight/"), ("weekly", "WEEKLY", "weekly/"), ("daily", "DAILY", "daily/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("study", "STUDY", "study/"), ("exposure", "HEAT", "exposure/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/")]
+    # Tab order set by Everett 12/7: Bloomberg first, Study last.
+    tabs = [("bloomberg", LOCK + "BLOOMBERG BY ATTACHÉ", "bloomberg/"), ("command", "COMMAND CENTER", "command/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/"), ("daily", "DAILY", "daily/"), ("weekly", "WEEKLY", "weekly/"), ("exposure", "HEAT", "exposure/"), ("overnight", "OVERNIGHT", "overnight/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("study", "STUDY", "study/")]
     cur = "study" if page in ("studylock", "study") else \
           "exposure" if page in ("exposurelock", "exposure") else \
           "darkpool" if page in ("darkpoollock", "darkpool") else \
@@ -105,7 +109,10 @@ def bar(page, root):
           "command" if page in ("desk", "command") else \
           "hub" if page in ("hub", "hublock") else page
     # hub is not a main tab; leave no .on if hub
-    nav = "".join(f'<a href="{root}{h}"{" class=on" if k == cur and page not in ("hub","hublock") else ""}>{n}</a>' for k, n, h in tabs)
+    def cls(k):
+        c = (["on"] if k == cur and page not in ("hub", "hublock") else []) + (["ub-bb"] if k == "bloomberg" else [])
+        return (" class=" + c[0]) if len(c) == 1 else (' class="' + " ".join(c) + '"') if c else ""
+    nav = "".join(f'<a href="{root}{h}"{cls(k)}>{n}</a>' for k, n, h in tabs)
     # Wordmark → command (merged home)
     home = f"{root}command/"
     if page == "desk":
