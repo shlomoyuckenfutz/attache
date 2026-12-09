@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json, sys
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from html import escape
 from pathlib import Path
 
@@ -231,7 +232,8 @@ def page(trades):
         except (TypeError, ValueError):
             pass
         n = s["count"]
-        stamp = f"{n} trade{'s' if n != 1 else ''} · as of {when}"
+        built = datetime.now(ZoneInfo("America/Los_Angeles")).strftime("%-I:%M %p")
+        stamp = f"{n} trade{'s' if n != 1 else ''} · as of {when} · page updated {built} PT"
         tiles = (
             tile("Q OUT ONLY", s["q_out"])
             + tile("OPTIONS · FULL OUT", s["options"])
