@@ -2,7 +2,7 @@
   "label": "Dark Pool",
   "symbol": "SPY",
   "updated": "2026-12-08",
-  "asof_note": "Spot is the Tuesday 12/8 close (SPY 724.36, SPX 7257.08, ES 7262.50). Conversion ES = SPX + 5.42 (Tuesday regular-session). The level list is split into Major and Minor, with near-duplicate lines merged (latest date, largest print kept). Tuesday (range 719.36–725.82) traded through 725.49, 723.61, 722.57, 721.76, 720.66 and 719.87; the low held above 718.66. No new unique dark-pool lines printed Tuesday from free sources (still 44 major / 30 minor). Nearest line above the close is 725.49 ($1.13); nearest below is 723.61 ($0.75). Touch/bounce stats keep their prior window.",
+  "asof_note": "Spot is the Tuesday 12/8 close (SPY 724.36, SPX 7257.08, ES 7262.50). Conversion ES = SPX + 5.42 (Tuesday regular-session). The level list is split into Major and Minor, with near-duplicate lines merged (latest date, largest print kept). Tuesday (range 719.36–725.82) traded through 725.49, 723.61, 722.57, 721.76, 720.66 and 719.87; the low held above 718.66. No new unique dark-pool lines printed Tuesday from free sources (still 44 major / 30 minor). Wednesday after the decision SPY fell to 716.68 (11:19 AM PT), through 719.87 and 718.66; 715.02 is the next line below. Nearest line above the close is 725.49 ($1.13); nearest below is 723.61 ($0.75). Touch/bounce stats keep their prior window.",
   "convert": {
     "spy_per_spx": 0.099814,
     "es_minus_spx": 5.42,

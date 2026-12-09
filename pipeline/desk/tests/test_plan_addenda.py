@@ -16,10 +16,10 @@ class Daily(unittest.TestCase):
     def test_renders_for_mon_with_every_figure(self):
         self.assertEqual(PD, "2026-12-09")
         t = txt(DB)
-        self.assertIn("7242 IS THE PIVOT · FOMC DAY · WED 12/9", DB)
+        self.assertIn("POST-FOMC · 7212 IS THE RECOVERY TRIGGER · 7223 THE MAGNET · WED 12/9", DB)
         for s in ["SPX 7,257.08 (+0.48%)", "SPY 724.36", "QQQ 649.73", "ES 7262.50", "VIX 21.83",
-                  "ES 7242", "7264", "7210", "7172", "FOMC",
-                  "SPY 718.", "(10:08 AM PT)", "CPI"]:
+                  "ES 7212", "7223", "7185", "7172", "FOMC",
+                  "SPY 719.", "(11:35 AM PT)", "CPI"]:
             self.assertIn(s, t, s)
 
     def test_hidden_on_other_sessions(self):
@@ -48,7 +48,7 @@ class Weekly(unittest.TestCase):
 class Wording(unittest.TestCase):
     def test_biggest_strike_not_called_a_put_wall(self):
         t = txt(DB)
-        self.assertIn("put wall 7225", t)
+        self.assertIn("put wall 7180", t)
         self.assertNotRegex(t, r"put wall 7200\b|7200 put wall")
 
     def test_stale_spy_awaiting_line_gone_from_source_and_page(self):
@@ -100,7 +100,7 @@ class Rendered(unittest.TestCase):
         base = os.environ.get("SITE_URL")
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            for page, sid, head in (("daily", "cpi-spy-levels", "7242 IS THE PIVOT"), ("weekly", "week-bias-vol", "WEEK BIAS & VOLATILITY")):
+            for page, sid, head in (("daily", "cpi-spy-levels", "POST-FOMC · 7212 IS THE RECOVERY TRIGGER"), ("weekly", "week-bias-vol", "WEEK BIAS & VOLATILITY")):
                 pg = b.new_page(viewport={"width": 1200, "height": 900})
                 errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(f"{base}{page}/?cb=1" if base else (ROOT / page / "index.html").as_uri(), wait_until="load")

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updated_pt": "2026-12-09 10:08 PT",
-  "note": "Wednesday 12/9 session band is the remaining-day straddle read at 10:08 AM PT (the cash session had already traded 721.95–727.64 before the read). The week-to-Friday 12/11 band is the Monday close read. Week bands are the whole-week range to Friday, not daily limits.",
+  "updated_pt": "2026-12-09 11:35 PT",
+  "note": "Wednesday 12/9 session band is the remaining-day straddle read at 11:35 AM PT (the cash session had already traded 716.68–727.64 before the read). The week-to-Friday 12/11 band is the Monday close read. Week bands are the whole-week range to Friday, not daily limits.",
   "daily": [
     {
       "symbol": "SPY",
@@ -96,10 +96,10 @@
     {
       "symbol": "SPY",
       "session": "2026-12-09",
-      "lower": 718.36,
-      "upper": 727.0,
-      "move_pct": 0.6,
-      "note": "remaining-day straddle as of 10:08 AM PT, ref 722.68 — the cash session already traded 721.95–727.64"
+      "lower": 713.09,
+      "upper": 721.42,
+      "move_pct": 0.58,
+      "note": "remaining-day straddle as of 11:35 AM PT, ref 717.26 — the cash session already traded 716.68–727.64"
     }
   ],
   "weekly": [

@@ -2,7 +2,7 @@
   "schema": 1,
   "daily": {
     "session": "2026-12-09",
-    "title": "7242 is the pivot · FOMC day",
+    "title": "Post-FOMC · 7212 is the recovery trigger · 7223 the magnet",
     "rows": [
       {
         "k": "close",
@@ -11,38 +11,38 @@
       },
       {
         "k": "week",
-        "lb": "Tuesday",
-        "t": "7225 held (low 7212.75); reclaims bounced to 7242, then 7264 and a 7277.50 high. Monday's 7278 gap was not filled. Closed 7262.50, just under the 7264 range top."
+        "lb": "Post-FOMC",
+        "t": "The Fed raised 25 bp (unanimous) with projections of two more hikes in 2027. ES fell from about 7253 just before 11:00 AM PT to 7185 at 11:19 AM PT, through 7242, 7223 and 7210 / 7212; near 7200 at 11:27 AM PT. VIX 23.08 high at 11:19 AM PT."
       },
       {
         "k": "board",
-        "lb": "Wednesday board (10:08 AM PT free read)",
-        "t": "SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230. SPY flip ≈ 723.39, call wall 723, put wall 722. QQQ call wall 652, put wall 650. NQ = NDX + 24.37."
+        "lb": "Wednesday board (11:35 AM PT free read)",
+        "t": "SPX 0DTE flip ≈ 7256.38, call wall 7200, put wall 7180, magnet 7180. SPY flip ≈ 722.42, call wall 720, put wall 715. QQQ call wall 647, put wall 645. NQ = NDX + 24.37."
       },
       {
         "k": "data",
         "lb": "Data",
-        "t": "Existing home sales · wholesale inventories 7:00 AM PT · FOMC 11:00 AM PT, presser 11:30 AM PT, SEP / dot plot · Thu CPI and claims 5:30 AM PT"
+        "t": "FOMC done: +25 bp to 4.00–4.25%, unanimous, two more hikes projected for 2027 · press conference 11:30 AM PT · Thu CPI and claims 5:30 AM PT"
       },
       {
         "k": "implied",
-        "lb": "Remaining-day range (10:08 AM PT)",
-        "t": "SPY 718.36–727.0 (±0.6%) · SPX 7200.43–7281.61 · QQQ 645.1–656.39. The session had already printed ES 7212.00–7295.25."
+        "lb": "Remaining-day range (11:35 AM PT)",
+        "t": "SPY 713.09–721.42 (±0.58%) · SPX 7152.47–7229.05 · QQQ 640.06–650.5. The session has printed ES 7185.00–7295.25."
       },
       {
         "k": "res",
         "lb": "Resistance",
-        "t": "SPY 723.59 pivot / 723.61 dark-pool line · 725.49 / 725.56 · 725.91 (ES 7278) · 727.38 · 729.70 (ES 7316) · 730.19 (ES 7321)"
+        "t": "719.32 (ES 7212) · 720.42 (ES 7223 magnet) · 723.59 / 723.61 · 722.32 (ES 7242) · 725.49 · 724.51 (ES 7264) · 727.10 (ES 7290)"
       },
       {
         "k": "dec",
         "lb": "Decision",
-        "t": "ES 7242 ≈ SPY 722.32 · hold → 7264 → 7272 / 7290 / 7295 → 7316 · lose → 7233 / 7223 → 7210 → 7200 → 7172 (SPY 715) · bears control under 7316"
+        "t": "ES 7212 ≈ SPY 719.32 recovery trigger · recover → 7223 → 7233 / 7242 → 7264 · fail → 7200 → 7185 → 7172 (SPY 715) · bears in control under 7223"
       },
       {
         "k": "sup",
         "lb": "Support",
-        "t": "SPY 722.57 / 721.76 · 720.66 · 719.87 / 719.71 · 718.66 · 716.65 · 715 / 715.02 · 702 · 695 higher low (686.75 low)"
+        "t": "718.13 (ES 7200) · 716.63 (ES 7185 post-decision low) · 716.65 · 715 / 715.02 · 713.64 (ES 7155) · 702 · 695 higher low (686.75 low)"
       },
       {
         "k": "macro",
@@ -59,7 +59,7 @@
       {
         "k": "flip",
         "lb": "Bias flip",
-        "t": "Cautious below 7321 for the week; Monday added 7264 as the shelf and Tuesday reclaimed it intraday, so Wednesday's line is 7242 (pivot) with 7210 / 7223 to 7264 the range · break and hold of 7316 / 7321 opens 7350 / 7397 · below 7210 the 7200 / 7172 / 7120 ladder is in play · FOMC Wed 11:00 AM PT is the pivot event"
+        "t": "Cautious below 7321 for the week; Monday added 7264 as the shelf and Tuesday reclaimed it intraday, post-FOMC the line is 7212 (recovery trigger) with 7223 the magnet above · break and hold of 7316 / 7321 opens 7350 / 7397 · below 7210 the 7200 / 7172 / 7120 ladder is in play · FOMC Wed 11:00 AM PT delivered a hawkish 25 bp hike"
       },
       {
         "k": "vol",

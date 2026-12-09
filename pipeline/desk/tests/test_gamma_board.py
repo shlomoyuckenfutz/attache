@@ -21,11 +21,11 @@ NEXT_DAY_BANDS = ["7170.27", "7274.82"]  # Tuesday session bands stay off the bo
 class I1_GammaLevels(unittest.TestCase):
     def test_values_and_regimes_per_expiry_board(self):
         L = D["levels"]
-        self.assertEqual((L["SPX"]["2026-12-09"]["flip"], L["SPX"]["2026-12-09"]["magnet"], L["SPX"]["2026-12-09"]["regime"]), (7253.38, 7230.0, "NEG"))
+        self.assertEqual((L["SPX"]["2026-12-09"]["flip"], L["SPX"]["2026-12-09"]["magnet"], L["SPX"]["2026-12-09"]["regime"]), (7256.38, 7180.0, "NEG"))
         self.assertEqual(L["SPY"]["2026-12-18"]["regime"], "NEG")
-        self.assertEqual(L["SPX"]["2026-12-09"]["net_gex"], "−$2.4B")
-        self.assertEqual((L["NDX"]["2026-12-09"]["flip"], L["NDX"]["2026-12-09"]["put_wall"], L["NDX"]["2026-12-09"]["regime"]), (26705.59, 26650.0, "POS"))
-        self.assertEqual(L["NDX"]["2026-12-09"]["net_gex"], "+$46.7M")
+        self.assertEqual(L["SPX"]["2026-12-09"]["net_gex"], "−$10.0B")
+        self.assertEqual((L["NDX"]["2026-12-09"]["flip"], L["NDX"]["2026-12-09"]["put_wall"], L["NDX"]["2026-12-09"]["regime"]), (26747.66, 26500.0, "NEG"))
+        self.assertEqual(L["NDX"]["2026-12-09"]["net_gex"], "−$177.1M")
 
     def test_tables_cover_every_ticker_and_expiry(self):
         for s in ("SPX", "SPY", "QQQ", "NDX"):
@@ -33,7 +33,7 @@ class I1_GammaLevels(unittest.TestCase):
                 self.assertRegex(WEEKLY, rf"<td>{s}</td><td>{ex}</td>")
         for s in ("SPX", "SPY", "QQQ", "NDX"):
             self.assertRegex(DAILY, rf"<td>{s}</td><td>12/9</td>")
-        self.assertIn("Wed 12/9 10:08 AM PT", DAILY); self.assertIn("WED 12/9 10:08 AM PT", WEEKLY); self.assertIn("Wed 12/9 10:08 AM PT", CMD["gamma"]["h"])
+        self.assertIn("Wed 12/9 11:35 AM PT", DAILY); self.assertIn("WED 12/9 11:35 AM PT", WEEKLY); self.assertIn("Wed 12/9 11:35 AM PT", CMD["gamma"]["h"])
 
     def test_bad_input_is_dropped_not_rendered(self):
         r = copy.deepcopy(RAW); r["levels"]["SPX"]["2026-12-09"] = {"flip": "x", "magnet": float("nan")}
@@ -45,16 +45,16 @@ class I1_GammaLevels(unittest.TestCase):
 class I2_EsNqConversion(unittest.TestCase):
     def test_es_is_spx_plus_plan_basis(self):
         self.assertEqual(D["es_basis"], 5.42)
-        self.assertIn("<td>7235.42</td>", DAILY)  # SPX 12/9 magnet 7230 + 5.42
+        self.assertIn("<td>7185.42</td>", DAILY)  # SPX 12/9 magnet 7180 + 5.42
         es = [r for r in CMD["tiles"] if r["h"].startswith("ES")][0]
-        self.assertIn("magnet 7235.42", es["rows"][0][1])  # 12/9 7230 + 5.42
+        self.assertIn("magnet 7185.42", es["rows"][0][1])  # 12/9 7180 + 5.42
 
     def test_nq_uses_sourced_basis_and_no_equity_es(self):
         self.assertEqual(D["nq_basis"], 24.37)
         self.assertIn("NQ", DAILY)
         self.assertNotIn("no sourced NQ–NDX basis", DAILY)
-        self.assertIn("<td>26949.37</td>", DAILY)  # NDX 12/9 call wall 26925 + 24.37
-        self.assertIn("<td>26729.96</td>", DAILY)  # NDX 12/9 flip 26705.59 + 24.37
+        self.assertIn("<td>26624.37</td>", DAILY)  # NDX 12/9 call wall 26600 + 24.37
+        self.assertIn("<td>26772.03</td>", DAILY)  # NDX 12/9 flip 26747.66 + 24.37
         self.assertNotIn("69.49", ALL)
 
 
@@ -84,8 +84,8 @@ class I4_Calendar(unittest.TestCase):
 class I5_Flow(unittest.TestCase):
     def test_flow_figures(self):
         f = [r for r in CMD["tiles"] if r["h"] == "FLOW"][0]
-        self.assertEqual(f["v"], "+$126.6M (SPY) bullish"); self.assertEqual(f["d"], "Wed 12/9 10:08 AM PT")  # flow carries its own session date
-        self.assertIn(["put/call", "1.94"], f["rows"])
+        self.assertEqual(f["v"], "−$1.6B (SPY) bearish"); self.assertEqual(f["d"], "Wed 12/9 11:35 AM PT")  # flow carries its own session date
+        self.assertIn(["put/call", "5.22"], f["rows"])
         self.assertIn("QQQ", f["note"])
 
 
