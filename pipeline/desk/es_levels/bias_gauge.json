@@ -1,23 +1,23 @@
 {
  "score": -59,
  "label": "BEARISH",
- "px": 722.91,
- "asof": "12-09 09:38 PT",
+ "px": 722.81,
+ "asof": "12-09 10:10 PT",
  "feed": "delayed",
- "built": "12-09 09:54 PT",
+ "built": "12-09 10:27 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "722.91 vs 725.01",
+   "x": "722.81 vs 724.88",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": -1,
-   "x": "9=723.17 21=723.70",
+   "x": "9=722.83 21=723.24",
    "w": 1.0
   },
   {
@@ -38,14 +38,14 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "722.91 vs flip 731.11",
+   "x": "722.81 vs flip 730.97",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "650.41 vs 657.37",
+   "x": "650.76 vs 657.42",
    "w": 0.75
   },
   {
@@ -59,7 +59,7 @@
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": -1,
-   "x": "722.91 vs pivot 723.18",
+   "x": "722.81 vs pivot 723.18",
    "w": 1.0
   },
   {
@@ -80,7 +80,7 @@
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
    "v": 0,
-   "x": "717.68\u2013728.04",
+   "x": "717.54\u2013727.56",
    "w": 1.0
   },
   {
@@ -94,12 +94,12 @@
    "k": "NEWS",
    "d": "news-plan bias",
    "v": 0,
-   "x": "LEAN CAUTIOUS BELOW 7264",
+   "x": "RANGE 7210\u20137264 \u00b7 BEARS CONTROL UNDER 7316",
    "w": 1.0
   }
  ],
  "news": {
-  "dir": "LEAN CAUTIOUS BELOW 7264",
-  "why": "Tuesday plan (Mon 12/7 3:00 PM PT). 7225 is Tuesday's pivot and 7255 / 7264 is the shelf that must recover before any bounce can stick; bears keep full control under 7316, and 7321 is still the weekly line overhead. Monday: ES regular session 7268.50 open, 7277.00 high (6:35 AM PT), 7209.50 low (11:55 AM PT), 7231.50 close \u2014 the 7214 bull gap filled and momentum stalled there. Sunday's reopen tagged 7331 and failed under 7321 within the hour; 7321 never came back. SPX 7222.54 (\u22121.02%, range 7200.67\u20137265.63) \u00b7 SPY 721.14 (\u22120.95%, 718.92\u2013725.64) \u00b7 QQQ 644.16 (\u22121.57%, 641.28\u2013648.66) \u00b7 NDX 26454.18 (\u22121.64%) \u00b7 NQ 26490.75 (26373.50\u201326679.00) \u00b7 VIX 23.26 (+1.59, high 24.71). Semis and megacap chips led the drop; VIX closed above the 22.98 weakness mark, but ES did not hold below 7214. Hold 7225 and bounces can work to 7242, then 7255 / 7264; reclaiming 7264 opens 7277 / 7283, 7295 and 7316. Lose 7225 and 7214 / 7209.50, then 7200, come back; under 7200 the next magnet is 7172 (SPY 715, Tuesday put wall). Swing structure (SPY): 718\u2013716 next support, then 702; the 695 higher low must hold or 686 comes into play. QQQ: 646 lost, 640 then 636\u2013633 support, 616, and the 606 double bottom. Dealer gamma is negative on every index for Tuesday; SPX 7200 holds the most negative gamma. Expected move Tuesday: SPY 715.82\u2013726.46 (\u00b10.74%), SPX 7170.27\u20137274.82, QQQ 636.25\u2013652.07. FOMC Wednesday 11:00 AM PT (press conference 11:30 AM PT), CPI Thursday 5:30 AM PT. Into the decision the preferred stance is light or flat \u2014 capital preservation until the presser and its reaction. Futures reopen 3:00 PM PT. SPX = ES \u2212 8.96 and SPY = ES \u00d7 0.099722 (Monday regular-session basis): 7316 \u2248 SPX 7307.04 \u00b7 SPY 729.57 \u00b7 7264 \u2248 SPX 7255.04 \u00b7 SPY 724.38 \u00b7 7225 \u2248 SPX 7216.04 \u00b7 SPY 720.49 \u00b7 7200 \u2248 SPX 7191.04 \u00b7 SPY 718.00 \u00b7 7172 \u2248 SPX 7163.04 \u00b7 SPY 715.21."
+  "dir": "RANGE 7210\u20137264 \u00b7 BEARS CONTROL UNDER 7316",
+  "why": "Wednesday plan (Wed 12/9 10:20 AM PT, FOMC day). 7242 is the pivot and 7210 / 7223 to 7264 is the range that has traded since Monday; bears keep control under 7316. Tuesday: ES regular session 7246.75 open, 7277.50 high (6:50 AM PT), 7212.75 low (8:05 AM PT), 7262.50 close \u2014 7225 held as the pivot, reclaims of 7223 / 7225 bounced to 7242 and then 7264, and Monday's gap at 7278 was not filled (sellers absorbed the push). SPX 7257.08 (+0.48%, range 7204.89\u20137270.10) \u00b7 SPY 724.36 (+0.45%, 719.36\u2013725.82) \u00b7 QQQ 649.73 (+0.86%, 643.97\u2013652.18) \u00b7 NDX 26691.38 (+0.90%) \u00b7 NQ 26715.75 \u00b7 VIX 21.83 (\u22121.43, high 23.66), back under the 22.98 weakness mark. Overnight ES held 7212.00\u20137263.25 (low 9:20 PM PT Tuesday). Wednesday regular session opened 7240.50, printed 7295.25 (7:10 AM PT) and was near 7244 at 10:00 AM PT, with VIX near 21.5. FOMC decision 11:00 AM PT, press conference 11:30 AM PT. Hold 7242 and 7264 comes back; a break and hold above 7264 opens 7272, 7290 / 7295 and 7316. Lose 7242 and 7233 / 7223 are next; below 7210 the 7200 / 7172 ladder is in play. Swing structure (SPY): 702 then the 695 higher low, with 686.75 the cycle low; QQQ 646, 616 and the 606 double bottom. Free options read at 10:08 AM PT: SPX 0DTE flip \u2248 7253.38, call wall 7250, put wall 7225, magnet 7230; remaining-day expected range SPY 718.36\u2013727.0 (\u00b10.6%). FOMC today 11:00 AM PT (press conference 11:30 AM PT, SEP / dot plot), CPI Thursday 5:30 AM PT. Into the decision the preferred stance is light or flat \u2014 capital preservation until the presser and its reaction. SPX = ES \u2212 5.42 and SPY = ES \u00d7 0.099740 (Tuesday regular-session basis): 7316 \u2248 SPX 7310.58 \u00b7 SPY 729.70 \u00b7 7264 \u2248 SPX 7258.58 \u00b7 SPY 724.51 \u00b7 7242 \u2248 SPX 7236.58 \u00b7 SPY 722.32 \u00b7 7210 \u2248 SPX 7204.58 \u00b7 SPY 719.12 \u00b7 7172 \u2248 SPX 7166.58 \u00b7 SPY 715.33."
  }
 }
