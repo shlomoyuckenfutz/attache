@@ -1,14 +1,14 @@
 {
- "generated_pt": "2026-12-09 09:04 PT",
- "sync_timestamp_et": "2026-12-09 11:55:00-05:00",
+ "generated_pt": "2026-12-09 09:29 PT",
+ "sync_timestamp_et": "2026-12-09 12:20:00-05:00",
  "prices": {
-  "ES=F": 7256.25,
-  "SPY": 723.6998901367188
+  "ES=F": 7246.25,
+  "SPY": 722.75
  },
  "feed": "yfinance",
  "factors": {
-  "spy_per_es": 0.09973469631513782,
-  "es_per_spy": 10.02660094176493
+  "spy_per_es": 0.09974124547179576,
+  "es_per_spy": 10.025942580421999
  },
  "method": "Convert posted ES levels (+ pinned Iron Ladder) to SPY only. Free delayed data only.\nSPY = ES * factor, factor = SPY_close / ES_close at a synchronized timestamp (last 5m bar ending <= 16:00 ET of latest session).",
  "levels_a": {
@@ -16,44 +16,44 @@
   "levels": [
    {
     "es": 7690,
-    "es_pct": 5.978,
-    "spy": 766.96,
+    "es_pct": 6.124,
+    "spy": 767.01,
     "role": "R"
    },
    {
     "es": 7687,
-    "es_pct": 5.936,
-    "spy": 766.66,
+    "es_pct": 6.082,
+    "spy": 766.71,
     "role": "R"
    },
    {
     "es": 7650,
-    "es_pct": 5.426,
-    "spy": 762.97,
+    "es_pct": 5.572,
+    "spy": 763.02,
     "role": "SRK"
    },
    {
     "es": 7636,
-    "es_pct": 5.233,
-    "spy": 761.57,
+    "es_pct": 5.379,
+    "spy": 761.62,
     "role": "R"
    },
    {
     "es": 7616,
-    "es_pct": 4.958,
-    "spy": 759.58,
+    "es_pct": 5.103,
+    "spy": 759.63,
     "role": "R"
    },
    {
     "es": 7600,
-    "es_pct": 4.737,
-    "spy": 757.98,
+    "es_pct": 4.882,
+    "spy": 758.03,
     "role": "S"
    },
    {
     "es": 7535,
-    "es_pct": 3.842,
-    "spy": 751.5,
+    "es_pct": 3.985,
+    "spy": 751.55,
     "role": "K"
    }
   ]
@@ -61,92 +61,92 @@
  "iron_ladder": [
   {
    "es": 7887,
-   "es_pct": 8.693,
-   "spy": 786.61,
+   "es_pct": 8.843,
+   "spy": 786.66,
    "role": "resistance"
   },
   {
    "es": 7879,
-   "es_pct": 8.582,
-   "spy": 785.81,
+   "es_pct": 8.732,
+   "spy": 785.86,
    "role": "resistance"
   },
   {
    "es": 7870,
-   "es_pct": 8.458,
-   "spy": 784.91,
+   "es_pct": 8.608,
+   "spy": 784.96,
    "role": "resistance"
   },
   {
    "es": 7862,
-   "es_pct": 8.348,
-   "spy": 784.11,
+   "es_pct": 8.497,
+   "spy": 784.17,
    "role": "resistance"
   },
   {
    "es": 7847,
-   "es_pct": 8.141,
-   "spy": 782.62,
+   "es_pct": 8.29,
+   "spy": 782.67,
    "role": "resistance"
   },
   {
    "es": 7834,
-   "es_pct": 7.962,
-   "spy": 781.32,
+   "es_pct": 8.111,
+   "spy": 781.37,
    "role": "resistance"
   },
   {
    "es": 7820,
-   "es_pct": 7.769,
-   "spy": 779.93,
+   "es_pct": 7.918,
+   "spy": 779.98,
    "role": "resistance"
   },
   {
    "es": 7801,
-   "es_pct": 7.507,
-   "spy": 778.03,
+   "es_pct": 7.656,
+   "spy": 778.08,
    "role": "resistance"
   },
   {
    "es": 7782,
-   "es_pct": 7.245,
-   "spy": 776.14,
+   "es_pct": 7.393,
+   "spy": 776.19,
    "role": "support"
   },
   {
    "es": 7766,
-   "es_pct": 7.025,
-   "spy": 774.54,
+   "es_pct": 7.173,
+   "spy": 774.59,
    "role": "support"
   },
   {
    "es": 7729,
-   "es_pct": 6.515,
-   "spy": 770.85,
+   "es_pct": 6.662,
+   "spy": 770.9,
    "role": "support"
   },
   {
    "es": 7719,
-   "es_pct": 6.377,
-   "spy": 769.85,
+   "es_pct": 6.524,
+   "spy": 769.9,
    "role": "support"
   },
   {
    "es": 7705,
-   "es_pct": 6.184,
-   "spy": 768.46,
+   "es_pct": 6.331,
+   "spy": 768.51,
    "role": "support"
   },
   {
    "es": 7680,
-   "es_pct": 5.84,
-   "spy": 765.96,
+   "es_pct": 5.986,
+   "spy": 766.01,
    "role": "support"
   },
   {
    "es": 7620,
-   "es_pct": 5.013,
-   "spy": 759.98,
+   "es_pct": 5.158,
+   "spy": 760.03,
    "role": "support"
   }
  ]

@@ -1,38 +1,38 @@
 {
- "generated_pt": "2026-12-09 09:04 PT",
+ "generated_pt": "2026-12-09 09:29 PT",
  "session_for": "2026-12-09",
  "week_expiry": "2026-12-11",
  "method": "ATM straddle = call mid + put mid at strike nearest spot; bands = ref \u00b1 straddle; iv_move = spot*IV*sqrt(DTE/365); straddle_085 = 0.85\u00d7straddle (~1\u03c3)",
  "symbols": {
   "SPY": {
-   "spot": 722.93,
+   "spot": 723.16,
    "daily": {
     "expiry": "2026-12-09",
     "strike": 723.0,
-    "call_mid": 2.63,
-    "put_mid": 2.64,
-    "straddle": 5.27,
-    "straddle_085": 4.48,
+    "call_mid": 2.76,
+    "put_mid": 2.53,
+    "straddle": 5.29,
+    "straddle_085": 4.49,
     "atm_iv": null,
-    "dte_cal": 0.163,
+    "dte_cal": 0.146,
     "iv_move": null,
     "source": "indicative:SPY",
-    "ref": 722.93,
+    "ref": 723.16,
     "ref_kind": "spot at calc",
-    "upper": 728.2,
-    "lower": 717.66,
-    "move_pct": 0.729
+    "upper": 728.45,
+    "lower": 717.87,
+    "move_pct": 0.732
    },
    "weekly": {
     "expiry": "2026-12-11",
     "strike": 723.0,
-    "call_mid": 6.05,
-    "put_mid": 5.63,
+    "call_mid": 6.06,
+    "put_mid": 5.62,
     "straddle": 11.69,
-    "straddle_085": 9.94,
-    "atm_iv": 0.2738,
-    "dte_cal": 2.163,
-    "iv_move": 15.24,
+    "straddle_085": 9.93,
+    "atm_iv": 0.2735,
+    "dte_cal": 2.146,
+    "iv_move": 15.17,
     "source": "indicative:SPY",
     "ref": 724.86,
     "ref_kind": "Monday open",
@@ -45,43 +45,43 @@
    }
   },
   "SPX": {
-   "spot": 7251.05,
+   "spot": 7238.4,
    "daily": {
     "expiry": "2026-12-09",
-    "strike": 7250.0,
-    "call_mid": 20.79,
-    "put_mid": 29.02,
-    "straddle": 49.8,
-    "straddle_085": 42.33,
+    "strike": 7240.0,
+    "call_mid": 26.74,
+    "put_mid": 22.39,
+    "straddle": 49.14,
+    "straddle_085": 41.76,
     "atm_iv": null,
-    "dte_cal": 0.163,
+    "dte_cal": 0.146,
     "iv_move": null,
     "source": "indicative:SPXW",
-    "ref": 7251.05,
+    "ref": 7238.4,
     "ref_kind": "spot at calc",
-    "upper": 7300.85,
-    "lower": 7201.25,
-    "move_pct": 0.687
+    "upper": 7287.54,
+    "lower": 7189.26,
+    "move_pct": 0.679
    },
    "weekly": {
     "expiry": "2026-12-11",
-    "strike": 7250.0,
-    "call_mid": 55.44,
-    "put_mid": 60.98,
-    "straddle": 116.42,
-    "straddle_085": 98.96,
+    "strike": 7240.0,
+    "call_mid": 62.42,
+    "put_mid": 55.41,
+    "straddle": 117.83,
+    "straddle_085": 100.15,
     "atm_iv": null,
-    "dte_cal": 2.163,
+    "dte_cal": 2.146,
     "iv_move": null,
     "source": "indicative:SPXW",
     "ref": 7259.1,
     "ref_kind": "Monday open",
-    "upper": 7375.52,
-    "lower": 7142.68,
-    "move_pct": 1.604,
+    "upper": 7376.93,
+    "lower": 7141.27,
+    "move_pct": 1.623,
     "prior_fri_close": 7297.07,
-    "upper_from_fri": 7413.49,
-    "lower_from_fri": 7180.65
+    "upper_from_fri": 7414.9,
+    "lower_from_fri": 7179.24
    }
   },
   "QQQ": {
@@ -89,39 +89,39 @@
    "daily": {
     "expiry": "2026-12-09",
     "strike": 651.0,
-    "call_mid": 3.38,
-    "put_mid": 3.51,
-    "straddle": 6.9,
-    "straddle_085": 5.86,
+    "call_mid": 3.25,
+    "put_mid": 3.48,
+    "straddle": 6.74,
+    "straddle_085": 5.73,
     "atm_iv": null,
-    "dte_cal": 0.163,
+    "dte_cal": 0.146,
     "iv_move": null,
     "source": "indicative:QQQ",
     "ref": 650.83,
     "ref_kind": "spot at calc",
-    "upper": 657.73,
-    "lower": 643.93,
-    "move_pct": 1.06
+    "upper": 657.57,
+    "lower": 644.09,
+    "move_pct": 1.036
    },
    "weekly": {
     "expiry": "2026-12-11",
     "strike": 651.0,
-    "call_mid": 8.27,
-    "put_mid": 8.1,
-    "straddle": 16.37,
-    "straddle_085": 13.92,
-    "atm_iv": 0.4259,
-    "dte_cal": 2.163,
-    "iv_move": 21.34,
+    "call_mid": 8.1,
+    "put_mid": 8.01,
+    "straddle": 16.11,
+    "straddle_085": 13.69,
+    "atm_iv": 0.4191,
+    "dte_cal": 2.146,
+    "iv_move": 20.91,
     "source": "indicative:QQQ",
     "ref": 646.74,
     "ref_kind": "Monday open",
-    "upper": 663.11,
-    "lower": 630.37,
-    "move_pct": 2.531,
+    "upper": 662.85,
+    "lower": 630.63,
+    "move_pct": 2.491,
     "prior_fri_close": 654.41,
-    "upper_from_fri": 670.78,
-    "lower_from_fri": 638.04
+    "upper_from_fri": 670.52,
+    "lower_from_fri": 638.3
    }
   }
  },
@@ -2133,15 +2133,15 @@
    }
   },
   {
-   "generated_pt": "2026-12-09 09:04 PT",
+   "generated_pt": "2026-12-09 09:29 PT",
    "session_for": "2026-12-09",
    "week_expiry": "2026-12-11",
    "SPY": {
     "daily": {
-     "straddle": 5.27,
-     "upper": 728.2,
-     "lower": 717.66,
-     "ref": 722.93,
+     "straddle": 5.29,
+     "upper": 728.45,
+     "lower": 717.87,
+     "ref": 723.16,
      "atm_iv": null,
      "iv_move": null
     },
@@ -2150,23 +2150,23 @@
      "upper": 736.55,
      "lower": 713.17,
      "ref": 724.86,
-     "atm_iv": 0.2738,
-     "iv_move": 15.24
+     "atm_iv": 0.2735,
+     "iv_move": 15.17
     }
    },
    "SPX": {
     "daily": {
-     "straddle": 49.8,
-     "upper": 7300.85,
-     "lower": 7201.25,
-     "ref": 7251.05,
+     "straddle": 49.14,
+     "upper": 7287.54,
+     "lower": 7189.26,
+     "ref": 7238.4,
      "atm_iv": null,
      "iv_move": null
     },
     "weekly": {
-     "straddle": 116.42,
-     "upper": 7375.52,
-     "lower": 7142.68,
+     "straddle": 117.83,
+     "upper": 7376.93,
+     "lower": 7141.27,
      "ref": 7259.1,
      "atm_iv": null,
      "iv_move": null
@@ -2174,20 +2174,20 @@
    },
    "QQQ": {
     "daily": {
-     "straddle": 6.9,
-     "upper": 657.73,
-     "lower": 643.93,
+     "straddle": 6.74,
+     "upper": 657.57,
+     "lower": 644.09,
      "ref": 650.83,
      "atm_iv": null,
      "iv_move": null
     },
     "weekly": {
-     "straddle": 16.37,
-     "upper": 663.11,
-     "lower": 630.37,
+     "straddle": 16.11,
+     "upper": 662.85,
+     "lower": 630.63,
      "ref": 646.74,
-     "atm_iv": 0.4259,
-     "iv_move": 21.34
+     "atm_iv": 0.4191,
+     "iv_move": 20.91
     }
    }
   }
