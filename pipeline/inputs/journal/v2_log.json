@@ -3083,8 +3083,8 @@
       "date": "2026-12-09",
       "sym": "SPX",
       "root": null,
-      "inst": "Call",
-      "side": "Long",
+      "inst": "Put",
+      "side": "Short",
       "qty": 1,
       "pts": null,
       "pt_val": null,
@@ -3325,11 +3325,11 @@
       "strike": 727,
       "entry": 1.54,
       "q_out": 2,
-      "exit": null,
+      "exit": 2,
       "q_out_pl": 46.0,
-      "net": null,
+      "net": 46.0,
       "risk": null,
-      "equity": null
+      "equity": 63385.97
     },
     {
       "date": "2026-12-09",
@@ -3347,7 +3347,25 @@
       "q_out_pl": 335.0,
       "net": 405.0,
       "risk": null,
-      "equity": 63744.97
+      "equity": 63790.97
+    },
+    {
+      "date": "2026-12-09",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7250,
+      "entry": 4.3,
+      "q_out": 5.3,
+      "exit": null,
+      "q_out_pl": 100.0,
+      "net": null,
+      "risk": null,
+      "equity": null
     }
   ]
 }
