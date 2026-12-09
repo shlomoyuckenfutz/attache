@@ -337,7 +337,7 @@ def build(S, now=None):
     bias_line = (f'composite {bias.get("score"):+d} · {E(str(bias.get("asof", "")))}' if isinstance(bias.get("score"), int) else "")
     hero = f'''
 <section class="hero" id="now">
- <div class="h-bias"><span class="pill {pcls}">{E(b_dir.upper())}</span><span class="h-day">{E(day)}</span><span class="asof">{E(plan["asof_label"] if plan_cur else "bias " + bias_line + " · read auto-built from the " + (dlab(C.tape_day) if C.tape_day else "last") + " close")}</span></div>
+ <div class="h-bias"><span class="pill {pcls}">{E(b_dir.upper())}</span><span class="h-day">{E(day)}</span><span class="asof">{E(plan["asof_label"] if plan_cur else "bias " + bias_line + " · read auto-built from the " + (dlab(C.tape_day) + (" session so far" if C.tape_live else " close") if C.tape_day else "last close"))}</span></div>
  <h1>{h1}</h1>
  <div class="h-grid">
   <div class="h-k"><small>ES (delayed)</small>{es_line}</div>
@@ -347,7 +347,7 @@ def build(S, now=None):
  </div>
  <p class="h-ctx">{ctx_p}</p>
 </section>'''
-    fresh.append(("Plan & ladder", plan.get("asof_label", "") if plan_cur else f"levels auto-built · {dlab(C.tape_day) if C.tape_day else 'last'} close", "ok" if plan_cur or C.im_ok else "old"))
+    fresh.append(("Plan & ladder", plan.get("asof_label", "") if plan_cur else f"levels auto-built · {(dlab(C.tape_day) + (' session so far' if C.tape_live else ' close')) if C.tape_day else 'last close'}", "ok" if plan_cur or C.im_ok else "old"))
     fresh.append(("ES quote", es_lab + " (delayed)", "ok" if C.es else "old"))
 
     # ---- ES MAP
@@ -679,7 +679,7 @@ def tape_section(C, plan):
     eq = o.get("eq") or {}
     cum = " · ".join(f'{s} {eq[s]["stats"]["tot_r"]}' for s in ("SPY", "QQQ") if (eq.get(s) or {}).get("stats"))
     first = next(((eq[s]["stats"].get("first") or "")[:4] for s in ("SPY", "QQQ") if (eq.get(s) or {}).get("stats")), "2020")
-    live = f' {o["asof_t"]}' if o.get("asof_t") else ""
+    live = f' {o["asof_t"]} ET' if o.get("asof_t") else ""
     tday = f"{dlab(day)} RTH{live}"
     body = f'''
 <div class="four">{cards}</div>

@@ -130,9 +130,9 @@ def charts_html():
         figs = _figs(plan, "charts/plan", have_plan)
         out.append(
             '<section class="sec" id="plan-forward"><h2>THIS WEEK · PLAN</h2>'
-            '<p>Week of <b>Dec 7–11</b> (FOMC Wed 11:00 AM PT · CPI Thu 5:30 AM PT) — update Mon 12/7 after the close, Monday result plus Tuesday map. 7321 is the line this week. Monday failed under 7321 again, lost 7264 / 7255 and filled the 7214 bull gap (low 7209.50), closing ES 7231.50. '
-            'Lean is cautious below 7264, and bears keep full control under 7316. 7225 is Tuesday\'s pivot: hold it and 7242, then 7255 / 7264 come back; lose it and 7209.50 / 7200, then 7172 and 7120 / 7080 are in play. Only a break and hold of 7316 / 7321 reopens 7350 and 7397. '
-            'Size down into Wednesday\'s decision; expect chop Tuesday. '
+            '<p>Week of <b>Dec 7–11</b> (FOMC Wed 11:00 AM PT · CPI Thu 5:30 AM PT) — update Wed 12/9 morning, Tuesday result plus Wednesday map. 7321 is the line this week. Tuesday held 7225 (low 7212.75), reclaimed 7242 and 7264 intraday and closed ES 7262.50; Monday\'s 7278 gap was not filled. '
+            'Wednesday\'s pivot is 7242: hold it and 7264 (range top) comes back, then 7272 / 7290 / 7295; lose it and 7233 / 7223, then 7210, are next, with 7200 and 7172 below. Bears keep control under 7316. '
+            'Most of Wednesday\'s action comes after the 11:00 AM PT decision; size down into it. '
             'Amber = prior week actual; white = this week\'s actual 30m so far; empty day columns show the <b>bull (green) and bear (red) paths</b> forward only — no lines through candles. Nasdaq charts show levels only. Tap a chart to enlarge.</p>'
             f'<div class="chg">{figs}</div></section>')
     return "".join(out)

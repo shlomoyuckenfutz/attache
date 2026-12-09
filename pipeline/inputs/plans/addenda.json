@@ -1,53 +1,53 @@
 {
   "schema": 1,
   "daily": {
-    "session": "2026-12-08",
-    "title": "7225 is the pivot · FOMC eve",
+    "session": "2026-12-09",
+    "title": "7242 is the pivot · FOMC day",
     "rows": [
       {
         "k": "close",
-        "lb": "Mon 12/7 close",
-        "t": "SPX 7,222.54 (−1.02%) · SPY 721.14 (−0.95%) · QQQ 644.16 (−1.57%) · NDX 26,454.18 · VIX 23.26 · ES 7231.50 (regular session 7209.50–7277.00) · NQ 26,490.75"
+        "lb": "Tue 12/8 close",
+        "t": "SPX 7,257.08 (+0.48%) · SPY 724.36 (+0.45%) · QQQ 649.73 (+0.86%) · NDX 26,691.38 · VIX 21.83 · ES 7262.50 (regular session 7212.75–7277.50) · NQ 26,715.75"
       },
       {
         "k": "week",
-        "lb": "Monday",
-        "t": "Sunday's reopen tagged 7331 and failed under 7321. 7264 / 7255 broke at the open, 7225 flushed, and the 7214 bull gap filled (low 7209.50). 7225 reclaims bounced to 7242; 7282 never came back."
+        "lb": "Tuesday",
+        "t": "7225 held (low 7212.75); reclaims bounced to 7242, then 7264 and a 7277.50 high. Monday's 7278 gap was not filled. Closed 7262.50, just under the 7264 range top."
       },
       {
         "k": "board",
-        "lb": "Monday board (free read)",
-        "t": "Dealer gamma negative. Tuesday SPX: flip ≈ 7369.8, call wall 7250, put wall 7210, magnet 7230, net −$4.3B. SPY: flip ≈ 728.15, call wall 725, put wall / magnet 715. QQQ: call wall 650, put wall 640, magnet 645. NDX: call wall 26600, put wall 26200; NQ = NDX + 36.57."
+        "lb": "Wednesday board (10:10 AM PT free read)",
+        "t": "SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230. SPY flip ≈ 723.39, call wall 723, put wall 722. QQQ call wall 652, put wall 650. NQ = NDX + 24.37."
       },
       {
         "k": "data",
         "lb": "Data",
-        "t": "Tue NFIB 3:00 AM PT · productivity, unit labor costs and trade balance 5:30 AM PT · 10-year note auction 10:00 AM PT · FOMC meeting begins · Wed FOMC 11:00 AM PT, presser 11:30 AM PT · Thu CPI and claims 5:30 AM PT"
+        "t": "Existing home sales · wholesale inventories 7:00 AM PT · FOMC 11:00 AM PT, presser 11:30 AM PT, SEP / dot plot · Thu CPI and claims 5:30 AM PT"
       },
       {
         "k": "implied",
-        "lb": "Expected range Tue 12/8 (Mon close)",
-        "t": "SPY 715.82–726.46 (±0.74%) · SPX 7170.27–7274.82 · QQQ 636.25–652.07 (±1.23%) · ES ≈ 7179–7284"
+        "lb": "Remaining-day range (10:10 AM PT)",
+        "t": "SPY 718.36–727.0 (±0.6%) · SPX 7200.43–7281.61 · QQQ 645.1–656.39. The session had already printed ES 7212.00–7295.25."
       },
       {
         "k": "res",
         "lb": "Resistance",
-        "t": "SPY 722.57 / 723.61 dark-pool lines · 723.48 / 724.38 (ES 7255 / 7264) · 725 call wall / 725.64 Monday high · 726.28 (ES 7283) · 729.57 (ES 7316) · 730.07 (ES 7321)"
+        "t": "SPY 723.59 pivot / 723.61 dark-pool line · 725.49 / 725.56 · 725.91 (ES 7278) · 727.38 · 729.70 (ES 7316) · 730.19 (ES 7321)"
       },
       {
         "k": "dec",
         "lb": "Decision",
-        "t": "ES 7225 ≈ SPY 720.49 (720.66 dark-pool line) · hold → 7242 → 7255 / 7264 · lose → 7214 / 7209.50 → 7200 → 7172 (SPY 715) · bears control under 7316"
+        "t": "ES 7242 ≈ SPY 722.32 · hold → 7264 → 7272 / 7290 / 7295 → 7316 · lose → 7233 / 7223 → 7210 → 7200 → 7172 (SPY 715) · bears control under 7316"
       },
       {
         "k": "sup",
         "lb": "Support",
-        "t": "SPY 719.87 / 719.46 · 718.92 Monday low / 718.66 dark-pool line · 718–716 · 715 put wall / 715.02 dark-pool line · 711.40 / 710.21 · 702 · 695 higher low (686 below)"
+        "t": "SPY 722.57 / 721.76 · 720.66 · 719.87 / 719.71 · 718.66 · 716.65 · 715 / 715.02 · 702 · 695 higher low (686.75 low)"
       },
       {
         "k": "macro",
         "lb": "This week",
-        "t": "Tue FOMC begins · Wed FOMC decision 11:00 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
+        "t": "Wed FOMC decision 11:00 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
       }
     ]
   },
@@ -59,17 +59,17 @@
       {
         "k": "flip",
         "lb": "Bias flip",
-        "t": "Cautious below 7321 all week; Monday added 7264 as the shelf that must recover and 7225 as the daily pivot · break and hold of 7321 opens 7350 / 7397 · below 7200 the 7172 / 7120 / 7080 ladder is in play · FOMC Wed 11:00 AM PT is the pivot event"
+        "t": "Cautious below 7321 for the week; Monday added 7264 as the shelf and Tuesday reclaimed it intraday, so Wednesday's line is 7242 (pivot) with 7210 / 7223 to 7264 the range · break and hold of 7316 / 7321 opens 7350 / 7397 · below 7210 the 7200 / 7172 / 7120 ladder is in play · FOMC Wed 11:00 AM PT is the pivot event"
       },
       {
         "k": "vol",
         "lb": "Volatility",
-        "t": "VIX 23.26 at the Monday close (high 24.71), up from 21.67 Friday and 18.46 Thursday — above the 22.98 weakness mark. Strength needs VIX under 20.36 with ES over 7397."
+        "t": "VIX 21.83 at the Tuesday close (high 23.66), down from 23.26 Monday — back under the 22.98 weakness mark. Strength needs VIX under 20.64 with ES over 7350; weakness is a hold below 7155 with VIX over 23.04."
       },
       {
         "k": "data",
         "lb": "Data",
-        "t": "Tue productivity and trade balance 5:30 AM PT · Wed FOMC 11:00 AM PT and presser 11:30 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
+        "t": "Wed existing home sales 7:00 AM PT · FOMC 11:00 AM PT and presser 11:30 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
       },
       {
         "k": "holiday",
