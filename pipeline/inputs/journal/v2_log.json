@@ -3132,6 +3132,42 @@
       "net": 70.0,
       "risk": null,
       "equity": 58173.97
+    },
+    {
+      "date": "2026-12-09",
+      "sym": "TSLA",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 357,
+      "entry": 1.46,
+      "q_out": null,
+      "exit": null,
+      "q_out_pl": null,
+      "net": null,
+      "risk": null,
+      "equity": null
+    },
+    {
+      "date": "2026-12-09",
+      "sym": "MSFT",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 475,
+      "entry": 1.34,
+      "q_out": null,
+      "exit": null,
+      "q_out_pl": null,
+      "net": null,
+      "risk": null,
+      "equity": null
     }
   ]
 }
