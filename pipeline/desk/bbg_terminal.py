@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 SITE = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ORB_SITE", HERE.parents[1]))
-OUT = SITE / "bloomberg" / "d" / "8856ac75088608a9"
+OUT = SITE / "bloomberg" / "d" / "c2ed6f58b217fd64"
 PT = ZoneInfo("America/Los_Angeles")
 
 from bbg_universe import CATALOG, SECTORS, INDUSTRY, MEGA, WORLD, INTRADAY, GROUP_ORDER  # noqa: E402
