@@ -3366,6 +3366,24 @@
       "net": null,
       "risk": null,
       "equity": null
+    },
+    {
+      "date": "2026-12-09",
+      "sym": "NBIS",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 120,
+      "entry": 0.36,
+      "q_out": 0.3,
+      "exit": 0.3,
+      "q_out_pl": -6.0,
+      "net": -6.0,
+      "risk": null,
+      "equity": 63784.97
     }
   ]
 }
