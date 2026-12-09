@@ -764,7 +764,7 @@ def main():
                             built.append("fx")
                     except Exception as e:
                         print(f"WARN fx: {type(e).__name__}: {e}", file=sys.stderr)
-        if due_release(state, "cmd", 6):
+        if due_release(state, "cmd", UV.cmd_hours(tload("v_cmd.json"))):
             cm = UV.cmdty_view()
             if cm["rows"]:
                 def ser(k):

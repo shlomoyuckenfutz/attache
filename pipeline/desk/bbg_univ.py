@@ -7,7 +7,8 @@ built; between closes only the last few bars are fetched and merged into the sav
 No vendor or source names are written to the output.
 """
 from __future__ import annotations
-import json, math, re, statistics as stx, urllib.request
+import json, math, re, statistics as stx, time, urllib.request
+from zoneinfo import ZoneInfo
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -472,8 +473,16 @@ EIA = [("crude", "Commercial crude stocks", "WCESTUS1", "M bbl", "Crude oil"), (
 
 
 def _eia_series(code):
-    base = "https://www.eia.gov/dnav/ng/hist/LeafHandler.ashx?n=NG&s=%s&f=W" if code.startswith("NW2") else "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=%s&f=W"
-    html = _get(base % code, 45)
+    base = "https://www.eia.gov/dnav/ng/hist/%s" if code.startswith("NW2") else "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=%s&f=W"
+    html = None
+    for attempt in range(3):
+        try:
+            html = _get(base % (code.lower().replace("_bcf", "_bcfw.htm") if code.startswith("NW2") else code), 45)
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(3)
     out = []
     for m in re.finditer(r"<td class='B6'>(?:&nbsp;)*\s*(\d{4})-(\w{3})</td>(.*?)</tr>", html, re.S):
         yr = int(m.group(1))
@@ -488,6 +497,18 @@ def _eia_series(code):
             except ValueError:
                 pass
     return sorted(out)
+
+
+def cmd_hours(prev):
+    """Hours between weekly-petroleum checks: 6 normally, every half hour once a Wednesday / Thursday release is due and not yet in."""
+    now = datetime.now(ZoneInfo("America/Los_Angeles"))
+    if now.weekday() in (2, 3) and (now.hour, now.minute) >= (7, 35):
+        exp = (now.date() - timedelta(days=(now.weekday() - 4) % 7 or 7)).isoformat()
+        rows = {r["k"]: r["d"] for r in (prev or {}).get("rows", [])}
+        need = [k for k, *_ in EIA if (k == "ngs" and now.weekday() == 3 or k != "ngs") and rows.get(k, "") < exp]
+        if need:
+            return 0.5
+    return 6
 
 
 def cmdty_view():
