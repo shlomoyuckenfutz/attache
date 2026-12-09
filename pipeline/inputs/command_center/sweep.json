@@ -2,7 +2,7 @@
   "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
   "plan": {
     "for_session": "2026-12-09",
-    "asof_label": "Wed 12/9 10:30 AM PT · Tuesday close + Wednesday morning",
+    "asof_label": "Wed 12/9 10:20 AM PT · Tuesday close + Wednesday morning",
     "bias": "RANGE 7210–7264 · BEARS CONTROL UNDER 7316",
     "headline": "Wed 12/9 — 7242 is the pivot · 7210–7264 range · bears control under 7316 · FOMC 11:00 AM PT · CPI Thu",
     "context": "Tuesday: ES regular session 7246.75 open, 7277.50 high (6:50 AM PT), 7212.75 low (8:05 AM PT), 7262.50 close — 7225 held as the pivot, reclaims of 7223 / 7225 bounced to 7242 and then 7264, and Monday's gap at 7278 was not filled (sellers absorbed the push). SPX 7257.08 (+0.48%, range 7204.89–7270.10) · SPY 724.36 (+0.45%, 719.36–725.82) · QQQ 649.73 (+0.86%, 643.97–652.18) · NDX 26691.38 (+0.90%) · NQ 26715.75 · VIX 21.83 (−1.43, high 23.66), back under the 22.98 weakness mark. Overnight ES held 7212.00–7263.25 (low 9:20 PM PT Tuesday). Wednesday regular session opened 7240.50, printed 7295.25 (7:10 AM PT) and was near 7244 at 10:00 AM PT, with VIX near 21.5. FOMC decision 11:00 AM PT, press conference 11:30 AM PT.",
@@ -169,7 +169,7 @@
   },
   "scenarios": {
     "for_session": "2026-12-09",
-    "asof_label": "Wed 12/9 10:30 AM PT",
+    "asof_label": "Wed 12/9 10:20 AM PT",
     "cards": [
       {
         "cls": "upb",
@@ -227,15 +227,15 @@
   },
   "reads": {
     "for_session": "2026-12-09",
-    "asof_label": "Tuesday close + Wednesday morning through Wed 12/9 10:30 AM PT",
+    "asof_label": "Tuesday close + Wednesday morning through Wed 12/9 10:20 AM PT",
     "bullets": [
       "<b>Tuesday:</b> Tuesday: ES regular session 7246.75 open, 7277.50 high (6:50 AM PT), 7212.75 low (8:05 AM PT), 7262.50 close — 7225 held as the pivot, reclaims of 7223 / 7225 bounced to 7242 and then 7264, and Monday's gap at 7278 was not filled (sellers absorbed the push). SPX 7257.08 (+0.48%, range 7204.89–7270.10) · SPY 724.36 (+0.45%, 719.36–725.82) · QQQ 649.73 (+0.86%, 643.97–652.18) · NDX 26691.38 (+0.90%) · NQ 26715.75 · VIX 21.83 (−1.43, high 23.66), back under the 22.98 weakness mark.",
       "<b>Plan vs Tuesday:</b> the map said 7225 pivot, hold → 7242 → 7255 / 7264, with 7264 the shelf that must recover. 7225 held (low 7212.75 at 8:05 AM PT); reclaims bounced to 7242 and then 7264 / 7277; 7283 was not reached and the close, 7262.50, sat just under 7264. The bull path worked; the cautious lean under 7264 did not pay.",
       "<b>Wednesday plan:</b> 7242 pivot. Hold → 7264; reclaim → 7272 / 7290 / 7295 → 7316. Lose → 7233 / 7223 → 7210; sell below 7210 → 7200 → 7172. Bears control under 7316; most of the action comes after the 11:00 AM PT decision.",
       "<b>This morning:</b> Overnight ES held 7212.00–7263.25 (low 9:20 PM PT Tuesday). Wednesday regular session opened 7240.50, printed 7295.25 (7:10 AM PT) and was near 7244 at 10:00 AM PT, with VIX near 21.5. FOMC decision 11:00 AM PT, press conference 11:30 AM PT.",
       "<b>Swing levels (SPY / QQQ):</b> SPY 702 then the 695 higher low (686.75 cycle low); SPY's 20-day average has crossed under its 200-day and both SPY and QQQ sit under their major daily averages. QQQ 646 held; 616 and the 606 double bottom below. A decisive break of those lows would change the outlook.",
-      "<b>Positioning (Wed 10:10 AM PT, free read):</b> SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B; Dec 18 flip ≈ 7379.46, net −$39.3B. SPY 0DTE flip ≈ 723.39, call wall 723, put wall 722. QQQ 0DTE call wall 652, put wall 650, net +$163.3M.",
-      "<b>Flow (Wed 10:10 AM PT, free read):</b> SPY net +$126.6M bullish, put/call 1.94 · QQQ net +$105.5M bullish, put/call 2.34 · SPX net −$569.8M bearish, put/call 2.91.",
+      "<b>Positioning (Wed 10:08 AM PT, free read):</b> SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B; Dec 18 flip ≈ 7379.46, net −$39.3B. SPY 0DTE flip ≈ 723.39, call wall 723, put wall 722. QQQ 0DTE call wall 652, put wall 650, net +$163.3M.",
+      "<b>Flow (Wed 10:08 AM PT, free read):</b> SPY net +$126.6M bullish, put/call 1.94 · QQQ net +$105.5M bullish, put/call 2.34 · SPX net −$569.8M bearish, put/call 2.91.",
       "<b>Stance into FOMC:</b> light or flat. The decision, press conference and SEP / dot plot are the event; CPI follows Thursday 5:30 AM PT. A flush that holds SPY 702 / 695 could still be part of a recovery structure, but the lean from here is to react, not predict."
     ]
   },
@@ -287,7 +287,7 @@
   },
   "gamma": {
     "asof": "2026-12-09",
-    "asof_label": "Wed 12/9 10:10 AM PT · free read",
+    "asof_label": "Wed 12/9 10:08 AM PT · free read",
     "cards": {
       "SPX": {
         "price": "7,241.02",
@@ -308,7 +308,7 @@
           "−$39.3B",
           "−$2.4B"
         ],
-        "note": "Free read at 10:10 AM PT Wednesday. Dealer gamma is negative. 0DTE 12/09: flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B. To 12/18: flip ≈ 7379.46, call wall 7400, put wall 7000, magnet 7000, net −$39.3B."
+        "note": "Free read at 10:08 AM PT Wednesday. Dealer gamma is negative. 0DTE 12/09: flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B. To 12/18: flip ≈ 7379.46, call wall 7400, put wall 7000, magnet 7000, net −$39.3B."
       },
       "SPY": {
         "price": "722.68",
@@ -329,7 +329,7 @@
           "−$5.8B",
           "−$398.5M"
         ],
-        "note": "Free read at 10:10 AM PT Wednesday. Dealer gamma is negative. 0DTE 12/09: flip ≈ 723.39, call wall 723, put wall 722, magnet 722, net −$398.5M. To 12/18: flip ≈ 731.26, call wall 723, put wall 720, magnet 720, net −$5.8B."
+        "note": "Free read at 10:08 AM PT Wednesday. Dealer gamma is negative. 0DTE 12/09: flip ≈ 723.39, call wall 723, put wall 722, magnet 722, net −$398.5M. To 12/18: flip ≈ 731.26, call wall 723, put wall 720, magnet 720, net −$5.8B."
       },
       "QQQ": {
         "price": "650.75",
@@ -350,7 +350,7 @@
           "−$2.2B",
           "+$163.3M"
         ],
-        "note": "Free read at 10:10 AM PT Wednesday. Dealer gamma is positive for today's expiry. 0DTE 12/09: flip ≈ 649.98, call wall 652, put wall 650, magnet 652, net +$163.3M. To 12/18: flip ≈ 657.61, call wall 680, put wall 650, magnet 635, net −$2.2B."
+        "note": "Free read at 10:08 AM PT Wednesday. Dealer gamma is positive for today's expiry. 0DTE 12/09: flip ≈ 649.98, call wall 652, put wall 650, magnet 652, net +$163.3M. To 12/18: flip ≈ 657.61, call wall 680, put wall 650, magnet 635, net −$2.2B."
       },
       "NDX": {
         "price": "26,726.13",
@@ -371,7 +371,7 @@
           "−$671.4M",
           "+$46.7M"
         ],
-        "note": "Free read at 10:10 AM PT Wednesday. Dealer gamma is positive for today's expiry. 0DTE 12/09: flip ≈ 26705.59, call wall 26925, put wall 26650, magnet 26925, net +$46.7M. To 12/18: flip ≈ 26841.84, call wall 27500, put wall 26200, magnet 25850, net −$671.4M. NQ = NDX + 24.37."
+        "note": "Free read at 10:08 AM PT Wednesday. Dealer gamma is positive for today's expiry. 0DTE 12/09: flip ≈ 26705.59, call wall 26925, put wall 26650, magnet 26925, net +$46.7M. To 12/18: flip ≈ 26841.84, call wall 27500, put wall 26200, magnet 25850, net −$671.4M. NQ = NDX + 24.37."
       }
     }
   },
@@ -384,7 +384,7 @@
   },
   "flow": {
     "asof": "2026-12-09",
-    "asof_label": "Wed 12/9 10:10 AM PT · free read",
+    "asof_label": "Wed 12/9 10:08 AM PT · free read",
     "prev_put_call": 1.67,
     "prints": [],
     "sectors": [],
@@ -392,7 +392,7 @@
   },
   "topics": {
     "asof": "2026-12-09",
-    "asof_label": "reads through Wed 12/9 10:30 AM PT",
+    "asof_label": "reads through Wed 12/9 10:20 AM PT",
     "items": [
       {
         "group": "levels",
@@ -440,7 +440,7 @@
         "group": "gamma",
         "name": "Dealer gamma board",
         "status": "fresh",
-        "text": "Free read at 10:10 AM PT Wednesday. SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230.",
+        "text": "Free read at 10:08 AM PT Wednesday. SPX 0DTE flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230.",
         "where": "Positioning"
       },
       {
@@ -475,7 +475,7 @@
         "group": "flow",
         "name": "Options flow & reaction levels",
         "status": "fresh",
-        "text": "Wednesday 10:10 AM PT read: SPY net +$126.6M bullish, put/call 1.94; QQQ put/call 2.34.",
+        "text": "Wednesday 10:08 AM PT read: SPY net +$126.6M bullish, put/call 1.94; QQQ put/call 2.34.",
         "where": "Flow"
       }
     ]

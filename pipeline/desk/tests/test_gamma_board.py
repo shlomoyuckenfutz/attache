@@ -33,7 +33,7 @@ class I1_GammaLevels(unittest.TestCase):
                 self.assertRegex(WEEKLY, rf"<td>{s}</td><td>{ex}</td>")
         for s in ("SPX", "SPY", "QQQ", "NDX"):
             self.assertRegex(DAILY, rf"<td>{s}</td><td>12/9</td>")
-        self.assertIn("Wed 12/9 10:10 AM PT", DAILY); self.assertIn("WED 12/9 10:10 AM PT", WEEKLY); self.assertIn("Wed 12/9 10:10 AM PT", CMD["gamma"]["h"])
+        self.assertIn("Wed 12/9 10:08 AM PT", DAILY); self.assertIn("WED 12/9 10:08 AM PT", WEEKLY); self.assertIn("Wed 12/9 10:08 AM PT", CMD["gamma"]["h"])
 
     def test_bad_input_is_dropped_not_rendered(self):
         r = copy.deepcopy(RAW); r["levels"]["SPX"]["2026-12-09"] = {"flip": "x", "magnet": float("nan")}
@@ -84,7 +84,7 @@ class I4_Calendar(unittest.TestCase):
 class I5_Flow(unittest.TestCase):
     def test_flow_figures(self):
         f = [r for r in CMD["tiles"] if r["h"] == "FLOW"][0]
-        self.assertEqual(f["v"], "+$126.6M (SPY) bullish"); self.assertEqual(f["d"], "Wed 12/9 10:10 AM PT")  # flow carries its own session date
+        self.assertEqual(f["v"], "+$126.6M (SPY) bullish"); self.assertEqual(f["d"], "Wed 12/9 10:08 AM PT")  # flow carries its own session date
         self.assertIn(["put/call", "1.94"], f["rows"])
         self.assertIn("QQQ", f["note"])
 

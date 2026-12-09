@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "asof": "2026-12-09",
-  "asof_label": "Wed 12/9 10:10 AM PT · free read",
-  "note": "Options positioning from a free chain read at 10:10 AM PT Wednesday 12/9, after the open. Descriptive only, not a forecast. 0DTE 12/09 SPX: flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B; to 12/18 flip ≈ 7379.46, net −$39.3B. SPY 0DTE: flip ≈ 723.39, call wall 723, put wall 722, net −$398.5M. QQQ 0DTE: flip ≈ 649.98, call wall 652, put wall 650, net +$163.3M (positive for today's expiry). NDX 0DTE: flip ≈ 26705.59, call wall 26925, put wall 26650. Tuesday close: SPX 7257.08, SPY 724.36, QQQ 649.73, NDX 26691.38; ES = SPX + 5.42, NQ = NDX + 24.37 (Tue 12/8 regular-session). Expired walls are no longer shown.",
+  "asof_label": "Wed 12/9 10:08 AM PT · free read",
+  "note": "Options positioning from a free chain read at 10:08 AM PT Wednesday 12/9, after the open. Descriptive only, not a forecast. 0DTE 12/09 SPX: flip ≈ 7253.38, call wall 7250, put wall 7225, magnet 7230, net −$2.4B; to 12/18 flip ≈ 7379.46, net −$39.3B. SPY 0DTE: flip ≈ 723.39, call wall 723, put wall 722, net −$398.5M. QQQ 0DTE: flip ≈ 649.98, call wall 652, put wall 650, net +$163.3M (positive for today's expiry). NDX 0DTE: flip ≈ 26705.59, call wall 26925, put wall 26650. Tuesday close: SPX 7257.08, SPY 724.36, QQQ 649.73, NDX 26691.38; ES = SPX + 5.42, NQ = NDX + 24.37 (Tue 12/8 regular-session). Expired walls are no longer shown.",
   "close": {
     "SPX": 7257.08,
     "SPY": 724.36,
@@ -132,14 +132,14 @@
     }
   ],
   "flow": {
-    "scope": "options tape, Wed 12/9 10:10 AM PT · free read",
+    "scope": "options tape, Wed 12/9 10:08 AM PT · free read",
     "net": "+$126.6M (SPY)",
     "lean": "bullish",
     "prints": 4602762,
     "calls": "$305.3M",
     "puts": "$593.1M",
     "put_call": "1.94",
-    "asof_label": "Wed 12/9 10:10 AM PT",
+    "asof_label": "Wed 12/9 10:08 AM PT",
     "spy_notable": [],
     "spy_directional": "SPY net +$126.6M bullish, put/call 1.94. QQQ net +$105.5M bullish, put/call 2.34. SPX net −$569.8M bearish, put/call 2.91."
   },

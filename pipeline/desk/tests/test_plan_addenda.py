@@ -19,7 +19,7 @@ class Daily(unittest.TestCase):
         self.assertIn("7242 IS THE PIVOT · FOMC DAY · WED 12/9", DB)
         for s in ["SPX 7,257.08 (+0.48%)", "SPY 724.36", "QQQ 649.73", "ES 7262.50", "VIX 21.83",
                   "ES 7242", "7264", "7210", "7172", "FOMC",
-                  "SPY 718.", "(10:10 AM PT)", "CPI"]:
+                  "SPY 718.", "(10:08 AM PT)", "CPI"]:
             self.assertIn(s, t, s)
 
     def test_hidden_on_other_sessions(self):
