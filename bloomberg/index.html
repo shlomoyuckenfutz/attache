@@ -296,6 +296,98 @@ tr.gr2 td{background:#0c0c0c;color:var(--amb)}
 table.mo td,table.mo th{padding-left:4px;padding-right:4px}
 .hstrip{display:flex;gap:1px;padding:8px;height:44px}.hstrip i{flex:1 1 0;min-width:1px}
 @media(min-width:1181px){.vg.c3.futg{grid-template-columns:minmax(440px,38fr) minmax(0,38fr) minmax(300px,26fr)}}
+
+/* ---- 12/9 alignment: fixed-height panel grid, sticky table heads, watchlist sidebar, world map ---- */
+.ag{display:grid;gap:8px;margin-bottom:8px;align-items:stretch}
+.ag>.pn,.ag>.stk>.pn{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ag>.stk{display:flex;flex-direction:column;gap:8px;min-height:0}
+.ag>.stk>.pn{flex:0 0 auto}
+.ag>.stk>.pn.grow{flex:1 1 0}
+.ag .sb{flex:1 1 auto;min-height:0;overflow:auto}
+.ag .cwf{flex:1 1 auto;min-height:120px;position:relative}
+.ag .cwf canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.ag .pn>.stamp{margin-top:auto}
+.sb thead th,.scrollbox thead th,.monw thead th{position:sticky;top:0;background:#0b0b0b;z-index:2}
+.sb tr.gr td{position:sticky;top:21px;z-index:1}
+.ctlbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 8px}
+.ctlbar .lbl{color:var(--mut);font-size:10px;letter-spacing:.1em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));border-bottom:1px solid var(--ln)}
+.cards>div{padding:5px 8px;border-right:1px solid #141414;min-width:0}
+.cards .k{color:var(--amb);font-size:9.5px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cards .v{color:#fff;font-size:14px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cards .x{color:var(--mut);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdstrip{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 22px;padding:4px 4px 8px;font-size:11px;color:var(--mut)}
+.hdstrip b{color:#fff;font-size:12.5px;font-weight:600;margin-left:6px}
+.kvt{width:100%;font-size:11.5px}.kvt td{padding:2px 8px;white-space:nowrap}.kvt td:last-child{text-align:right;color:#fff}.kvt td:first-child{color:var(--mut)}
+.pickrow{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;align-items:center}
+/* watchlist sidebar */
+#wl{display:none}
+@media(min-width:1280px){
+ body.unl.wlon #wl{display:flex;flex-direction:column;position:fixed;left:0;top:var(--wlt,27px);bottom:0;width:232px;z-index:40;background:#000;border-right:1px solid var(--ln)}
+ body.unl.wlon #app{margin-left:232px}
+ body.unl #wltab{display:block}
+ body.unl.wlon #wltab{display:none}
+}
+#wltab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:41;writing-mode:vertical-rl;background:#0b0b0b;border:1px solid var(--ln2);border-left:0;color:var(--mut);font:10px var(--mono);letter-spacing:.2em;padding:10px 3px;cursor:pointer}
+#wl .wh{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--ln)}
+#wl .wh b{color:var(--amb);font-variant:small-caps;font-size:13px;flex:1}
+#wl .wh button{background:none;border:0;color:var(--mut);font:14px var(--mono);cursor:pointer}
+#wl .wc{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--ln)}
+#wl .wc select{flex:1;min-width:0}
+#wl .wb{flex:1;overflow:auto}
+#wl table{width:100%;font-size:11px;border-collapse:collapse}
+#wl th{color:var(--mut);font-weight:400;text-align:right;padding:3px 6px;position:sticky;top:0;background:#000;border-bottom:1px solid var(--ln)}
+#wl th:first-child{text-align:left}
+#wl td{padding:2px 6px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#wl td:first-child{text-align:left}
+#wl tr.sg td{color:var(--amb);font-size:10px;letter-spacing:.06em;padding-top:7px}
+#wl tr.r{cursor:pointer}#wl tr.r:hover td{background:#101010}#wl tr.r.on td{background:var(--sel)}
+#wl .ws{color:var(--dim);font-size:9.5px;padding:4px 8px;border-top:1px solid var(--ln)}
+/* world map */
+.wmap{position:relative}
+.wmap svg{display:block;width:100%;height:auto}
+.wmap path{stroke:#0a0a0a;stroke-width:.5}
+.wmap path.on{cursor:pointer}
+.wmap path.on:hover{stroke:#ff9f1a;stroke-width:1.2}
+.wmap path.sel{stroke:#ff9f1a;stroke-width:1.6}
+.wmap .mk{fill:none;stroke:#cfcfcf;stroke-width:1.1}.wmap .mk.op{fill:#fff;stroke:#fff}
+.wtip{position:absolute;pointer-events:none;background:rgba(0,0,0,.92);border:1px solid var(--amb2);padding:5px 8px;font-size:11px;white-space:nowrap;z-index:5;display:none}
+.wleg{display:flex;align-items:center;gap:10px;padding:4px 8px;font-size:10px;color:var(--mut)}
+.wleg i{display:inline-block;width:90px;height:6px;background:linear-gradient(90deg,#d8434a,#2a2a2a,#2fae57)}
+.sess{font-size:10.5px;width:100%}.sess td{padding:2px 6px;white-space:nowrap}
+.sess .bar{position:relative;height:9px;background:#111;width:100%;min-width:90px}
+.sess .bar i{position:absolute;top:0;bottom:0;background:#4a3a18}.sess .bar i.op{background:var(--amb)}
+.sess .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ff9f1a}
+.tilegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 8px}
+.tilegrid .tl{border:1px solid var(--ln);padding:5px 7px;cursor:pointer;min-width:0}
+.tilegrid .tl:hover{border-color:var(--amb2)}.tilegrid .tl.on{border-color:var(--amb)}
+.tilegrid .tl .n{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tilegrid .tl .l{display:flex;justify-content:space-between;font-size:11px;margin-top:1px}
+.tilegrid .tl canvas{display:block;width:100%;height:30px;margin-top:3px}
+@media(max-width:800px){
+ .ag{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
+ .ag>*{grid-column:auto!important;grid-row:auto!important;height:auto!important}
+ .ag .sb{max-height:300px;flex:none}
+ .ag .cwf{flex:none;height:230px}
+ .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hdstrip{justify-content:flex-start;gap:4px 14px}
+ .tilegrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px){.fedg{grid-template-columns:minmax(0,1fr)!important}.fedg>.sb{max-height:220px}}
+#wmp .wmg{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:6px}
+#wmp .wmap svg{max-height:270px}
+@media(max-width:800px){#wmp .wmg{grid-template-columns:minmax(0,1fr)}#hmc{height:300px!important}}
+@media(min-width:801px){#clc{max-height:300px;overflow:auto}}
+@media(min-width:801px){#plc{max-height:520px;overflow:auto}#tic{max-height:560px;overflow:auto}}
+@media(max-width:800px){#plc{max-height:360px;overflow:auto}#tic{max-height:380px;overflow:auto}#clc{max-height:300px;overflow:auto}}
+.sbx{max-height:460px;overflow:auto}
+.sbx thead th{position:sticky;top:0;background:#0b0b0b;z-index:2}
+@media(min-width:801px){.vg.eq{align-items:stretch}.vg.eq>.col>.pn:last-child{flex:1 1 auto;display:flex;flex-direction:column}.vg.eq>.col>.pn:last-child>.stamp{margin-top:auto}}
+@media(max-width:800px){.sbx{max-height:300px}}
+
+#vv .vg.c3d{grid-template-columns:minmax(0,40fr) minmax(0,34fr) minmax(280px,26fr)}@media(max-width:1180px){#vv .vg.c3d{grid-template-columns:minmax(0,1fr) minmax(280px,.6fr)}}@media(max-width:800px){#vv .vg.c3d{grid-template-columns:1fr}}
+@media(max-width:800px){#vv .vg.c3{display:grid!important}#vv .vg.c3,#vv .vg.c2,#vv .vg.c21{grid-template-columns:minmax(0,1fr)}#vv .vg.c3>.c3r{display:flex!important;flex-direction:column;grid-column:auto}}
+/* ---- end 12/9 alignment ---- */
 </style>
 </head>
 <body><!--UISHELL--><style id="uishell">
@@ -643,7 +735,7 @@ function corrN(A,B,n){const ds=Object.keys(A).filter(d=>d in B).sort().slice(-n)
 function tib(title,body,stamp,old){return '<div class="tib"><h4>'+title+"</h4>"+body+'<div class="st'+(old?" old":"")+'">'+stamp+"</div></div>"}
 function kvrow(l,v,cls,x){return "<tr><td class=\"mut\">"+l+'</td><td class="'+(cls||"")+'">'+v+"</td><td class=\"mut\">"+(x||"")+"</td></tr>"}
 async function renderInfo(k){
-  const tok=++TIT,m=meta(k),q=Q.q[k],tip=$("#tip");
+  const tok=++TIT,m=meta(k),q=Q.q[k],tip=tipEl();if(tip&&!tip.isConnected)tipHome();
   if(!m||!q){tip.hidden=true;return}
   tip.hidden=false;$("#tib").innerHTML='<span class="am">'+esc(k)+"</span> · "+esc(m.n);
   let s,refs;
@@ -1169,6 +1261,7 @@ async function renderView(){
   if(need&&!VD[need]){vv.innerHTML='<div class="note">loading…</div>';await vload(need);if(VIEW!==v)return}
   const fn={FUT:viewFut,BRDTH:viewBrd,IDEAS:viewIdeas,SENT:viewSent,GRPS:viewGrps,SEAS:viewSeas,MACRO:viewMacro,CREDIT:viewCredit,GLOBAL:viewGlobal,VOL:viewVol,CORR:viewCorr,CRYPTO:viewCrypto,PRED:viewPred,CAL:viewCal,SHORT:viewShort,MAP:viewMap,CMDTY:viewCmdty,INDMAP:viewIndmap,INDDATA:viewInddata,BRKOUT:viewBrk,ETF:viewEtf,FX:viewFx,COMP:viewComp,MOST:viewMost}[v];
   if(fn)await fn(vv);
+  if(!["FUT","BRDTH","IDEAS","GLOBAL"].includes(v)&&VIEW===v)alignVV(vv);
 }
 window.BBV={redraw(){if(VIEW!=="MON")renderView()}};
 function vpick(v,k,scroll){VSEL[v]=k;setHash();renderView().then(()=>{if(scroll&&matchMedia("(max-width:800px)").matches){const c=document.getElementById("vchart_"+v);if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}})}
@@ -1336,6 +1429,29 @@ async function renderHeat(){
   $("#hmst").innerHTML=dayStamp(D.asof,D.gen);
 }
 function renderMonExtras(){monLayout();renderMonMap();renderHeat();setTimeout(alignMon,300)}
+
+
+/* ---------- batch 2: generic alignment for the remaining views ---------- */
+function alignVV(vv){
+  vv.querySelectorAll(".vg").forEach(g=>g.classList.add("eq"));
+  vv.querySelectorAll(".pn table.vt2").forEach(t=>{if(t.closest(".sb,.scrollbox,.sbx"))return;const n=t.tBodies[0]?t.tBodies[0].rows.length:0;if(n<=18)return;
+    let host=t;if(t.parentElement&&t.parentElement.style&&t.parentElement.style.overflowX==="auto"&&t.parentElement.children.length===1)host=t.parentElement;
+    const w=document.createElement("div");w.className="sbx";host.parentNode.insertBefore(w,host);w.appendChild(host)});
+}
+function withCards(html,cards){const i=html.indexOf('<div class="tb2"');return i<0?html:html.slice(0,i)+cards+html.slice(i)}
+/* risk appetite: 12 risk-on / defensive ratios against their own 50-day average */
+const RISK_R=[["XLY","XLP","Discretionary / staples"],["HYG","IEF","High yield / Treasuries"],["SPY","TLT","Stocks / long bonds"],["IWM","SPY","Small / large caps"],["SMH","SPY","Chips / market"],["XLK","XLU","Tech / utilities"],["COPPER","GOLD","Copper / gold"],["XLF","XLU","Financials / utilities"],["EEM","EFA","Emerging / developed"],["KRE","SPY","Regional banks / market"],["BTC","GOLD","Bitcoin / gold"],["ARKK","SPY","Innovation / market"]];
+async function riskAppetite(cid,host){
+  const ks=[...new Set(RISK_R.flatMap(r=>[r[0],r[1]]))].filter(meta);await Promise.all(ks.map(series));
+  const per=RISK_R.filter(r=>meta(r[0])&&meta(r[1])).map(r=>{const s=dateJoin(closes(r[0]),closes(r[1]),(a,b)=>b?a/b:null);const ma=s.map((p,i)=>{if(i<49)return null;let t=0;for(let j=i-49;j<=i;j++)t+=s[j][1];return t/50});return{r,s,ma}});
+  const days=new Map();per.forEach(p=>p.s.forEach((x,i)=>{if(p.ma[i]==null)return;const o=days.get(x[0])||{n:0,u:0};o.n++;if(x[1]>p.ma[i])o.u++;days.set(x[0],o)}));
+  const ser=[...days.entries()].filter(([d,o])=>o.n>=Math.max(6,per.length-2)).sort((a,b)=>a[0]<b[0]?-1:1).map(([d,o])=>[d,Math.round(100*o.u/o.n)]).slice(-252);
+  const last=ser[ser.length-1],wk=ser[ser.length-6];
+  const on=per.filter(p=>{const i=p.s.length-1;return i>=0&&p.ma[i]!=null&&p.s[i][1]>p.ma[i]});
+  const el=document.getElementById(host);if(!el)return;
+  el.innerHTML=cardsHTML([["RISK APPETITE",last?'<span class="'+(last[1]>=60?"up":last[1]<=40?"dn":"am")+'">'+last[1]+"</span>":"—",last?(last[1]>=60?"risk-on":last[1]<=40?"risk-off":"mixed")+" · / 100":""],["A WEEK AGO",wk?String(wk[1]):"—",wk&&last?(last[1]-wk[1]>=0?"+":"−")+Math.abs(last[1]-wk[1]):""],["RISK-ON RATIOS",on.length+" / "+per.length,"above their 50-day"]])+'<div class="cwf" style="min-height:120px"><canvas id="'+cid+'"></canvas></div><div class="note">'+(last?(last[1]>=60?"Risk-on: money is leaning into cyclicals, small caps and credit.":last[1]<=40?"Risk-off: money is hiding in defensive sectors, Treasuries and gold.":"Mixed: neither side has control."):"")+" Ratios: "+per.map(p=>p.r[2]).join(", ")+".</div>";
+  drawMulti(cid,[{pts:ser,c:"#ffffff",n:"Risk appetite"},{pts:ser.map(p=>[p[0],60]),c:"rgba(47,174,87,.6)",dash:[3,3]},{pts:ser.map(p=>[p[0],40]),c:"rgba(216,67,74,.6)",dash:[3,3]}],{area:false,xlab:xlMon});
+}
 
 /* ======================= FUT ======================= */
 const FUT_GROUPS=[
@@ -1627,7 +1743,11 @@ async function viewSent(vv){
   const SH=S.hist||[];
   const hp=SH.length>20?pn("Sentiment over the past year","composite score 0–100 (white) · 25 / 75 lines mark the extremes",'<div class="cw"><canvas class="vch mid" id="sent_hist"></canvas></div>',"Daily closes through "+dISO(SH[SH.length-1][0])):"";
   const hp2=SH.length>20?pn("Score vs the S&amp;P 500","the S&amp;P 500 close over the same days",'<div class="cw"><canvas class="vch" id="sent_spx"></canvas></div>',""):"";
-  vv.innerHTML='<div class="vg c3"><div class="col">'+g+bars+'</div><div class="col">'+center+hp+hp2+'</div><div class="col c3r">'+pn("Sentiment components","each reading in plain words",ct,genPT(S.gen))+"</div></div>";
+  const zoneOf=v=>v<25?"Extreme fear":v<45?"Fear":v<=55?"Neutral":v<=75?"Greed":"Extreme greed";
+  const ago=n=>SH.length>n?SH[SH.length-1-n]:null;const sstrip=hstrip([["now · "+(SH.length?zoneOf(SH[SH.length-1][1]):""),SH.length?String(SH[SH.length-1][1]):"—"],["1 week ago · "+(ago(5)?zoneOf(ago(5)[1]):""),ago(5)?String(ago(5)[1]):"—"],["1 month ago · "+(ago(21)?zoneOf(ago(21)[1]):""),ago(21)?String(ago(21)[1]):"—"],["1 year ago · "+(ago(251)?zoneOf(ago(251)[1]):""),ago(251)?String(ago(251)[1]):"—"]]);
+  const zs=["Extreme fear","Fear","Neutral","Greed","Extreme greed"];const acc={};zs.forEach(z=>acc[z]=[]);for(let i=0;i+21<SH.length;i++){const a=SH[i][2],b=SH[i+21][2];if(a&&b)acc[zoneOf(SH[i][1])].push((b/a-1)*100)}
+  const nxt=pn("What the S&amp;P 500 did next","average return over the next month, by the zone it started in · last year",'<div class="pb">'+hbars(zs.filter(z=>acc[z].length).map(z=>({l:z+" ("+acc[z].length+" days)",v:acc[z].reduce((x,y)=>x+y,0)/acc[z].length})),v=>pctc(v,2))+"</div>",SH.length?"Daily through "+dISO(SH[SH.length-1][0]):"");
+  vv.innerHTML=sstrip+'<div class="vg c3"><div class="col">'+g+bars+'</div><div class="col">'+hp+center+hp2+'</div><div class="col c3r">'+pn("Sentiment components","each reading in plain words",ct,genPT(S.gen))+nxt+"</div></div>";
   drawGauge("sent_g",S.score,S.zone);
   if(SH.length>20){const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
     drawMulti("sent_hist",[{pts:SH.map(h=>[h[0],h[1]]),c:"#ffffff",n:"Sentiment score"},{pts:SH.map(h=>[h[0],75]),c:"rgba(47,174,87,.6)",dash:[3,3]},{pts:SH.map(h=>[h[0],25]),c:"rgba(216,67,74,.6)",dash:[3,3]}],{xlab:xl});
@@ -1689,7 +1809,7 @@ async function viewGrps(vv){
     '<div class="pb" style="font-size:11px">'+(chgd.length?'<b class="am">Changed this week:</b> '+chgd.map(x=>esc(x.n)+" "+QUAD(...x.prev).toLowerCase()+' → <b style="color:'+QCOL[QUAD(...x.tail[x.tail.length-1])]+'">'+QUAD(...x.tail[x.tail.length-1]).toLowerCase()+"</b>").join(" · "):'<span class="mut">No sector changed quadrant this week.</span>')+"</div>",
     "Daily closes through "+dISO(secs[0].rsline[secs[0].rsline.length-1][0])):"";
   const wkp=secs.length?pn("Week by week","sector ETF returns by calendar week · latest week on the right",'<div class="pb" id="grp_wk"></div>',""):"";
-  vv.innerHTML='<div class="vg c21"><div class="col">'+left+wkp+'</div><div class="col">'+rot+center+rs+ll+"</div></div>";
+  vv.innerHTML='<div class="vg c3w"><div class="col">'+left+wkp+'</div><div class="col">'+rot+center+rs+'</div><div class="col c3r">'+pn("Risk appetite","12 risk-on vs defensive ratios against their 50-day",'<div id="grp_risk"><div class="note">loading…</div></div>',"Daily closes")+ll+"</div></div>";setTimeout(()=>riskAppetite("grp_riskc","grp_risk"),0);
   bindRows(vv,"GRPS");
   if(rr.length)drawRRG("grp_rrg",rr,k,x=>vpick("GRPS",x,true));
   (async()=>{const el=$("#grp_wk");if(!el)return;const ss=await Promise.all(secs.map(r=>series(r.k)));
@@ -1848,7 +1968,9 @@ async function viewVol(vv){
   const ivp=(V.ivrv||[]).length>20?pn("Implied vs realized","VIX (white) vs S&amp;P 500 20-day realized volatility (magenta)",'<div class="cw"><canvas class="vch" id="vol_ivrv"></canvas></div><div class="note">When VIX sits well above realized volatility, options are pricing more movement than the market is delivering.</div>',""):"";
   const SP=(V.spikes||[]);
   const spk=SP.length?pn("VIX spikes above 30",SP.length+" episodes since "+(BM?BM.since:"")+" · and what the S&amp;P 500 did next",'<div style="overflow-x:auto"><table class="vt2"><thead><tr><th>Started</th><th>Peak</th><th>Days &gt; 30</th><th>S&amp;P off 1-yr high</th><th>1M</th><th>3M</th><th>6M</th><th>1Y</th></tr></thead><tbody>'+SP.map(s=>"<tr><td>"+dISO(s.start)+"</td><td>"+s.peak+"</td><td>"+s.days+"</td><td>"+chg(s.off_hi,"px")+"</td><td>"+chg(s.m1,"px")+"</td><td>"+chg(s.m3,"px")+"</td><td>"+chg(s.m6,"px")+"</td><td>"+chg(s.y1,"px")+"</td></tr>").join("")+'</tbody></table></div><div class="note">An episode starts on the first close above 30 after at least 60 sessions without one. Returns run from that close. A dash means not enough time has passed yet.</div>',genPT(V.gen)):"";
-  vv.innerHTML=strip+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+chartPanel("VOL",k)+rp+ivp+'</div><div class="col c3r">'+cp+bp+"</div></div>"+spk;
+  const _r=byK[k]||{},_q=Q.q[k]||{};const volCards=cardsHTML([["LAST",num(_q.last,2),chg(_q.d1,"px")+" 1D"],["1 MONTH",chg(_r.m1,"px"),"change"],["1-YEAR PERCENTILE",_r.pct!=null?String(_r.pct):"—","of the past year"],["Z-SCORE 1Y",_r.z!=null?(_r.z>=0?"+":"−")+Math.abs(_r.z).toFixed(2):"—","vs 1-year average"],["1-YEAR RANGE",_q.lo52!=null&&_q.hi52!=null?num(_q.lo52,1)+"–"+num(_q.hi52,1):"—","low – high"]]);
+  const volPick='<div class="ctlbar"><span class="lbl">INDEX</span><select class="sel" id="volpick">'+rows.map(r=>meta(r.k)?'<option value="'+r.k+'"'+(r.k===k?" selected":"")+">"+esc(meta(r.k).n)+"</option>":"").join("")+"</select></div>";
+  vv.innerHTML=strip+volPick+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+withCards(chartPanel("VOL",k),volCards)+rp+ivp+'</div><div class="col c3r">'+cp+bp+"</div></div>"+spk;const _vp=$("#volpick");if(_vp)_vp.onchange=()=>vpick("VOL",_vp.value,true);
   bindRows(vv,"VOL");
   const xl=d=>MONTHS[+d.slice(5,7)-1]+" '"+d.slice(2,4);
   if(R){drawMulti("vol_ratio",[{pts:R.s,c:"#dfe8ff",n:rsel},{pts:R.s.map(p=>[p[0],1]),c:"rgba(255,74,74,.7)",dash:[3,3],n:"1 = inverted"}],{xlab:xl})}
@@ -1878,7 +2000,7 @@ async function viewCorr(vv){
   const ser=pn("Average correlation over time","3-month window · now "+(P.avg_now!=null?P.avg_now.toFixed(2):"—")+" · "+(P.avg_pct!=null?P.avg_pct+"th percentile":""),'<div class="cw"><canvas class="vch" id="corr_ser"></canvas></div>',"");
   const pair=VTF.CORR_pair||(pairs[0]?pairs[0][0]+"|"+pairs[0][1]:null);
   const pc=pair?pn("Pair over time",pair.replace("|"," vs ")+" · rolling 3-month correlation of daily returns",'<div class="cw"><canvas class="vch" id="corr_pair"></canvas></div>',""):"";
-  vv.innerHTML=bar+'<div class="vg c21"><div class="col">'+pn("Correlation matrix",pre+" · "+w+" · Pearson on daily returns",mt,genPT(CR.gen))+ser+'</div><div class="col">'+pp+oneP+pc+ab+"</div></div>";
+  vv.innerHTML=bar+'<div class="vg c3"><div class="col">'+pn("Correlation matrix",pre+" · "+w+" · Pearson on daily returns",mt,genPT(CR.gen))+'</div><div class="col">'+pp+oneP+'</div><div class="col c3r">'+ab+'</div></div><div class="vg c21" style="margin-top:8px"><div class="col">'+ser+'</div><div class="col">'+pc+"</div></div>";
   vv.querySelectorAll("td.cc").forEach(td=>td.addEventListener("click",()=>{VTF.CORR_pair=td.dataset.a+"|"+td.dataset.b;renderView()}));
   vv.querySelectorAll("td.rl,.hbar.r").forEach(td=>td.addEventListener("click",()=>{showView("MON");select(td.dataset.k,false,true)}));
   drawBars("corr_one",mo.map((x,i)=>({l:x[0],v:x[1],hl:i===0})),{});
@@ -1904,7 +2026,13 @@ async function viewCrypto(vv){
   const sea=((VD.v_seas||{}).k||{}).BTC;const cm=new Date().getMonth()+1;const mo=sea?(sea.months||[]).find(x=>x.m===cm):null;
   if(mo)bt+='<p class="p" style="font-size:11px;margin:6px 0 0">'+MONTHS[cm-1]+" has averaged "+chg(mo.avg,"px")+" for bitcoin, up in "+mo.hit+"% of "+mo.n+' years. <a href="#SEAS:BTC" style="color:var(--cy)">seasonality →</a></p>';
   const btc=pn("Bitcoin","cycle position",'<div class="pb">'+bt+'<div id="cry_corr"></div></div>',B?"Daily closes through "+dISO(B.d)+" (UTC day)":"");
-  vv.innerHTML='<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+pn("Crypto heat grid","colored by 1-day change",grid,"")+chartPanel("CRYPTO",k)+'</div><div class="col c3r">'+btc+"</div></div>";
+  const cq=Q.q[k]||{},cmm=meta(k)||{n:k,dec:2},ce=extra[k]||{};const mv=coins.concat(stocks).filter(x=>Q.q[x]&&Q.q[x].d1!=null).sort((a,b)=>Math.abs(Q.q[b].d1)-Math.abs(Q.q[a].d1)).slice(0,5);
+  const moving='<div class="ctlbar"><span class="lbl">WHAT IS MOVING</span>'+mv.map(x=>'<button class="btn" type="button" data-mv="'+x+'">'+x+" "+pctc(Q.q[x].d1,1)+"</button>").join("")+"</div>";
+  const kf=pn("Key figures",esc(cmm.n),'<div class="sb"><table class="kvt">'+[["Last",num(cq.last,cmm.dec)+" "+chg(cq.d1,"px")],["1 week",chg(cq.w1,"px")],["1 month",ce.m1!=null?pctc(ce.m1,1):"—"],["YTD",chg(cq.ytd,"px")],["52-week high",cq.hi52!=null?num(cq.hi52,cmm.dec)+" · "+pctc((cq.last/cq.hi52-1)*100,1):"—"],["52-week low",cq.lo52!=null?num(cq.lo52,cmm.dec):"—"],["50-day line",cq.ma50!=null?num(cq.ma50,cmm.dec)+" · "+(cq.last>=cq.ma50?"above":"below"):"—"],["30-day volatility",ce.rv30!=null?ce.rv30.toFixed(1)+"% a year":"—"]].concat(k==="BTC"&&Y.btc?[["All-time high",num(Y.btc.ath,0)+" · "+dISO(Y.btc.ath_d)],["Off the high",pctc(Y.btc.dd,1)]]:[]).map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>").join("")+"</table></div>",Y.gen?"Derived figures built "+genPT(Y.gen)+" · quote "+(cq.ts?pt(cq.ts):"awaiting update"):"awaiting update");
+  const wlk=coins.filter(x=>Q.q[x]&&Q.q[x].d1!=null).sort((a,b)=>Q.q[b].d1-Q.q[a].d1);
+  const wl2=pn("Winners and losers","coins, 1D",'<div class="sb"><div class="pb">'+hbars(wlk.map(x=>({l:x,v:Q.q[x].d1,k:x})),v=>pctc(v,1))+"</div></div>",stampOf(wlk));
+  vv.innerHTML=moving+'<div class="vg c3w"><div class="col">'+left+'</div><div class="col">'+chartPanel("CRYPTO",k)+pn("Crypto heat grid","colored by 1-day change",grid,"")+'</div><div class="col c3r">'+kf+btc+wl2+"</div></div>";
+  vv.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>vpick("CRYPTO",b.dataset.mv,true));bindPick(vv,"CRYPTO");
   bindRows(vv,"CRYPTO");
   vload("v_seas");
   (async()=>{const [b,n,g]=await Promise.all(["BTC","NDX","GOLD"].map(series));const el=$("#cry_corr");if(!el)return;const R=retsOf(b.d||[],"px");
@@ -1918,8 +2046,9 @@ async function viewCrypto(vv){
 /* ======================= stock & ETF universe helpers ======================= */
 let UQ=null;
 async function mergeU(){try{if(!UQ)UQ=await getJ("u.json")}catch(e){UQ=null}if(!UQ||!Q)return;const have=new Set(Q.meta.map(m=>m.k));(UQ.meta||[]).forEach(m=>{if(!have.has(m.k)&&UQ.q[m.k]){Q.meta.push(m);Q.q[m.k]=UQ.q[m.k]}})}
-function tipInto(id){const s=document.getElementById(id),t=$("#tip");if(s&&t&&t.parentNode!==s)s.appendChild(t)}
-function tipHome(){const t=$("#tip"),h=$("#tiphome");if(t&&h&&h.nextElementSibling!==t)h.after(t)}
+let TIPEL=null;const tipEl=()=>TIPEL||(TIPEL=$("#tip"));
+function tipInto(id){const s=document.getElementById(id),t=tipEl();if(s&&t&&t.parentNode!==s)s.appendChild(t)}
+function tipHome(){const t=tipEl(),h=$("#tiphome");if(t&&h&&h.nextElementSibling!==t)h.after(t)}
 function tipSel(v,k){tipInto("tipslot_"+v);if(meta(k)&&k!==SEL)select(k,false,false);else if(meta(k))renderInfo(k)}
 const pctc=(v,d)=>v==null||!isFinite(v)?'<span class="mut">—</span>':'<span class="'+(v>0?"up":v<0?"dn":"mut")+'">'+(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d==null?1:d)+"%</span>";
 const tkr=k=>{const m=meta(k);return m&&m.t?m.t:k};
@@ -2147,7 +2276,7 @@ async function viewInddata(vv){
   const big=mem.slice(0,10);const capT=mem.reduce((a,m)=>a+(m.cap||0),0)||1;
   const bars=pn("Its largest companies","by market value, share of the industry",hbars(big.map(m=>({l:m.t+" "+m.n.slice(0,16),v:m.cap,k:m.k,on:m.k===k,c:"#3b6fd8"})),v=>"$"+(v>=1000?(v/1000).toFixed(2)+"T":Math.round(v)+"B")+" "+Math.round(100*v/capT)+"%"),st);
   const mt=pn(esc(cur||"Members"),(ir.sec?esc(ir.sec)+" · ":"")+'<a href="#MAP" id="ind2map" style="color:var(--cy)">heat map →</a>',card+'<table class="vt2"><thead><tr><th>Name</th><th>1D</th><th>1M</th><th>3M</th><th>YTD</th><th>&gt;50d</th><th>&gt;200d</th></tr></thead><tbody>'+mem.map(m=>'<tr class="r'+(m.k===k?" on":"")+'" data-k="'+m.k+'"><td><span class="am">'+m.t+'</span> <span class="mut">'+esc(m.n.slice(0,20))+"</span></td><td>"+pctc(m.d1)+"</td><td>"+pctc(m.m1)+"</td><td>"+pctc(m.m3)+"</td><td>"+pctc(m.ytd)+"</td><td>"+(m.a50?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td><td>"+(m.a200?'<span class="up">yes</span>':'<span class="dn">no</span>')+"</td></tr>").join("")+"</tbody></table>",st);
-  vv.innerHTML=left+'<div class="vg c3w" style="margin-top:8px"><div class="col">'+mp+bars+'</div><div class="col">'+mt+chartPanel("INDDATA",k,{size:"mid"})+'</div><div class="col c3r"><div id="tipslot_INDDATA"></div></div></div>';
+  vv.innerHTML='<div class="vg c3w c3d"><div class="col">'+left+'</div><div class="col">'+mp+mt+'</div><div class="col c3r">'+bars+chartPanel("INDDATA",k,{size:"mid"})+'<div id="tipslot_INDDATA"></div></div></div>';
   vv.querySelectorAll("#indt th[data-s]").forEach(h=>h.onclick=()=>{const s=h.dataset.s;if(VTF.INDS===s)VTF.INDD=-(VTF.INDD||-1);else{VTF.INDS=s;VTF.INDD=s==="ind"?1:-1}renderView()});
   vv.querySelectorAll("#indt tr[data-i]").forEach(r=>r.onclick=()=>{if(mode==="Sectors"){VTF.INDM="Industries";VTF.INDF=r.dataset.i}else VTF.INDI=r.dataset.i;renderView()});
   const f=$("#indf");if(f)f.onchange=()=>{VTF.INDF=f.value;renderView()};
@@ -2480,7 +2609,7 @@ async function viewGlobal(vv){
 }
 /* already unlocked this session? (runs last so every binding above exists) */
 let saved=null;try{saved=sessionStorage.getItem(SK)}catch(e){}
-if(saved&&/^[0-9a-f]{16}$/.test(saved)){DIR=saved;start()}else{setTimeout(()=>$("#lkp").focus(),30)}
+if(saved&&/^[0-9a-f]{16}$/.test(saved)){fetch("d/"+saved+"/t.json",{cache:"no-store"}).then(r=>{if(r.ok){DIR=saved;start()}else if(r.status===404||r.status===403){try{sessionStorage.removeItem(SK)}catch(e){}DIR=null;setTimeout(()=>$("#lkp").focus(),30)}else{DIR=saved;start()}}).catch(()=>{DIR=saved;start()})}else{setTimeout(()=>$("#lkp").focus(),30)}
 addEventListener("keydown",e=>{if(!document.body.classList.contains("unl"))return;if(e.target===cbi||e.target.tagName==="INPUT")return;if(e.key.length===1&&/[a-z0-9]/i.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){cbi.focus()}});
 })();
 </script>

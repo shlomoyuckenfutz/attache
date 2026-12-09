@@ -664,10 +664,16 @@ def main():
             c = X.corr(H)
             if c.get("presets") and twrite("v_corr.json", {"gen": gen, **c}):
                 state["corr"] = gen; built.append("corr")
-            ck = [row[0] for row in SYMS if row[3] == "Crypto"] + [k for k, sx, n, g, dec in EX if g.startswith("Crypto")]
-            cy = X.crypto(bm, H, ck)
-            if cy.get("rows") and twrite("v_cry.json", {"gen": gen, **cy}):
-                state["cry"] = gen; built.append("cry")
+        # CRYPTO trades around the clock: rebuild its view file on every run, so its as-of is this run
+        ck = [row[0] for row in SYMS if row[3] == "Crypto"] + [k for k, sx, n, g, dec in EX if g.startswith("Crypto")]
+        bmc = [(r[0], r[4]) for r in batch(["BTC-USD"], "max", "1d").get("BTC-USD", [])]
+        cy = X.crypto(bmc, H, ck)
+        if "btc" not in cy:
+            prev_cy = jload(OUT / "v_cry.json") or {}
+            if prev_cy.get("btc"):
+                cy["btc"] = prev_cy["btc"]
+        if cy.get("rows") and twrite("v_cry.json", {"gen": gen, **cy}):
+            state["cry"] = gen; built.append("cry")
     except Exception as e:
         print(f"WARN extras: {type(e).__name__}: {e}", file=sys.stderr)
 
