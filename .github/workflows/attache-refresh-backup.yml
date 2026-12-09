@@ -4,7 +4,7 @@ name: attache-refresh-backup
 # fired, often ~50 minutes late), so this watchdog does not rely on firing often: each run stays up for almost six
 # hours and every 5 minutes checks when attache-refresh last started. When that is too old it dispatches
 # attache-refresh (dispatches are not dropped like schedules):
-#   - more than 25 minutes during the US market window (6:00 AM–1:45 PM PT, Mon–Fri, so the close gets a final read)
+#   - more than ~5 minutes during the US market window (checks every minute) (6:00 AM–1:45 PM PT, Mon–Fri, so the close gets a final read)
 #   - more than 75 minutes otherwise
 # It never refreshes anything itself; the refresh runs in attache-refresh (its own concurrency group, no overlap).
 # Several sparse schedules so at least one start lands each day; a start while one is alive just waits its turn.
@@ -43,7 +43,7 @@ jobs:
             now=$(date -u +%s)
             if [ -n "$last" ]; then age=$(( now - $(date -u -d "$last" +%s) )); else age=999999; fi
             dow=$(TZ=America/Los_Angeles date +%u); hm=$((10#$(TZ=America/Los_Angeles date +%H%M)))
-            if [ "$dow" -le 5 ] && [ "$hm" -ge 600 ] && [ "$hm" -le 1345 ]; then max=1500; else max=4500; fi
+            if [ "$dow" -le 5 ] && [ "$hm" -ge 600 ] && [ "$hm" -le 1345 ]; then max=270; nap=60; else max=4500; nap=300; fi
             if [ "${busy:-0}" -eq 0 ] && [ "$age" -gt "$max" ]; then
               if gh workflow run attache-refresh.yml -R "$REPO" --ref main; then
                 echo "$(date -u +%FT%TZ) dispatched attache-refresh (last run ${last:-none}, ${age}s old, limit ${max}s)"
@@ -53,7 +53,7 @@ jobs:
             else
               echo "$(date -u +%FT%TZ) ok (last run ${last:-none}, ${age}s old, limit ${max}s, active ${busy:-0})"
             fi
-            sleep 300
+            sleep "$nap"
           done
       - name: Relay — queue the next watchdog run
         if: always()
