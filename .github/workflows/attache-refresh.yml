@@ -2,9 +2,10 @@ name: attache-refresh
 
 on:
   schedule:
-    # Every 5 min, 24/7 (Everett 12/9). GitHub delays/drops some scheduled runs; attache-refresh-backup.yml
+    # Every 5 min Mon-Fri UTC; hourly Sat/Sun UTC (Everett 12/9). The watchdog applies the exact PT weekend window. GitHub delays/drops some scheduled runs; attache-refresh-backup.yml
     # dispatches this workflow whenever the last run is more than ~5 min old.
-    - cron: '1-59/5 * * * *'
+    - cron: '1-59/5 * * * 1-5'
+    - cron: '37 * * * 0,6'
   workflow_dispatch:
 
 concurrency:

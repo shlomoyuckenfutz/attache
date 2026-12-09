@@ -43,7 +43,7 @@ jobs:
             now=$(date -u +%s)
             if [ -n "$last" ]; then age=$(( now - $(date -u -d "$last" +%s) )); else age=999999; fi
             dow=$(TZ=America/Los_Angeles date +%u); hm=$((10#$(TZ=America/Los_Angeles date +%H%M)))
-            max=270; nap=60  # 24/7 every ~5 min (Everett 12/9)
+            if [ "$dow" -eq 6 ] || { [ "$dow" -eq 7 ] && [ "$hm" -lt 1500 ]; }; then max=3300; nap=300; else max=270; nap=60; fi  # Everett 12/9: every ~5 min, hourly Sat through Sun 3 PM PT futures open
             if [ "${busy:-0}" -eq 0 ] && [ "$age" -gt "$max" ]; then
               if gh workflow run attache-refresh.yml -R "$REPO" --ref main; then
                 echo "$(date -u +%FT%TZ) dispatched attache-refresh (last run ${last:-none}, ${age}s old, limit ${max}s)"
