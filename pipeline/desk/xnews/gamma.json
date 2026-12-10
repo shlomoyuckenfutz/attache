@@ -1,6 +1,6 @@
 {
  "date": "2026-11-06",
- "updated_pt": "2026-12-10 01:15 PT",
+ "updated_pt": "2026-12-10 01:21 PT",
  "symbols": [
   {
    "symbol": "SPY",
@@ -91,8 +91,8 @@
     "spot": 724.64,
     "regime": "negative gamma",
     "regime_votes": {
-     "short gamma": 1,
      "under flip / all 3 mkts neg": 1,
+     "short gamma": 1,
      "negative gamma": 2
     }
    },
