@@ -3672,6 +3672,24 @@
       "net": 460.0,
       "risk": null,
       "equity": 79682.97
+    },
+    {
+      "date": "2026-12-10",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7125,
+      "entry": null,
+      "q_out": null,
+      "exit": null,
+      "q_out_pl": null,
+      "net": null,
+      "risk": null,
+      "equity": null
     }
   ]
 }
