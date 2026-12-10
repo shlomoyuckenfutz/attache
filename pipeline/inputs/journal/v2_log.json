@@ -3828,12 +3828,12 @@
       "pt_val": null,
       "strike": 7070,
       "entry": 6.15,
-      "q_out": null,
-      "exit": null,
-      "q_out_pl": null,
-      "net": null,
+      "q_out": 3,
+      "exit": 3,
+      "q_out_pl": -315.0,
+      "net": -315.0,
       "risk": null,
-      "equity": null
+      "equity": 80565.97
     }
   ]
 }
