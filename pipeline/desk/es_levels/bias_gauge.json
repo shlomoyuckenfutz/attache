@@ -1,10 +1,10 @@
 {
  "score": -44,
  "label": "BEARISH",
- "px": 698.17,
- "asof": "12-11 01:10 PT",
+ "px": 698.61,
+ "asof": "12-11 01:15 PT",
  "feed": "delayed",
- "built": "12-11 01:10 PT",
+ "built": "12-11 01:15 PT",
  "votes": [
   {
    "k": "VWAP",
@@ -17,7 +17,7 @@
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": -1,
-   "x": "9=700.29 21=701.28",
+   "x": "9=700.03 21=701.08",
    "w": 1.0
   },
   {
@@ -38,7 +38,7 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "698.17 vs flip 726.61",
+   "x": "698.61 vs flip 726.61",
    "w": 1.0
   },
   {
@@ -59,7 +59,7 @@
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": -1,
-   "x": "698.17 vs pivot 710.58",
+   "x": "698.61 vs pivot 710.58",
    "w": 1.0
   },
   {
