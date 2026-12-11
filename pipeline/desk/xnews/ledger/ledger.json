@@ -1,97 +1,69 @@
 {
- "date": "2026-12-07",
- "title": "Monday 12/7 SPY close review",
- "base": "Bear trap into FOMC. General lean is that 715 is the absolute bottom into Wednesday's decision, then a rally to 750 by monthly OpEx on 12/18, followed by a rejection and a slide toward 730 by year end. The hourly mean-reversion signal from the 10:30 candle did not resolve today, so a bounce tomorrow is the next-day lean. SPY lost the 10-day today after losing the 200-day and 20-day on Friday; the 728.45 / 728.50 dark-pool cluster sits just overhead as a short-term ceiling. Above the 715.94 dark pool, the bear-trap read still holds.",
- "alternative": "Keep drifting down into FOMC and lose 715 on Wednesday; a hawkish-Fed freakout quickly brings price back to 690 and potentially lower.",
- "trigger": "A close below 715 tomorrow takes the bear-trap thesis off the table.",
+ "date": "2026-12-10",
+ "title": "Thursday 12/10 SPY Post Market Write-Up",
+ "base": "750 by OpEx is off the table, I think that goes without saying. As of right now I do not think the gamma numbers support that and I think 700 is where we find support tomorrow. Make no mistake, I expect 730 if and when we reach it to be another lower high.",
+ "alternative": "\u2014",
+ "trigger": "Now the alternative is if we break down 695 tomorrow, at that point it's sayonara counter trend rally, we are making a new low.",
  "direction": "UP",
  "levels": [
   {
-   "spy": 775.0,
-   "es": 7773.27,
-   "kind": "OI/MAGNET",
-   "n": 1,
-   "in_take": true
-  },
-  {
    "spy": 750.0,
-   "es": 7522.52,
-   "kind": "OI/MAGNET",
-   "n": 3,
-   "in_take": true
-  },
-  {
-   "spy": 738.0,
-   "es": 7402.16,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 730.0,
-   "es": 7321.92,
+   "es": 7567.2,
    "kind": "PRICE",
    "n": 1,
    "in_take": true
   },
   {
-   "spy": 728.5,
-   "es": 7306.87,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
+   "spy": 730.0,
+   "es": 7365.4,
+   "kind": "GAMMA/GEX",
+   "n": 3,
+   "in_take": true
   },
   {
-   "spy": 728.45,
-   "es": 7306.37,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 722.1,
-   "es": 7242.68,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 720.0,
-   "es": 7221.62,
-   "kind": "WALL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 715.94,
-   "es": 7180.9,
+   "spy": 724.54,
+   "es": 7310.32,
    "kind": "DARK POOL",
    "n": 1,
    "in_take": false
   },
   {
    "spy": 715.0,
-   "es": 7171.47,
-   "kind": "PRICE",
-   "n": 5,
-   "in_take": true
-  },
-  {
-   "spy": 700.0,
-   "es": 7021.02,
-   "kind": "WALL",
+   "es": 7214.06,
+   "kind": "GAMMA/GEX",
    "n": 1,
    "in_take": false
   },
   {
-   "spy": 690.0,
-   "es": 6920.72,
+   "spy": 705.0,
+   "es": 7113.16,
    "kind": "PRICE",
    "n": 1,
+   "in_take": false
+  },
+  {
+   "spy": 700.0,
+   "es": 7062.72,
+   "kind": "GAMMA/GEX",
+   "n": 4,
    "in_take": true
+  },
+  {
+   "spy": 695.0,
+   "es": 7012.27,
+   "kind": "MA",
+   "n": 1,
+   "in_take": true
+  },
+  {
+   "spy": 685.0,
+   "es": 6911.37,
+   "kind": "PRICE",
+   "n": 1,
+   "in_take": false
   }
  ],
- "factor": 0.099701,
+ "factor": 0.099112,
  "history": [
   {
    "date": "2026-10-07",
@@ -304,48 +276,6 @@
    "hit": false
   },
   {
-   "date": "2026-11-19",
-   "call": "UP",
-   "next": "2026-11-20",
-   "pct": -3.64,
-   "hit": false
-  },
-  {
-   "date": "2026-11-20",
-   "call": "DOWN",
-   "next": "2026-11-23",
-   "pct": 4.71,
-   "hit": false
-  },
-  {
-   "date": "2026-11-23",
-   "call": "FLAT",
-   "next": "2026-11-24",
-   "pct": -0.49,
-   "hit": false
-  },
-  {
-   "date": "2026-11-24",
-   "call": "DOWN",
-   "next": "2026-11-25",
-   "pct": -0.29,
-   "hit": true
-  },
-  {
-   "date": "2026-11-25",
-   "call": "DOWN",
-   "next": "2026-11-27",
-   "pct": 1.62,
-   "hit": false
-  },
-  {
-   "date": "2026-11-27",
-   "call": "DOWN",
-   "next": "2026-11-30",
-   "pct": 0.63,
-   "hit": false
-  },
-  {
    "date": "2026-12-01",
    "call": "FLAT",
    "next": "2026-12-02",
@@ -361,13 +291,27 @@
   },
   {
    "date": "2026-12-03",
-   "call": "DOWN",
+   "call": "FLAT",
    "next": "2026-12-04",
    "pct": -1.5,
-   "hit": true
+   "hit": false
   },
   {
    "date": "2026-12-07",
+   "call": "DOWN",
+   "next": "2026-12-08",
+   "pct": 0.45,
+   "hit": false
+  },
+  {
+   "date": "2026-12-08",
+   "call": "FLAT",
+   "next": "2026-12-09",
+   "pct": 0.05,
+   "hit": true
+  },
+  {
+   "date": "2026-12-10",
    "call": "UP",
    "next": null,
    "pct": null,
@@ -375,12 +319,11 @@
   }
  ],
  "hit_rate": {
-  "hits": 18,
-  "n": 39,
-  "rate": 46.2
+  "hits": 17,
+  "n": 35,
+  "rate": 48.6
  },
- "built": "2026-12-07",
+ "built": "2026-12-10",
  "intraday": [],
- "intraday_date": null,
- "curated": true
+ "intraday_date": null
 }
