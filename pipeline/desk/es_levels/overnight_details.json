@@ -1,9 +1,9 @@
 {
- "generated_et": "2026-12-10 23:43 ET",
+ "generated_et": "2026-12-10 23:48 ET",
  "next_session": "Fri 12/11",
  "on": {
   "ES": {
-   "last": 7034.75,
+   "last": 7036.5,
    "on_hi": 7056.5,
    "on_lo": 7015.5,
    "on_mid": 7036.0,
@@ -11,18 +11,18 @@
    "rth_hi": 7273.75,
    "rth_lo": 7044.25,
    "rth_date": "12/10",
-   "gap": -16.25,
-   "gap_pct": -0.23,
+   "gap": -14.5,
+   "gap_pct": -0.206,
    "pos": "OUTSIDE (L)",
-   "on_vol": 77792,
-   "avg_vol": 68359,
-   "vol_ratio": 1.14,
+   "on_vol": 78214,
+   "avg_vol": 69116,
+   "vol_ratio": 1.13,
    "on_range": 41.0,
    "avg_range": 87.35,
    "range_pct": 46.9,
    "n_hist": 10,
-   "elapsed_h": 5.5,
-   "asof": "12/10 23:30",
+   "elapsed_h": 5.6,
+   "asof": "12/10 23:35",
    "sess_start": "12/10 18:00",
    "bars": [
     [
@@ -492,12 +492,19 @@
      7037.0,
      7037.75,
      7034.5,
-     7034.75
+     7035.75
+    ],
+    [
+     "12/10 23:35",
+     7035.75,
+     7037.0,
+     7034.75,
+     7036.5
     ]
    ]
   },
   "NQ": {
-   "last": 25873.75,
+   "last": 25886.5,
    "on_hi": 26012.25,
    "on_lo": 25724.75,
    "on_mid": 25868.5,
@@ -505,18 +512,18 @@
    "rth_hi": 27030.75,
    "rth_lo": 25968.5,
    "rth_date": "12/10",
-   "gap": -129.75,
-   "gap_pct": -0.499,
+   "gap": -117.0,
+   "gap_pct": -0.45,
    "pos": "OUTSIDE (L)",
-   "on_vol": 73489,
-   "avg_vol": 71080,
+   "on_vol": 73863,
+   "avg_vol": 71805,
    "vol_ratio": 1.03,
    "on_range": 287.5,
    "avg_range": 535.17,
    "range_pct": 53.7,
    "n_hist": 10,
-   "elapsed_h": 5.5,
-   "asof": "12/10 23:30",
+   "elapsed_h": 5.6,
+   "asof": "12/10 23:35",
    "sess_start": "12/10 18:00",
    "bars": [
     [
@@ -986,7 +993,14 @@
      25885.25,
      25889.25,
      25871.25,
-     25873.75
+     25876.75
+    ],
+    [
+     "12/10 23:35",
+     25880.25,
+     25890.0,
+     25869.25,
+     25886.5
     ]
    ]
   }
@@ -1152,36 +1166,7 @@
  "earn_other": {},
  "cal": {
   "econ": [],
-  "fed": [
-   {
-    "time_pt": "06:40",
-    "title": "FOMC Member Barkin Speaks",
-    "impact": "Low",
-    "fc": "",
-    "prev": ""
-   },
-   {
-    "time_pt": "06:40",
-    "title": "FOMC Member Goolsbee Speaks",
-    "impact": "Low",
-    "fc": "",
-    "prev": ""
-   },
-   {
-    "time_pt": "11:00",
-    "title": "FOMC Member Waller Speaks",
-    "impact": "Medium",
-    "fc": "",
-    "prev": ""
-   },
-   {
-    "time_pt": "11:15",
-    "title": "FOMC Member Cook Speaks",
-    "impact": "Low",
-    "fc": "",
-    "prev": ""
-   }
-  ],
+  "fed": [],
   "auctions": [
    {
     "date": "Mon 12/14",
@@ -1237,6 +1222,6 @@
     "today": false
    }
   ],
-  "ok": true
+  "ok": false
  }
 }
