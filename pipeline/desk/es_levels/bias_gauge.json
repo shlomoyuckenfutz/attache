@@ -1,44 +1,44 @@
 {
- "score": -54,
+ "score": -44,
  "label": "BEARISH",
- "px": 702.82,
- "asof": "12-10 16:59 PT",
+ "px": 697.99,
+ "asof": "12-11 01:05 PT",
  "feed": "delayed",
- "built": "12-11 01:00 PT",
+ "built": "12-11 01:05 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
-   "v": -1,
-   "x": "702.82 vs 710.68",
+   "v": 0,
+   "x": "n/a",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
-   "v": 0,
-   "x": "9=702.31 21=702.31",
+   "v": -1,
+   "x": "9=700.79 21=701.58",
    "w": 1.0
   },
   {
    "k": "ORB15",
    "d": "price vs today's 15-min opening range",
-   "v": -1,
-   "x": "BELOW LOW 717.85\u2013725.58",
+   "v": 0,
+   "x": "range not set",
    "w": 1.5
   },
   {
    "k": "ON RANGE",
    "d": "price vs overnight / pre-market high-low",
-   "v": -1,
-   "x": "716.96\u2013728.30",
+   "v": 0,
+   "x": "697.99\u2013705.60",
    "w": 1.0
   },
   {
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "702.82 vs flip 726.61",
+   "x": "697.99 vs flip 726.61",
    "w": 1.0
   },
   {
@@ -56,6 +56,20 @@
    "w": 0.75
   },
   {
+   "k": "FB \u00b7 SPY",
+   "d": "price vs First Blade pivot",
+   "v": -1,
+   "x": "697.99 vs pivot 710.58",
+   "w": 1.0
+  },
+  {
+   "k": "FB \u00b7 LEAN",
+   "d": "First Blade stated lean",
+   "v": -1,
+   "x": "bearish",
+   "w": 0.5
+  },
+  {
    "k": "DARK POOL",
    "d": "dark-pool levels holding below vs overhead (\u00b11%)",
    "v": 0,
@@ -65,7 +79,7 @@
   {
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
-   "v": 0,
+   "v": -1,
    "x": "693.19\u2013711.69",
    "w": 1.0
   },
@@ -80,12 +94,12 @@
    "k": "NEWS",
    "d": "news-plan bias",
    "v": 0,
-   "x": "POST-FOMC \u00b7 7210 / 7212 BROKEN \u00b7 BEARS IN CONTROL UNDER 7223",
+   "x": "n/a",
    "w": 1.0
   }
  ],
  "news": {
-  "dir": "POST-FOMC \u00b7 7210 / 7212 BROKEN \u00b7 BEARS IN CONTROL UNDER 7223",
-  "why": "Post-FOMC plan (Wed 12/9 11:53 AM PT). The pivot has moved down: 7212 is the recovery trigger and 7223 the magnet above it; bears are in control under 7223, and 7242 is resistance now. Post-FOMC: the Fed raised rates 25 bp (unanimous) and the projections point to two more hikes in 2027 \u2014 a hawkish set of dots. ES was about 7253 just before the 11:00 AM PT decision, dropped through 7242, 7223 and 7210 / 7212, and printed 7185 at 11:19 AM PT; it was near 7200 at 11:27 AM PT as the 11:30 AM PT press conference began. SPX 7192.62 and SPY 718.38 at 11:35 AM PT (lows 7179.31 and 716.68). VIX rose from 21.39 before the decision to a 23.08 high at 11:19 AM PT, just over the 23.04 weakness mark, and was 22.62 at 11:22 AM PT. NQ fell from about 26805 before the decision to 26527. Recover 7212 and 7223 comes back; reclaim and hold 7223 and 7233 / 7242 open. Fail under 7212 and 7200, then 7185 and 7172 (SPY 715) are in play. Swing structure (SPY): 702 then the 695 higher low, with 686.75 the cycle low; QQQ 646, 616 and the 606 double bottom. Free options read at 11:35 AM PT: SPX 0DTE flip \u2248 7256.38, call wall 7200, put wall 7180, magnet 7180, net \u2212$10.0B; remaining-day expected range SPY 713.09\u2013721.42 (\u00b10.58%). CPI Thursday 5:30 AM PT is the next event. SPX = ES \u2212 5.42 and SPY = ES \u00d7 0.099740 (Tuesday regular-session basis): 7242 \u2248 SPX 7236.58 \u00b7 SPY 722.32 \u00b7 7223 \u2248 SPX 7217.58 \u00b7 SPY 720.42 \u00b7 7212 \u2248 SPX 7206.58 \u00b7 SPY 719.32 \u00b7 7185 \u2248 SPX 7179.58 \u00b7 SPY 716.63 \u00b7 7172 \u2248 SPX 7166.58 \u00b7 SPY 715.33."
+  "dir": "NEUTRAL",
+  "why": ""
  }
 }
