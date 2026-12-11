@@ -1,23 +1,23 @@
 {
  "score": -11,
  "label": "NEUTRAL",
- "px": 703.41,
- "asof": "12-11 02:42 PT",
+ "px": 703.94,
+ "asof": "12-11 02:47 PT",
  "feed": "delayed",
- "built": "12-11 02:59 PT",
+ "built": "12-11 03:03 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": 1,
-   "x": "703.41 vs 701.63",
+   "x": "703.94 vs 701.70",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": 1,
-   "x": "9=702.88 21=702.44",
+   "x": "9=703.12 21=702.59",
    "w": 1.0
   },
   {
@@ -38,14 +38,14 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "703.41 vs flip 726.62",
+   "x": "703.94 vs flip 726.62",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "633.04 vs 656.81",
+   "x": "633.87 vs 656.81",
    "w": 0.75
   },
   {
@@ -59,7 +59,7 @@
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": -1,
-   "x": "703.41 vs pivot 710.58",
+   "x": "703.94 vs pivot 710.58",
    "w": 1.0
   },
   {
