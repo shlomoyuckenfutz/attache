@@ -4,7 +4,7 @@
  "px": 702.82,
  "asof": "12-10 16:59 PT",
  "feed": "delayed",
- "built": "12-10 20:23 PT",
+ "built": "12-10 20:33 PT",
  "votes": [
   {
    "k": "VWAP",
@@ -38,14 +38,14 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "702.82 vs flip 725.45",
+   "x": "702.82 vs flip 725.46",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "632.42 vs 656.96",
+   "x": "632.42 vs 656.95",
    "w": 0.75
   },
   {
@@ -80,7 +80,7 @@
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
    "v": 0,
-   "x": "694.32\u2013712.68",
+   "x": "694.34\u2013712.66",
    "w": 1.0
   },
   {
