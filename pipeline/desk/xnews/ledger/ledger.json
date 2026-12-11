@@ -1,9 +1,9 @@
 {
  "date": "2026-12-10",
- "title": "Thursday 12/10 SPY Post Market Write-Up",
- "base": "750 by OpEx is off the table, I think that goes without saying. As of right now I do not think the gamma numbers support that and I think 700 is where we find support tomorrow. Make no mistake, I expect 730 if and when we reach it to be another lower high.",
- "alternative": "\u2014",
- "trigger": "Now the alternative is if we break down 695 tomorrow, at that point it's sayonara counter trend rally, we are making a new low.",
+ "title": "Thursday 12/10 SPY close review",
+ "base": "Path: bottom out around 700 tomorrow (Friday), then turn up toward 730 by or before next Friday; 750 by OpEx is off the table. Flows should be more supportive after tomorrow, with the trip up starting early Friday on a Senate deal and vol crush, otherwise Monday. 700 is where support is expected tomorrow; 730, if reached, is expected to be another lower high. Wait for confirmation rather than front-running the bounce.",
+ "alternative": "A breakdown below 695 tomorrow ends the counter-trend rally and means a new low. Gamma positioning does not currently support that.",
+ "trigger": "A break below 695 tomorrow flips the path: the counter-trend rally is off and a new low follows.",
  "direction": "UP",
  "levels": [
   {
@@ -276,6 +276,48 @@
    "hit": false
   },
   {
+   "date": "2026-11-19",
+   "call": "UP",
+   "next": "2026-11-20",
+   "pct": -3.64,
+   "hit": false
+  },
+  {
+   "date": "2026-11-20",
+   "call": "DOWN",
+   "next": "2026-11-23",
+   "pct": 4.71,
+   "hit": false
+  },
+  {
+   "date": "2026-11-23",
+   "call": "FLAT",
+   "next": "2026-11-24",
+   "pct": -0.49,
+   "hit": false
+  },
+  {
+   "date": "2026-11-24",
+   "call": "DOWN",
+   "next": "2026-11-25",
+   "pct": -0.29,
+   "hit": true
+  },
+  {
+   "date": "2026-11-25",
+   "call": "DOWN",
+   "next": "2026-11-27",
+   "pct": 1.62,
+   "hit": false
+  },
+  {
+   "date": "2026-11-27",
+   "call": "DOWN",
+   "next": "2026-11-30",
+   "pct": 0.63,
+   "hit": false
+  },
+  {
    "date": "2026-12-01",
    "call": "FLAT",
    "next": "2026-12-02",
@@ -291,24 +333,24 @@
   },
   {
    "date": "2026-12-03",
-   "call": "FLAT",
+   "call": "DOWN",
    "next": "2026-12-04",
    "pct": -1.5,
-   "hit": false
+   "hit": true
   },
   {
    "date": "2026-12-07",
-   "call": "DOWN",
+   "call": "UP",
    "next": "2026-12-08",
    "pct": 0.45,
-   "hit": false
+   "hit": true
   },
   {
    "date": "2026-12-08",
-   "call": "FLAT",
+   "call": "DOWN",
    "next": "2026-12-09",
    "pct": 0.05,
-   "hit": true
+   "hit": false
   },
   {
    "date": "2026-12-10",
@@ -319,11 +361,12 @@
   }
  ],
  "hit_rate": {
-  "hits": 17,
-  "n": 35,
-  "rate": 48.6
+  "hits": 19,
+  "n": 41,
+  "rate": 46.3
  },
  "built": "2026-12-10",
  "intraday": [],
- "intraday_date": null
+ "intraday_date": null,
+ "curated": true
 }

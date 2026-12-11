@@ -1,97 +1,69 @@
 {
- "date": "2026-12-07",
- "title": "Monday 12/7 SPY close review",
- "base": "Bear trap into FOMC. General lean is that 715 is the absolute bottom into Wednesday's decision, then a rally to 750 by monthly OpEx on 12/18, followed by a rejection and a slide toward 730 by year end. The hourly mean-reversion signal from the 10:30 candle did not resolve today, so a bounce tomorrow is the next-day lean. SPY lost the 10-day today after losing the 200-day and 20-day on Friday; the 728.45 / 728.50 dark-pool cluster sits just overhead as a short-term ceiling. Above the 715.94 dark pool, the bear-trap read still holds.",
- "alternative": "Keep drifting down into FOMC and lose 715 on Wednesday; a hawkish-Fed freakout quickly brings price back to 690 and potentially lower.",
- "trigger": "A close below 715 tomorrow takes the bear-trap thesis off the table.",
+ "date": "2026-12-10",
+ "title": "Thursday 12/10 SPY close review",
+ "base": "Path: bottom out around 700 tomorrow (Friday), then turn up toward 730 by or before next Friday; 750 by OpEx is off the table. Flows should be more supportive after tomorrow, with the trip up starting early Friday on a Senate deal and vol crush, otherwise Monday. 700 is where support is expected tomorrow; 730, if reached, is expected to be another lower high. Wait for confirmation rather than front-running the bounce.",
+ "alternative": "A breakdown below 695 tomorrow ends the counter-trend rally and means a new low. Gamma positioning does not currently support that.",
+ "trigger": "A break below 695 tomorrow flips the path: the counter-trend rally is off and a new low follows.",
  "direction": "UP",
  "levels": [
   {
-   "spy": 775.0,
-   "es": 7773.27,
-   "kind": "OI/MAGNET",
-   "n": 1,
-   "in_take": true
-  },
-  {
    "spy": 750.0,
-   "es": 7522.52,
-   "kind": "OI/MAGNET",
-   "n": 3,
-   "in_take": true
-  },
-  {
-   "spy": 738.0,
-   "es": 7402.16,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 730.0,
-   "es": 7321.92,
+   "es": 7567.2,
    "kind": "PRICE",
    "n": 1,
    "in_take": true
   },
   {
-   "spy": 728.5,
-   "es": 7306.87,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
+   "spy": 730.0,
+   "es": 7365.4,
+   "kind": "GAMMA/GEX",
+   "n": 3,
+   "in_take": true
   },
   {
-   "spy": 728.45,
-   "es": 7306.37,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 722.1,
-   "es": 7242.68,
-   "kind": "DARK POOL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 720.0,
-   "es": 7221.62,
-   "kind": "WALL",
-   "n": 1,
-   "in_take": false
-  },
-  {
-   "spy": 715.94,
-   "es": 7180.9,
+   "spy": 724.54,
+   "es": 7310.32,
    "kind": "DARK POOL",
    "n": 1,
    "in_take": false
   },
   {
    "spy": 715.0,
-   "es": 7171.47,
-   "kind": "PRICE",
-   "n": 5,
-   "in_take": true
-  },
-  {
-   "spy": 700.0,
-   "es": 7021.02,
-   "kind": "WALL",
+   "es": 7214.06,
+   "kind": "GAMMA/GEX",
    "n": 1,
    "in_take": false
   },
   {
-   "spy": 690.0,
-   "es": 6920.72,
+   "spy": 705.0,
+   "es": 7113.16,
    "kind": "PRICE",
    "n": 1,
+   "in_take": false
+  },
+  {
+   "spy": 700.0,
+   "es": 7062.72,
+   "kind": "GAMMA/GEX",
+   "n": 4,
    "in_take": true
+  },
+  {
+   "spy": 695.0,
+   "es": 7012.27,
+   "kind": "MA",
+   "n": 1,
+   "in_take": true
+  },
+  {
+   "spy": 685.0,
+   "es": 6911.37,
+   "kind": "PRICE",
+   "n": 1,
+   "in_take": false
   }
  ],
- "factor": 0.099701,
+ "factor": 0.099112,
  "history": [
   {
    "date": "2026-10-07",
@@ -369,17 +341,31 @@
   {
    "date": "2026-12-07",
    "call": "UP",
+   "next": "2026-12-08",
+   "pct": 0.45,
+   "hit": true
+  },
+  {
+   "date": "2026-12-08",
+   "call": "DOWN",
+   "next": "2026-12-09",
+   "pct": 0.05,
+   "hit": false
+  },
+  {
+   "date": "2026-12-10",
+   "call": "UP",
    "next": null,
    "pct": null,
    "hit": null
   }
  ],
  "hit_rate": {
-  "hits": 18,
-  "n": 39,
-  "rate": 46.2
+  "hits": 19,
+  "n": 41,
+  "rate": 46.3
  },
- "built": "2026-12-07",
+ "built": "2026-12-10",
  "intraday": [],
  "intraday_date": null,
  "curated": true
