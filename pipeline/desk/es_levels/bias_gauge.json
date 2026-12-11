@@ -4,13 +4,13 @@
  "px": 702.82,
  "asof": "12-10 16:59 PT",
  "feed": "delayed",
- "built": "12-10 21:25 PT",
+ "built": "12-10 21:30 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": -1,
-   "x": "702.82 vs 708.44",
+   "x": "702.82 vs 710.68",
    "w": 1.5
   },
   {
@@ -38,21 +38,21 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "702.82 vs flip 725.51",
+   "x": "702.82 vs flip 728.85",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "632.42 vs 656.91",
+   "x": "632.42 vs 658.61",
    "w": 0.75
   },
   {
    "k": "DEALER DELTA",
    "d": "SPY dealer-pressure delta lean (\u22121\u2026+1; \u00b10.10 dead zone)",
    "v": -1,
-   "x": "-0.70",
+   "x": "-0.71",
    "w": 0.75
   },
   {
