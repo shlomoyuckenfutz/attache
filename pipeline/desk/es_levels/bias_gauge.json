@@ -1,23 +1,23 @@
 {
  "score": 24,
  "label": "NEUTRAL",
- "px": 709.54,
- "asof": "12-11 08:22 PT",
+ "px": 710.31,
+ "asof": "12-11 08:28 PT",
  "feed": "delayed",
- "built": "12-11 08:39 PT",
+ "built": "12-11 08:45 PT",
  "votes": [
   {
    "k": "VWAP",
    "d": "price vs session VWAP",
    "v": 1,
-   "x": "709.54 vs 705.22",
+   "x": "710.31 vs 705.39",
    "w": 1.5
   },
   {
    "k": "EMA",
    "d": "9 vs 21 EMA on 5m + slope",
    "v": 1,
-   "x": "9=707.78 21=706.44",
+   "x": "9=708.32 21=706.81",
    "w": 1.0
   },
   {
@@ -38,28 +38,28 @@
    "k": "GAMMA FLIP",
    "d": "SPY price vs desk gamma flip (all exp; no consensus)",
    "v": -1,
-   "x": "709.54 vs flip 716.9",
+   "x": "710.31 vs flip 717.06",
    "w": 1.0
   },
   {
    "k": "FB \u00b7 QQQ",
    "d": "QQQ price vs desk gamma flip (all exp)",
    "v": -1,
-   "x": "642.66 vs 651.89",
+   "x": "643.87 vs 653.11",
    "w": 0.75
   },
   {
    "k": "DEALER DELTA",
    "d": "SPY dealer-pressure delta lean (\u22121\u2026+1; \u00b10.10 dead zone)",
    "v": -1,
-   "x": "-0.42",
+   "x": "-0.46",
    "w": 0.75
   },
   {
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": -1,
-   "x": "709.54 vs pivot 710.58",
+   "x": "710.31 vs pivot 710.58",
    "w": 1.0
   },
   {
@@ -80,7 +80,7 @@
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
    "v": 0,
-   "x": "706.43\u2013714.45",
+   "x": "705.74\u2013713.58",
    "w": 1.0
   },
   {
