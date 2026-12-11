@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-11",
   "trades": [
     {
       "date": "2026-11-01",
@@ -3834,6 +3834,24 @@
       "net": -315.0,
       "risk": 300.0,
       "equity": 80565.97
+    },
+    {
+      "date": "2026-12-11",
+      "sym": "SPX",
+      "root": null,
+      "inst": "Call",
+      "side": "Long",
+      "qty": 1,
+      "pts": null,
+      "pt_val": null,
+      "strike": 7140,
+      "entry": 5.55,
+      "q_out": 8.85,
+      "exit": 11.2,
+      "q_out_pl": 330.0,
+      "net": 565.0,
+      "risk": null,
+      "equity": 81130.97
     }
   ]
 }
