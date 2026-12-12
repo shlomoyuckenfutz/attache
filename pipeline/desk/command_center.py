@@ -544,6 +544,13 @@ def short(r):
     return (n[:70] + "…") if len(n) > 72 else n
 
 
+def _prev_weekday(day):
+    d = date.fromisoformat(day) - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
 def auto_headline(C):
     es = C.es
     day = dlab(C.tape_day) if C.tape_day else "Last session"
@@ -561,7 +568,7 @@ def auto_headline(C):
     for s in ("SPX", "SPY", "QQQ"):
         sp = C.im_spot(s)
         if sp:
-            prev = cl.get(s) if bd.get("asof", "") < (C.tape_day or "") else None
+            prev = cl.get(s) if (C.tape_day and bd.get("asof", "") < C.tape_day and bd.get("asof", "") == _prev_weekday(C.tape_day)) else None  # only a one-session-old close is a day change
             ctx.append(f"{s} {sp:,.2f}" + (f" ({(sp / prev - 1) * 100:+.2f}%)" if prev else ""))
     if C.vix:
         ctx.append(f'VIX {C.vix["last"]:.2f} ({C.vix["pct"]:+.2f}%)')
