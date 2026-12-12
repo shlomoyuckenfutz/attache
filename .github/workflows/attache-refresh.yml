@@ -48,7 +48,8 @@ jobs:
 
       - name: Class-A refresh
         env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          FEED_B_KEY: ${{ secrets[vars.FEED_B_KEY_NAME] }}
+          FEED_B_SECRET: ${{ secrets[vars.FEED_B_SECRET_NAME] }}
           ATOUCHE_STUDY_PASSWORD: ${{ secrets.ATOUCHE_STUDY_PASSWORD }}
           ATOUCHE_HEAT_PASSWORD: ${{ secrets.ATOUCHE_HEAT_PASSWORD }}
           JOURNAL_SHEET_ID: ${{ secrets.JOURNAL_SHEET_ID }}
