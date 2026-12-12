@@ -659,46 +659,5 @@
    "impact": "high"
   }
  ],
- "event_notes": "Times converted ET->PT (-3h). Public calendar sources listed in source_notes. No FOMC and no CPI this week: FOMC was Dec 8-9, CPI was Thu Dec 10. Dates tentative.",
- "source_notes": {
-  "internal_only": true,
-  "mancini_substack": {
-   "status": "FRESH (preview only)",
-   "post": "Is Today\u2019s Bounce A Dead Cat Bounce For SPX? Dec 14th Plan",
-   "posted": "2026-12-11T19:21Z (11:21 AM PT Fri)",
-   "url": "https://tradecompanion.substack.com/p/is-todays-bounce-a-dead-cat-bounce",
-   "audience": "only_paid",
-   "read": "public archive + /api/v1/posts body_html (free preview ~3.5k chars). Actionable plan levels are paywalled and were NOT read.",
-   "levels_taken": "7316 (shelf failed prior Fri), 7210-15 (shelf lost Thu AM), 7168 (Nov 25 low), 7002/6994 (Nov 25 low swept Fri overnight, failed breakdown), 7163 Wed flush low (not listed)."
-  },
-  "bassem_basssem666": {
-   "status": "STALE",
-   "read": "last 48h of posts + search",
-   "detail": "No post on Fri 12/11. Newest substantive post Thu 12/10 4:39 PM PT (SPY/QQQ post-FOMC flush; ids 2131187058240884895). Later posts are replies through Thu 10:49 PM PT. Levels carried marked stale.",
-   "stated": "SPY 702 (38.2% fib, long started at close, add 697-695), 695 Nov 25 higher low, 686 Nov 20 low, 725 resistance, QQQ 616 major support; expects recovery then another lower high; thesis broken below 686."
-  },
-  "smashelito": {
-   "status": "STALE for Monday",
-   "detail": "No Dec 14 plan posted as of Fri 2:18 PM PT (last post). Latest plan was Thu 12/10 3:03 PM PT for Fri session: reclaim 7108 and 7152, Smashlevel 7080 (weekly extreme low). Fri 1:47 PM PT post clarified 7080 as weekly reference. Dec 9 plan: UT1 7278, DT1 7210 (older, not used). Monday plan likely posts later this weekend: re-pull Sun."
-  },
-  "voltick": {
-   "status": "PARTIAL: public X only",
-   "handle": "@VoltickIO (desk handles.json; @VOLTICK is an unrelated account)",
-   "got": "Fri 12/11 6:00 AM PT SPY pre-open map: Volt 700 (also floor), ceiling 720, expected move +/-9.18. SPX floor 7000 (from a Fri 8:00 AM PT put-flow post). Fri 1:25 PM PT grading: SPY closed 705.32, Volt 700 never reached. Thu map: Volt 730, floor 715 (older, not used).",
-   "gaps": "No levels by expiry (those need the browser login). No ES, NQ, QQQ or VIX levels. No Monday map: the Monday SPY map posts ~6:00 AM PT Mon. All Voltick levels marked stale (Friday-session). No login used."
-  },
-  "kt_kttechprivate": {
-   "status": "MISSING",
-   "detail": "Account is protected (private feed for subscribers). Not readable with public tools; no subscription or login used."
-  },
-  "yahoo": {
-   "status": "FRESH",
-   "detail": "1d and 1wk chart JSON for ES=F, ^GSPC, SPY, NQ=F, ^NDX, QQQ, ^VIX. Quote timestamps Fri 12/11 13:00-14:15 PT. Weekly high/low computed from the 5 daily bars 12/7-12/11 (Yahoo weekly bar was split). Yahoo ES low 6990.5 vs 6994 in newsletter preview."
-  },
-  "calendar": {
-   "status": "FRESH",
-   "detail": "helious.io/calendar/2026-w51 and finviz week-ahead (Dec 10). federalreserve.gov confirms FOMC was Dec 8-9."
-  },
-  "not_done": "No Discord, no paid logins, no posts. Attache bot not notified (instructed not to message other bots); parent should hand off."
- }
+ "event_notes": "Times converted ET->PT (-3h). Public calendar sources listed in source_notes. No FOMC and no CPI this week: FOMC was Dec 8-9, CPI was Thu Dec 10. Dates tentative."
 }
