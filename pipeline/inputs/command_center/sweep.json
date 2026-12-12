@@ -2,10 +2,10 @@
  "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
  "plan": {
   "for_session": "2026-12-14",
-  "asof_label": "Fri 12/11 6:32 PM PT",
+  "asof_label": "Fri 12/11 6:45 PM PT",
   "bias": "RECOVERY UNCONFIRMED · BUYERS NEED 7128.75 BACK",
   "headline": "Mon 12/14 — 7128.75 reclaim · 7031.75 lose · recovery unconfirmed · buyers need 7128.75 back",
-  "context": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.5 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75–7128.75), SPX 7066.17 (+0.28%), SPY 705.29, QQQ 640.57, NQ 26316.5, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels.",
+  "context": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.5 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75–7128.75), SPX 7066.17 (+0.28%), SPY 705.29, QQQ 640.57, NQ 26317, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels.",
   "above": {
    "label": "7128.75",
    "es": 7128.75,
@@ -134,7 +134,7 @@
  },
  "scenarios": {
   "for_session": "2026-12-14",
-  "asof_label": "Fri 12/11 6:32 PM PT",
+  "asof_label": "Fri 12/11 6:45 PM PT",
   "cards": [
    {
     "cls": "upb",
@@ -186,11 +186,11 @@
  },
  "reads": {
   "for_session": "2026-12-14",
-  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:32 PM PT",
+  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:45 PM PT",
   "bullets": [
-   "<b>Friday:</b> ES regular session 7042.25 open, 7128.75 high (8:30 AM PT), 7031.75 low (7:00 AM PT), 7067.5 close. SPX 7066.17 (+0.28%) · SPY 705.29 · QQQ 640.57 · NQ 26316.5 · VIX 23.25.",
+   "<b>Friday:</b> ES regular session 7042 open, 7128.75 high (8:30 AM PT), 7031.75 low (7:00 AM PT), 7067.5 close. SPX 7066.17 (+0.28%) · SPY 705.29 · QQQ 640.57 · NQ 26317 · VIX 23.25.",
    "<b>Gamma:</b> SPX Call wall 7100 · Put wall 7000 · GEX flip 7234.99 (- gamma) | SPY Call wall 710 · Put wall 700 · GEX flip 720.77 (- gamma) | QQQ Call wall 650 · Put wall 640 · GEX flip 656.67 (- gamma).",
-   "<b>VIX:</b> 23.25 close; 22.68–26.24 range (19.89–27.95 on the week)."
+   "<b>VIX:</b> 23.25 close; 22.68–26.24 range (19.89–26.53 on the week)."
   ]
  },
  "darkpool": {
@@ -248,7 +248,7 @@
   "asof": "2026-12-11",
   "asof_label": "Fri 12/11 close",
   "put_wall": 19,
-  "wall": 28,
+  "wall": 27,
   "note": "Friday close 23.25 (22.68–26.24). Cooling toward 22.68 favors longs; a push back above 26.24 signals risk-off."
  },
  "flow": {
@@ -261,7 +261,7 @@
  },
  "topics": {
   "asof": "2026-12-11",
-  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:32 PM PT",
+  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:45 PM PT",
   "items": [
    {
     "group": "levels",
@@ -316,7 +316,7 @@
     "group": "flow",
     "name": "Options flow & reaction levels",
     "status": "fresh",
-    "text": "Free read 2026-12-11 18:31 PT. SPX net +$2.9B (leaning bullish), calls $874.1M vs puts $4.0B, put/call 4.55; SPY net +$123.8M (leaning bullish), calls $323.6M vs puts $384.8M, put/call 1.19; QQQ net +$955.4M (leaning bullish), calls $246.0M vs puts $792.9M, put/call 3.22.",
+    "text": "Free read 2026-12-11 18:44 PT. SPX net +$2.9B (leaning bullish), calls $874.1M vs puts $4.0B, put/call 4.55; SPY net +$123.8M (leaning bullish), calls $323.6M vs puts $384.8M, put/call 1.19; QQQ net +$955.4M (leaning bullish), calls $246.0M vs puts $792.9M, put/call 3.22.",
     "where": "Flow"
    },
    {
@@ -337,7 +337,7 @@
     "group": "macro",
     "name": "VIX",
     "status": "fresh",
-    "text": "23.25 Fri 12/11 close (-2.98 on the day); day range 22.68–26.24, week range 19.89–27.95. Under 22.68 favors longs; back over 26.24 is risk-off.",
+    "text": "23.25 Fri 12/11 close (-2.98 on the day); day range 22.68–26.24, week range 19.89–26.53. Under 22.68 favors longs; back over 26.24 is risk-off.",
     "where": "Plan · VIX"
    },
    {
