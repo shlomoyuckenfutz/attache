@@ -1,6 +1,6 @@
 """ATTACHÉ shared UI shell: sticky top bar (wordmark, tabs)
 + shared design tokens, collapsible dense tables, mobile rules. Injected post-build into every page.
-usage: python3 ui_shell.py PAGE=FILE [PAGE=FILE ...]   PAGE in bloomberg|command|overnight|weekly|daily|livetrades|study|studylock|exposure|exposurelock|darkpool|darkpoollock|projectb|projectblock|hub|hublock
+usage: python3 ui_shell.py PAGE=FILE [PAGE=FILE ...]   PAGE in terminal|command|overnight|weekly|daily|livetrades|study|studylock|exposure|exposurelock|darkpool|darkpoollock|projectb|projectblock|hub|hublock
 Note: DESK tab removed — site root redirects to /command/. Pass page=command for the merged Command page.
 Legacy page=desk is accepted as an alias for command (active tab) with root=./ for a root-level file.
 Ticker strip (SPY/QQQ sparklines, bias chip, market status, PT clock) removed 2026-10-31."""
@@ -100,8 +100,8 @@ const L=()=>b.textContent=b.dataset.o?'less ▲':'more ▼ ('+(rs.length-K)+' ro
 
 def bar(page, root):
     # No DESK tab — root redirects to command/
-    # Tab order set by Everett 12/7: Bloomberg first, Study last.
-    tabs = [("bloomberg", LOCK + "BLOOMBERG BY ATTACHÉ", "bloomberg/"), ("command", "COMMAND CENTER", "command/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/"), ("daily", "DAILY", "daily/"), ("weekly", "WEEKLY", "weekly/"), ("exposure", "HEAT", "exposure/"), ("overnight", "OVERNIGHT", "overnight/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("study", "STUDY", "study/")]
+    # Tab order set by Everett 12/7: Terminal first, Study last.
+    tabs = [("terminal", LOCK + "ATTACHÉ TERMINAL", "terminal/"), ("command", "COMMAND CENTER", "command/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/"), ("daily", "DAILY", "daily/"), ("weekly", "WEEKLY", "weekly/"), ("exposure", "HEAT", "exposure/"), ("overnight", "OVERNIGHT", "overnight/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("study", "STUDY", "study/")]
     cur = "study" if page in ("studylock", "study") else \
           "exposure" if page in ("exposurelock", "exposure") else \
           "darkpool" if page in ("darkpoollock", "darkpool") else \
@@ -110,7 +110,7 @@ def bar(page, root):
           "hub" if page in ("hub", "hublock") else page
     # hub is not a main tab; leave no .on if hub
     def cls(k):
-        c = (["on"] if k == cur and page not in ("hub", "hublock") else []) + (["ub-bb"] if k == "bloomberg" else [])
+        c = (["on"] if k == cur and page not in ("hub", "hublock") else []) + (["ub-bb"] if k == "terminal" else [])
         return (" class=" + c[0]) if len(c) == 1 else (' class="' + " ".join(c) + '"') if c else ""
     nav = "".join(f'<a href="{root}{h}"{cls(k)}>{n}</a>' for k, n, h in tabs)
     # Wordmark → command (merged home)

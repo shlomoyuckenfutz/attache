@@ -10,25 +10,25 @@ from zoneinfo import ZoneInfo
 ET=ZoneInfo("America/New_York"); PT=ZoneInfo("America/Los_Angeles")
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,"implied_move.json")
 # Credentials from env (GitHub Actions secrets or pre-exported local env).
-# Accept ALPACA_SECRET_KEY as alias for ALPACA_API_SECRET.
-if os.environ.get("ALPACA_SECRET_KEY") and not os.environ.get("ALPACA_API_SECRET"):
-    os.environ["ALPACA_API_SECRET"] = os.environ["ALPACA_SECRET_KEY"]
+# Accept FEED_B_SECRET as alias for FEED_B_SECRET.
+if os.environ.get("FEED_B_SECRET") and not os.environ.get("FEED_B_SECRET"):
+    os.environ["FEED_B_SECRET"] = os.environ["FEED_B_SECRET"]
 # sweep 2026-11-27: keys are optional; without them (or when the indicative feed has no two-sided quotes) the free
-# Yahoo option chains are used, same as free_gex.py.
-_KEY=os.environ.get("ALPACA_API_KEY"); _SEC=os.environ.get("ALPACA_API_SECRET") or os.environ.get("ALPACA_SECRET_KEY")
-H={"APCA-API-KEY-ID":_KEY,"APCA-API-SECRET-KEY":_SEC} if (_KEY and _SEC) else None
+# free feed option chains are used, same as free_gex.py.
+_KEY=os.environ.get("FEED_B_KEY"); _SEC=os.environ.get("FEED_B_SECRET") or os.environ.get("FEED_B_SECRET")
+H={"X-Feed-Key":_KEY,"X-Feed-Secret":_SEC} if (_KEY and _SEC) else None
 import sys; sys.path.insert(0,os.path.abspath(os.path.join(HERE,"..","..")))
 from market_calendar import close_minute
-D="https://data.alpaca.markets"; UA={"User-Agent":"Mozilla/5.0"}
+D="https://58eb70.feed.invalid"; UA={"User-Agent":"Mozilla/5.0"}
 YSYM={"SPY":"SPY","QQQ":"QQQ","SPX":"^SPX"}; OROOT={"SPY":["SPY"],"QQQ":["QQQ"],"SPX":["SPXW","SPX"]}
 
-def yahoo_chart(sym,rng="10d"):
-    r=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",params={"range":rng,"interval":"1d"},headers=UA,timeout=15).json()["chart"]["result"][0]
+def fa_chart(sym,rng="10d"):
+    r=requests.get(f"https://2d45ab.feed.invalid/v8/finance/chart/{sym}",params={"range":rng,"interval":"1d"},headers=UA,timeout=15).json()["chart"]["result"][0]
     q=r["indicators"]["quote"][0]; days=[dt.datetime.fromtimestamp(t,ET).date() for t in r["timestamp"]]
     return r["meta"]["regularMarketPrice"],[(d,o,c) for d,o,c in zip(days,q["open"],q["close"]) if o is not None and c is not None]
 
 def spot_and_bars(t):
-    last,bars=yahoo_chart(YSYM[t])
+    last,bars=fa_chart(YSYM[t])
     if t!="SPX" and H:
         try:
             s=requests.get(f"{D}/v2/stocks/{t}/snapshot",headers=H,params={"feed":"iex"},timeout=15).json()
@@ -46,7 +46,7 @@ def expiries(now):
     if d.weekday()==4 and after: fri+=dt.timedelta(7)   # weekends already land on next Friday
     return daily,fri
 
-def alpaca_chain(t,exp,spot):
+def fb_chain(t,exp,spot):
     if not H: return None,None
     w=max(spot*0.01,2)
     for root in OROOT[t]:
@@ -65,11 +65,11 @@ def alpaca_chain(t,exp,spot):
         if rows: return rows,f"indicative:{root}"
     return None,None
 
-def yahoo_chain(t,exp,spot):
-    """Free Yahoo chain for one expiry (yfinance). Mid = (bid+ask)/2; when a side has no quote (Yahoo zeroes them on
+def fa_chain(t,exp,spot):
+    """Free free feed chain for one expiry (qlib). Mid = (bid+ask)/2; when a side has no quote (free feed zeroes them on
     some expiries outside the session) the last trade stands in, so a straddle is still read from real prints."""
-    import logging, yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    import logging, qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     tk=yf.Ticker(YSYM[t]); e=exp.isoformat()
     if e not in tk.options: return None,None
     ch=tk.option_chain(e); rows={}; last_used=False
@@ -88,10 +88,10 @@ def yahoo_chain(t,exp,spot):
 
 def straddle(t,exp,spot,now):
     rows,src=None,None
-    try: rows,src=alpaca_chain(t,exp,spot)
+    try: rows,src=fb_chain(t,exp,spot)
     except Exception as e: src=f"free_feed error {e}"
     if not rows:
-        try: rows,src=yahoo_chain(t,exp,spot)
+        try: rows,src=fa_chain(t,exp,spot)
         except Exception as e: return {"error":f"no chain ({src}; free_data {e})"}
     if not rows: return {"error":f"no two-sided ATM quotes for {exp} ({src})"}
     k=min(rows,key=lambda s:abs(s-spot)); c,p=rows[k]["C"],rows[k]["P"]; st=c["mid"]+p["mid"]

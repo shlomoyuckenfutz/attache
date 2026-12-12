@@ -209,7 +209,7 @@ _apply_week_spec()
 
 def _download(sym):
     """Free free_data 30m with extended hours; clean seam/garbage-wick artifacts."""
-    u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+    u = (f"https://2d45ab.feed.invalid/v8/finance/chart/{sym}"
          f"?interval=30m&range=15d&includePrePost=true")
     req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
     d = json.loads(urllib.request.urlopen(req, timeout=30).read())

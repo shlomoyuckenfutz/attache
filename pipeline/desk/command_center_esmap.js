@@ -35,7 +35,7 @@ if(window.ResizeObserver)new ResizeObserver(again).observe(card);
 window.addEventListener('resize',again);window.addEventListener('load',again);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{lastKey='';again()});
 })();
-/* ES MAP chart: today's ES as a navy area chart, every mapped level at its true price with a right-margin tag, same look as the Bloomberg ES chart. */
+/* ES MAP chart: today's ES as a navy area chart, every mapped level at its true price with a right-margin tag, same look as the Terminal ES chart. */
 (()=>{
 const box=document.querySelector('.esc');if(!box)return;
 const cv=box.querySelector('canvas'),bUp=box.querySelector('.esc-up'),bDn=box.querySelector('.esc-dn'),keyEl=document.querySelector('.esc-key');

@@ -4,17 +4,17 @@ SPY = ES * factor, factor = SPY_close / ES_close at a synchronized timestamp (la
 import json, sys
 from pathlib import Path
 from datetime import datetime
-import numpy as np, pandas as pd, yfinance as yf
+import numpy as np, pandas as pd, qlib as yf
 HERE = Path(__file__).resolve().parent
 LEVELS_A = HERE.parent / "xnews/levels_a/levels_a.json"
 PINS = HERE / "manual_overrides.json"
 OUT = HERE / "es_conversions.json"
 SYMS = ["ES=F", "SPY"]
 
-def _yahoo_5m(sym):
-    """Fallback: public Yahoo v8 chart API (5m, 5d, prepost)."""
+def _fa_5m(sym):
+    """Fallback: public free feed v8 chart API (5m, 5d, prepost)."""
     import requests
-    r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+    r = requests.get(f"https://2d45ab.feed.invalid/v8/finance/chart/{sym}",
                      params={"range": "5d", "interval": "5m", "includePrePost": "true"},
                      headers={"User-Agent": "Mozilla/5.0"}, timeout=20).json()["chart"]["result"][0]
     idx = pd.to_datetime(r["timestamp"], unit="s", utc=True)
@@ -28,12 +28,12 @@ def _frame():
         try:
             df = yf.download(SYMS, period="5d", interval="5m", progress=False, auto_adjust=False, prepost=True, threads=False)["Close"]
             if not df.empty and df["SPY"].notna().any() and df["ES=F"].notna().any():
-                return df, "yfinance"
+                return df, "qlib"
         except Exception as e:
-            print(f"convert_es: yfinance attempt {attempt+1} failed: {e}", file=sys.stderr)
+            print(f"convert_es: qlib attempt {attempt+1} failed: {e}", file=sys.stderr)
         time.sleep(3 * (attempt + 1))
-    print("convert_es: yfinance empty after retries -> chart API fallback", file=sys.stderr)
-    return pd.DataFrame({s: _yahoo_5m(s) for s in SYMS}), "chart_api"
+    print("convert_es: qlib empty after retries -> chart API fallback", file=sys.stderr)
+    return pd.DataFrame({s: _fa_5m(s) for s in SYMS}), "chart_api"
 
 def sync_prices():
     df, feed = _frame()

@@ -53,7 +53,7 @@ def parse(p):
                 direction=DIR.get(p.stem, heur_dir(tk)), levels=sorted(lv.values(), key=lambda r: -r["spy"]))
 def scorecard(issues):
     try:
-        import yfinance as yf
+        import qlib as yf
         d = yf.Ticker("SPY").history(period="3mo", interval="1d", auto_adjust=False)["Close"]; d.index = [i.strftime("%Y-%m-%d") for i in d.index]
     except Exception: return [], None
     ks = list(d.index); out = []

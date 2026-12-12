@@ -102,7 +102,7 @@ def guard_rules():
         {"re": T.JARGON, "why": "source-specific wording the public pages can't carry"},
         {"re": "|".join(re.escape(n) for n in S.NAMES), "why": "a saved account or source name (the site would rename it)"},
         {"re": r"(?:x|twitter)\.com", "why": "links to X can't appear on the public site"},
-        {"re": r"yahoo|alpaca", "why": "data vendor names are scrubbed from the site"},
+        {"re": __import__("name_guard").vendor_alt(), "why": "data vendor names are scrubbed from the site"},
         {"re": r"\bORB\s*(?:5|30)\b", "why": "only ORB15 is shown on the site"},
         {"re": r"\bpaper\b", "why": "the site scrub removes this word from public pages"},
         {"re": r"\be" + r"rror\b", "why": "the site never shows this word; say 'awaiting update' or 'unavailable'"},

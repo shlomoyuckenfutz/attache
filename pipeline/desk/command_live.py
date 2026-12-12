@@ -38,8 +38,8 @@ def patch_bands(h: str) -> str:
 
 def es_quote():
     """(price, ET timestamp) of the last free 1m ES bar, or (None, None)."""
-    import yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    import qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     try:
         x = yf.Ticker("ES=F").history(period="1d", interval="1m", prepost=True, auto_adjust=False)
         if not len(x):
@@ -80,8 +80,8 @@ STRIP = {"SPY": "SPY", "QQQ": "QQQ", "SPX": "^GSPC", "ES": "ES=F"}
 
 def free_quote(sym):
     """{'last', 'ref', 'chg', 'chg_pct', 'ts'} from free delayed 1m + daily bars, or None."""
-    import yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    import qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     try:
         tk = yf.Ticker(sym)
         m = tk.history(period="5d", interval="1m", prepost=True, auto_adjust=False)

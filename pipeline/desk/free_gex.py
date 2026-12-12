@@ -8,7 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 RES = Path(__file__).resolve().parent; OUT = RES / "es_levels" / "free_gex"; OUT.mkdir(parents=True, exist_ok=True)
 PT, ET = ZoneInfo("America/Los_Angeles"), ZoneInfo("America/New_York")
-URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{}.json"
+URL = "https://cee308.feed.invalid/api/global/delayed_quotes/options/{}.json"
 SYM = {"SPY": "SPY", "QQQ": "QQQ", "SPX": "_SPX"}
 RX = re.compile(r"^([A-Z]+)(\d{6})([CP])(\d{8})$")
 
@@ -23,20 +23,20 @@ def fetch(t):
         except Exception as ex:
             last = ex; time.sleep(2)
     ex = None
-    for i in range(4):  # Yahoo returns empty chains when the three symbols are fetched at once; retry with a pause
-        try:  # sweep 2026-11-27: CBOE's delayed-quotes CDN returns 403 to the runners since 11/19; fall back to Yahoo's free chains
+    for i in range(4):  # free feed returns empty chains when the three symbols are fetched at once; retry with a pause
+        try:  # sweep 2026-11-27: the options feed's delayed-quotes CDN returns 403 to the runners since 11/19; fall back to the free feed's free chains
             return fetch_yf(t)
         except Exception as e:
             ex = e; time.sleep(3 + 4 * i + (2 if t == "QQQ" else 0))
-    raise RuntimeError(f"cboe: {last}; yahoo: {ex}")
+    raise RuntimeError(f"oc: {last}; fa: {ex}")
 YF = {"SPY": "SPY", "QQQ": "QQQ", "SPX": "^SPX"}
 sys.path.insert(0, str(RES))
 from market_calendar import EARLY_CLOSE, close_minute  # noqa: E402  (1:00 PM ET closes, NYSE calendar)
 def fetch_yf(t, max_days=35, ysym=None, max_exps=None, only=None):
-    """Same shape as the CBOE payload (data.current_price + data.options[] with OCC symbols, OI, IV, greeks),
-    built from Yahoo's free option chains. Greeks are Black-Scholes from Yahoo's IV (r=0)."""
-    import logging, yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    """Same shape as the options feed payload (data.current_price + data.options[] with OCC symbols, OI, IV, greeks),
+    built from the free feed's free option chains. Greeks are Black-Scholes from the free feed's IV (r=0)."""
+    import logging, qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     tk = yf.Ticker(ysym or YF[t]); h = tk.history(period="5d", interval="1d")
     S = float(h["Close"].iloc[-1]); prev_c = float(h["Close"].iloc[-2]) if len(h) > 1 else S
     today = datetime.now(ET).date(); opts = []; used = 0
@@ -48,13 +48,13 @@ def fetch_yf(t, max_days=35, ysym=None, max_exps=None, only=None):
         ch = tk.option_chain(e)
         nm = datetime.now(ET).hour * 60 + datetime.now(ET).minute
         if ex == today and nm >= close_minute(today) + 5:
-            continue  # today's expiry has settled; Yahoo keeps stale quotes on it after the close
+            continue  # today's expiry has settled; free feed keeps stale quotes on it after the close
         used += 1
         T = max((datetime.combine(ex, datetime.min.time(), ET).replace(hour=16) - datetime.now(ET)).total_seconds(), 1800) / (365 * 86400)
         for df, cp in ((ch.calls, "C"), (ch.puts, "P")):
             df = df.fillna({"bid": 0, "ask": 0, "lastPrice": 0, "change": 0, "volume": 0, "openInterest": 0, "impliedVolatility": 0})
             near = df[(df.strike >= 0.95 * S) & (df.strike <= 1.05 * S) & (df.impliedVolatility > 0.01)]
-            iv_fill = float(near.impliedVolatility.median()) if len(near) else 0.0  # Yahoo zeroes IV on some strikes after the close
+            iv_fill = float(near.impliedVolatility.median()) if len(near) else 0.0  # free feed zeroes IV on some strikes after the close
             for r in df.itertuples():
                 K = float(r.strike); iv = float(r.impliedVolatility or 0)
                 if iv <= 0.01: iv = iv_fill
@@ -70,8 +70,8 @@ def fetch_yf(t, max_days=35, ysym=None, max_exps=None, only=None):
                 opts.append({"option": r.contractSymbol, "open_interest": float(oi or 0), "gamma": g, "iv": iv, "volume": float(vol or 0),
                              "delta": dl, "vega": vg, "bid": float(r.bid or 0), "ask": float(r.ask or 0),
                              "last_trade_price": float(r.lastPrice or 0), "change": float(r.change or 0)})
-    if not opts: raise RuntimeError("yahoo: empty chain")
-    return {"timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), "source": "yahoo",
+    if not opts: raise RuntimeError("fa: empty chain")
+    return {"timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), "source": "fa",
             "data": {"current_price": S, "price_change": S - prev_c, "price_change_percent": 100 * (S - prev_c) / prev_c, "options": opts}}
 def third_friday(y, m):
     d = date(y, m, 15); return d + timedelta((4 - d.weekday()) % 7)

@@ -17,8 +17,8 @@ COLS = ["ts", "open", "high", "low", "close", "volume", "vwap"]
 
 def _free_1m():
     """Free 1m SPY bars (extended hours) when no local parquet exists; vwap per bar = typical price."""
-    import logging, yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    import logging, qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     h = yf.Ticker("SPY").history(period="5d", interval="1m", prepost=True, auto_adjust=False)
     d = pd.DataFrame({"ts": h.index.tz_convert(ET), "open": h.Open.values, "high": h.High.values, "low": h.Low.values,
                       "close": h.Close.values, "volume": h.Volume.values})

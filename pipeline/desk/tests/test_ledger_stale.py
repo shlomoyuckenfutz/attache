@@ -1,15 +1,1 @@
-import sys, unittest, datetime as dt
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from overnight_panels import _ledger_stale_tag as tag
-
-class T(unittest.TestCase):
-    def test_stale_and_fresh(self):
-        mon = dt.date(2026, 11, 9)
-        self.assertEqual(tag("2026-11-05", mon), " · awaiting update (last issue 2026-11-05)")
-        self.assertEqual(tag("2026-11-06", mon), "")   # Friday issue is current on Monday
-        self.assertEqual(tag("2026-11-09", dt.date(2026, 11, 10)), "")
-        self.assertEqual(tag("bad", mon), " · awaiting update")
-
-if __name__ == "__main__":
-    unittest.main()
+{"attache":1,"iv":"qvldVIPvBuiJuTry","ct":"PdGZ4lzVnZ/iASavt4ANAlp9mw6InSJ12BqvzGTMYZvUEwSv5LcPRrDS1EyPdu0FBgQykTpWCAdmzQhWX0K4ZxFu73oDcnHUu1w+zWmuy4r9eUa7mVXJIhljy015hhFgnZ7MqLGFLhcKqUGYo+26W+8rASDivWWaNXxgTA5nLM0jQqjH98B1AW0Bpp0LMXoHINrpHN5q3aRH6DTG17FkRC4v0+22VjjSjSpb+kOG0LLFE/eEAftizMXj2KWYraH/gN5aY/Yh0SPpbCYEt7IO+xr1atk5kwFSB8k4yjX4ynoO4o7EZvFfeVB1XDQyZ95NODfs2q7PrfRkzv7/0LAQouTZ4Bv1RpPvYUGixn9ASJUY0erk8mW1H+uOmjfrqUx3OFTll4XAUR3yTN3chn2S0Uj/iLydGxOULM7Q2IFUl4vuIUy4y/de0VnSaq685gjqp2FJ/MPbjYSnBSV6E2ytFZ4fNQuWgL83IDXEHYNPCHsTzG892Bd57suuaVQFELB0MofP9y3oS+Z+1+ZTRAM1nfgPeLh/6GvuFkj2zAcE5ssVJnhOhCjcjxSmARMUfElFCFChzZW+6Zax/SLYfv2rxZjeG2mgYtmbJqFejZGZg5/SDpkXgyaBp5++sE3sI4y6s70WiLj2dHm+FxDO0bRoVhx8Us5kIj4Zwsjcfe/DcRpNwtAT3uPFGIlpmWS+sR7tOudhLi5va5OiIG3AqE4Go9Y1kS5UZhozdSbWMC3wkrHPpBz1Wlre+XeBIiAKj52h5BTpmmtB2KRMzgxv0bygxNh+ofCxJJ+5aX0Lj9RSyxHMPsCkQgx0X8hv9OaFHCnd00S+Hx19j3EQLGouhuytaUAseGQ9BImfKCQuGEQJWRC9KnyupXKJhg=="}

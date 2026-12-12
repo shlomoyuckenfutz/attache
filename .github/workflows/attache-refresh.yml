@@ -38,19 +38,34 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Unlock
+        env:
+          ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
+        run: node pipeline/lock/attache_lock.js unlock
+
       - name: Install Python deps
-        run: pip install -r pipeline/requirements.txt
+        run: pip install -r pipeline/requirements.txt -r pipeline/private/requirements.txt
 
       - name: Class-A refresh
         env:
-          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
-          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
           ATOUCHE_STUDY_PASSWORD: ${{ secrets.ATOUCHE_STUDY_PASSWORD }}
           ATOUCHE_HEAT_PASSWORD: ${{ secrets.ATOUCHE_HEAT_PASSWORD }}
           JOURNAL_SHEET_ID: ${{ secrets.JOURNAL_SHEET_ID }}
         run: bash pipeline/refresh.sh
 
+      - name: Lock and guard
+        env:
+          ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
+        run: |
+          set -euo pipefail
+          node pipeline/lock/attache_lock.js lock
+          node pipeline/lock/attache_lock.js check
+          python3 pipeline/desk/name_guard.py --public
+
       - name: Commit & push if changed
+        env:
+          ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
         run: |
           set -euo pipefail
           git config user.name "attache-refresh"
@@ -76,6 +91,10 @@ jobs:
             fi
             echo "Push rejected (attempt $i) — pull --rebase and retry"
             git pull --rebase origin main
+            node pipeline/lock/attache_lock.js lock
+            git add -A
+            git reset -- pipeline/cache 2>/dev/null || true
+            git diff --cached --quiet || git commit -m "attache-refresh: lock rebased files [skip ci]"
             sleep $((i * 2))
           done
           echo "Push failed after retries" >&2

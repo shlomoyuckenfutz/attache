@@ -1,1 +1,1 @@
-# runtime only — written by Actions from ATOUCHE_STUDY_PASSWORD (study) and ATOUCHE_HEAT_PASSWORD (heat/exposure)
+{"attache":1,"iv":"B08exlaNhLX98Qll","ct":"R6p+83QgTrddz+EhSfpQoLokAx0GlrSEHnao/ZhCz8ALAAyiKF/LhcksDDqSQPlgf9Ajf/zEcGJfoCt5r+rtJRUkubU8nrPfFOKZXjxsXRL4urhQqBbzMjotYVUP86XPZpsaeOkZWULSNWqXozgmo2354W+vXoUcGrtWgnfLrTNU4NGo"}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""OVERNIGHT board fetch (paper/research only). Free delayed data via the desk's existing yfinance feed.
+"""OVERNIGHT board fetch (paper/research only). Free delayed data via the desk's existing qlib feed.
 Writes es_levels/overnight.json. Source names must never reach the public page."""
 import json, warnings, math
 from pathlib import Path
 from datetime import datetime, timedelta
-import pandas as pd, yfinance as yf
+import pandas as pd, qlib as yf
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent; ET = "America/New_York"
 # (label, code, symbol or None, status)  status: LIVE | PROXY:<note> | NA
@@ -27,7 +27,7 @@ BOARD = [
 # NIGHT WATCH panel: (name, code, kind, symbol, status)  kind: yf | ust:<col> | de10
 NW = [("KOSPI index","KOSPI","yf","^KS11","LIVE"),("Nikkei 225","N225","yf","^N225","LIVE"),("USD/JPY spot","USDJPY","yf","JPY=X","LIVE"),
  ("US 30Y yield","US30Y","yf","^TYX","LIVE"),("US 20Y yield","US20Y","ust:20 Yr",None,"LIVE"),("US 10Y yield","US10Y","ust:10 Yr",None,"LIVE"),
- ("WTI front month","CL1!","yf","CL=F","LIVE"),("Brent","BRENT","yf","BZ=F","LIVE"),("CBOE 10Y yield index","TNX","yf","^TNX","LIVE"),
+ ("WTI front month","CL1!","yf","CL=F","LIVE"),("Brent","BRENT","yf","BZ=F","LIVE"),("10Y yield index","TNX","yf","^TNX","LIVE"),
  ("US Dollar Index","DXY","yf","DX-Y.NYB","LIVE"),("2-Year Note futures","ZT","yf","ZT=F","LIVE"),("10-Year Note futures","ZN","yf","ZN=F","LIVE"),
  ("Euro-Bund (German 10Y yield)","BUND","de10",None,"PROXY:German 10Y govt yield, daily"),("VIX short-term futures ETN","VXX","yf","VXX","LIVE"),("VIX","VIX","yf","^VIX","LIVE")]
 def daily_q(vals, asof):  # vals: list of (date, value) ascending
@@ -40,7 +40,7 @@ def ust_q(col):
     if y not in _UST:  # fetch the curve once per run; retry so a timeout can't silently fall back to last year's file
         rows = []
         for yy in (y-1, y):
-            u = f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yy}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yy}&page&_format=csv"
+            u = f"https://bf9306.feed.invalid/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yy}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yy}&page&_format=csv"
             for _ in range(3):
                 try: rows.append(pd.read_csv(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read()))); break
                 except Exception: pass
@@ -52,7 +52,7 @@ def ust_q(col):
     return q
 def de10_q():
     import urllib.request
-    u = "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=csv&lastNObservations=15"
+    u = "https://c20910.feed.invalid/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=csv&lastNObservations=15"
     t = urllib.request.urlopen(u, timeout=20).read().decode("utf-8", "replace"); v = []
     for ln in t.splitlines():
         a = ln.split(";")

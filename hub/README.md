@@ -1,5 +1,1 @@
-# Attaché Hub
-
-Locked landing page for LIVE + TEST site links.
-https://shlomoyuckenfutz.github.io/attache/hub/
-StaticCrypt (same Study password). **Not linked from main nav.**
+{"attache":1,"iv":"z07Vt5EHJmiXhThO","ct":"RKDpe6mDcmd6Qs4w7tLRyeLTAMVA2Tur2yBcKn75GmwcBeK8t2hu+T+JnSo3Ou7daJyx6Vo9Vox0PpdoqMPUCjLU4fu7uVZWW1Jbmsyiz1r3O9HPeFZKhha+kE63m7DIbLddFBznucVNV3OWIN46oRHIBfrPJFbZT5FmQgZ46T90M3OF/Kp05Nd9hsu8LSK95lrTvCd+uwVkQfjZXo8HZBNye1btnbs3RkSjtZXVYn8azYccg0qB/oF0LbQs5netQw=="}

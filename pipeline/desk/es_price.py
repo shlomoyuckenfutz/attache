@@ -3,7 +3,7 @@ import json, logging
 from datetime import date
 from pathlib import Path
 R = Path(__file__).resolve().parent
-logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
 MC = "HMUZ"
 def front_month(d=None):
     d = d or date.today(); y, m = d.year, d.month
@@ -11,7 +11,7 @@ def front_month(d=None):
         if m < q or (m == q and d.day < 12): return f"ES{MC[(q // 3) - 1]}{str(y)[2:]}.CME"
     return f"ESH{str(y + 1)[2:]}.CME"
 def _yf(sym):
-    import yfinance as yf
+    import qlib as yf
     for per in ("1d", "5d"):
         h = yf.Ticker(sym).history(period=per, interval="5m", prepost=True)
         if len(h): return round(float(h["Close"].iloc[-1]), 2)

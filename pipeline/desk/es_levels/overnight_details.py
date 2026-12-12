@@ -4,7 +4,7 @@ Panels: ON levels (ES/NQ), curve, sector/megacap ext-hours pulse + earnings flag
 import json, math, warnings, urllib.request, io
 from pathlib import Path
 from datetime import datetime, timedelta, date
-import pandas as pd, yfinance as yf
+import pandas as pd, qlib as yf
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent; ET = "America/New_York"; PT = "America/Los_Angeles"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)", "Accept": "application/json"}
@@ -47,7 +47,7 @@ def on_levels(sym, df):
 def ust_curve():
     y = datetime.now().year; rows = []
     for yy in (y - 1, y):
-        u = f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yy}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yy}&page&_format=csv"
+        u = f"https://bf9306.feed.invalid/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yy}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yy}&page&_format=csv"
         try: rows.append(pd.read_csv(io.BytesIO(get(u))))
         except Exception: pass
     df = pd.concat(rows); df["Date"] = pd.to_datetime(df["Date"]); df = df.sort_values("Date")
@@ -79,7 +79,7 @@ def pulse():
 def earnings(days):
     E = {}
     for d in days:
-        try: rows = json.loads(get(f"https://api.nasdaq.com/api/calendar/earnings?date={d.isoformat()}"))["data"]["rows"] or []
+        try: rows = json.loads(get(f"https://f3352b.feed.invalid/api/calendar/earnings?date={d.isoformat()}"))["data"]["rows"] or []
         except Exception: rows = []
         for r in rows:
             t = {"time-after-hours": "AMC", "time-pre-market": "BMO"}.get(r.get("time"), "TBD")
@@ -88,7 +88,7 @@ def earnings(days):
 def calendar(ns):
     out = dict(econ=[], fed=[], auctions=[], expiries=[], ok=True)
     try:
-        ev = json.loads(get("https://nfs.faireconomy.media/ff_calendar_thisweek.json"))
+        ev = json.loads(get("https://bb11dc.feed.invalid/ff_calendar_thisweek.json"))
         for x in ev:
             if x.get("country") != "USD": continue
             t = pd.Timestamp(x["date"])
@@ -98,7 +98,7 @@ def calendar(ns):
             (out["fed"] if any(k in x["title"] for k in ("Speaks", "FOMC", "Fed ", "Powell", "Testifies")) else out["econ"]).append(r)
     except Exception: out["ok"] = False
     try:
-        for a in json.loads(get("https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json")):
+        for a in json.loads(get("https://62b5ef.feed.invalid/TA_WS/securities/upcoming?format=json")):
             d = pd.Timestamp(a["auctionDate"] if a.get("auctionDate") else a["competitiveAuctionCloseDate"]).date()
             if ns <= d <= ns + timedelta(days=6):
                 tm = a.get("competitiveAuctionCloseTime") or ""

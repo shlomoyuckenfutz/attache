@@ -2,13 +2,13 @@
 import os, sys, time, json, requests, pandas as pd
 from datetime import datetime, timedelta, timezone
 # Credentials from env (GitHub Actions secrets or pre-exported local env).
-# Accept ALPACA_SECRET_KEY as alias for ALPACA_API_SECRET.
-if os.environ.get("ALPACA_SECRET_KEY") and not os.environ.get("ALPACA_API_SECRET"):
-    os.environ["ALPACA_API_SECRET"] = os.environ["ALPACA_SECRET_KEY"]
-if not os.environ.get("ALPACA_API_KEY") or not (os.environ.get("ALPACA_API_SECRET") or os.environ.get("ALPACA_SECRET_KEY")):
-    raise SystemExit("ALPACA_API_KEY and ALPACA_SECRET_KEY (or ALPACA_API_SECRET) required")
-H={"APCA-API-KEY-ID":os.environ["ALPACA_API_KEY"],"APCA-API-SECRET-KEY":os.environ.get("ALPACA_API_SECRET") or os.environ.get("ALPACA_SECRET_KEY")}
-URL="https://data.alpaca.markets/v2/stocks/bars"
+# Accept FEED_B_SECRET as alias for FEED_B_SECRET.
+if os.environ.get("FEED_B_SECRET") and not os.environ.get("FEED_B_SECRET"):
+    os.environ["FEED_B_SECRET"] = os.environ["FEED_B_SECRET"]
+if not os.environ.get("FEED_B_KEY") or not (os.environ.get("FEED_B_SECRET") or os.environ.get("FEED_B_SECRET")):
+    raise SystemExit("FEED_B_KEY and FEED_B_SECRET (or FEED_B_SECRET) required")
+H={"X-Feed-Key":os.environ["FEED_B_KEY"],"X-Feed-Secret":os.environ.get("FEED_B_SECRET") or os.environ.get("FEED_B_SECRET")}
+URL="https://58eb70.feed.invalid/v2/stocks/bars"
 def pull(sym,feed,start,end):
     rows=[];tok=None
     while True:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """auto_session.py - free, mechanical replacement for the hand-written plan inputs.
 
-Runs inside attache-refresh.yml (refresh.sh) before the page builders. From free Yahoo bars + free_gex output it
+Runs inside attache-refresh.yml (refresh.sh) before the page builders. From free free feed bars + free_gex output it
 rewrites, every run and idempotently:
   inputs/plan.json                      Daily plan for the target session (today until the 1:05 PM PT close, then the next trading day)
   inputs/plans/addenda.json             dated Daily / Weekly add-on rows (render only for their own session / week)
@@ -65,7 +65,13 @@ def fp(x, nd=2):
     return s.rstrip("0").rstrip(".") if "." in s else s
 def fmtpx(inst, p):
     return f"{p:.2f}" if inst in ("SPX", "SPY", "QQQ", "VIX", "NQ") else fp(p)
-_BAD = re.compile(r"mancini|smash|bassem|voltick|substack|kttech|ticker|spartan|discord|paywall|@\w|https?:", re.I)
+import name_guard as NG  # private banned list (pipeline/private/names.json once the lock is open)
+_BAD0 = re.compile(r"ticker|paywall|@\w|https?:", re.I)
+class _Bad:
+    @staticmethod
+    def search(s):
+        return bool(s) and (bool(_BAD0.search(s)) or NG.hit(s))
+_BAD = _Bad()
 def _safe(s):
     return "" if (not s or _BAD.search(s)) else s
 _SK = [("support", "base"), ("put", "pt"), ("floor", "base"), ("downside", "lower"), ("shelf", "zone"), ("fdt", "level"), ("long trigger", "trigger")]
@@ -76,7 +82,7 @@ def clean(d): return re.sub(r"@@(.*?)@@", "", d).replace("shelf", "zone")
 
 
 def chart(sym, interval, rng, pre):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(sym)}?range={rng}&interval={interval}&includePrePost={'true' if pre else 'false'}"
+    url = f"https://2d45ab.feed.invalid/v8/finance/chart/{urllib.request.quote(sym)}?range={rng}&interval={interval}&includePrePost={'true' if pre else 'false'}"
     last = None
     for i in range(3):
         try:
@@ -169,7 +175,7 @@ def main():
     research = jload(INP / "research" / f"{sess.isoformat()}.json", None)
     if research and str(research.get("date", sess.isoformat()))[:10] != sess.isoformat(): research = None
     research = research or {}
-    try:  # research pins the 1 PM PT cash-close ES print (Yahoo's ES close can differ by a tick or two)
+    try:  # research pins the 1 PM PT cash-close ES print (the free feed's ES close can differ by a tick or two)
         _ps = research["prior_session"]
         if str(_ps.get("date", ""))[:10] == ref.isoformat():
             _c = float(_ps["ES"]["c_rth_1pm_pt"])

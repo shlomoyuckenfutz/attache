@@ -1,9 +1,86 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATTACHÉ → Command</title>
-<meta http-equiv="refresh" content="0; url=command/">
-<link rel="canonical" href="command/">
-<script>location.replace("command/");</script></head>
-<body style="background:#000;color:#ffb000;font:14px/1.4 monospace;padding:24px">
-<p>ATTACHÉ Desk has merged into <a href="command/" style="color:#ffb000">Command</a>.</p>
-</body></html>
+<!doctype html><!--attache-lock--><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="attache-lock" content="1"><meta name="robots" content="noindex,nofollow"><title>ATTACHÉ</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#e6e0cc;font:13px/1.45 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+#al-f{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
+#al-f[hidden]{display:none}
+.w{color:#ffb000;font-weight:700;letter-spacing:.32em;font-size:28px;padding-left:.32em}
+.t{color:#857d6a;letter-spacing:.2em;font-size:11px}
+.r{display:flex;gap:6px;margin-top:8px}
+input{background:#070707;color:#e6e0cc;border:1px solid #333;border-radius:6px;padding:10px 12px;font:inherit;width:220px;outline:none}
+input:focus{border-color:#a87400}
+button{background:#ffb000;color:#000;border:0;border-radius:6px;padding:10px 16px;font:700 12px/1 inherit;letter-spacing:.12em;cursor:pointer}
+#al-m{color:#ff4d4d;min-height:18px;font-size:12px}
+.ln{width:180px;height:1px;background:#a87400;opacity:.6}
+</style></head><body>
+<form id="al-f" hidden autocomplete="on"><div class="w">ATTACHÉ</div><div class="ln"></div><div class="t">PASSCODE REQUIRED</div>
+<div class="r"><input id="al-i" type="password" autocomplete="current-password" aria-label="Passcode" placeholder="Passcode"><button type="submit">ENTER</button></div><div id="al-m"></div></form>
+<script id="al-p" type="application/json">{"attache":1,"iv":"1vNhnGb3PXFI7elZ","ct":"/eOBRsWIGN15U+4x1F9vpcRQl7yzM+Qjs7H4VrHxOSZ/SLl9zeIPPouOamX55d6KwcMikP/YgTHtYg3lO3iOz/DparDpHqjeYwV54/wtMCyr+DPn3o6TUagW4ncKotfXT2+/lAv3KQJEu0KyqNmxkFKXRMcT36hNVzSK2SKtshFkJaKpdzWPiAhSiaifcbx0pBnkVbLyBFkH/JzQUEWTj0Zq5VYuvYKt8ZCrQlUqDnxb4NiwuXBSICp02yfxis/8yaGY6wOWHT7yoEhY+MFxo1Ykb72zvjPG6Tgaf7XqlAPKs1QKrkmiK6wJo+7MU0C9q2wN4I9ltcR66wn3oT7e+75i/nf5B01vLa8GY3q/6YYpqYYCIMWfnDijdTH+BK6sKZh6YsCNlB8fxX7d4z2e+uG3I/bVIBzo+zohnqTAJf4drBaQBhpzrK8XmXgnSAm9Pgdldw8wDUQDZAKSEKjBA+jDOEq7Ct8FC7DVLGl1mlFg5xvPKY6NbPbDXm8zoApXmR1eZCvWR3EVJyO/jbNnv47ioxf8aS0a3TFlV5lc05/8nT7qPV7rHFyE8Q1SGBjWu+ZfQk85etKY4TZajc80vrCPoznLMjeulln1LwmXBmnTEvLxmlFXH8EzEVIDbS/uibWetzlamVlGVMI6V3aTArJPIRNoDosVotdPtKmq3q774CQ="}</script>
+<script>
+(function(){
+"use strict";
+var S="79ca640516480a066235df46f804a446",IT=310000,KN="attache.k."+S.slice(0,8);
+function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function b64e(u){var s="";for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+function hexb(u){return Array.prototype.map.call(u,function(x){return x.toString(16).padStart(2,"0")}).join("")}
+function prelude(KN){
+  var raw=window.__AK;try{raw=raw||localStorage.getItem(KN)}catch(e){}
+  if(!raw)return;
+  function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+  function b64e(u){var s="";for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+  var kp=crypto.subtle.importKey("raw",b64d(raw),"AES-GCM",false,["encrypt","decrypt"]);
+  function openEnv(t){var e=JSON.parse(t);return kp.then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(b){return new Uint8Array(b)})}
+  function openText(t){if(t.indexOf('{"attache":1,')===0)return openEnv(t);var m=t.indexOf("<!--attache-lock-->")>=0&&t.match(/<script id="al-p" type="application\/json">([^<]*)<\/script>/);return m?openEnv(m[1]):Promise.resolve(null)}
+  var TY={json:"application/json",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",webp:"image/webp",html:"text/html",txt:"text/plain",md:"text/plain",csv:"text/csv"};
+  function same(u){try{u=new URL(u,location.href);return u.origin===location.origin?u:null}catch(e){return null}}
+  var of=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    return of(input,init).then(function(r){
+      var u=same(typeof input==="string"||input instanceof URL?String(input):input&&input.url);
+      if(!u||!r.ok)return r;
+      return r.clone().text().then(openText).then(function(b){
+        if(!b)return r;
+        var ext=(u.pathname.split(".").pop()||"").toLowerCase(),h=new Headers(r.headers);
+        h.set("content-type",TY[ext]||(u.pathname.slice(-1)==="/"?"text/html":"application/octet-stream"));h.delete("content-length");h.delete("content-encoding");
+        return new Response(b,{status:r.status,statusText:r.statusText,headers:h});
+      },function(){return r});
+    });
+  };
+  window.AttacheLock={
+    open:function(t){return openText(t).then(function(b){return b?new TextDecoder().decode(b):t})},
+    seal:function(s){var iv=crypto.getRandomValues(new Uint8Array(12));return kp.then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(s))}).then(function(c){return '{"attache":1,"iv":"'+b64e(iv)+'","ct":"'+b64e(new Uint8Array(c))+'"}'})}
+  };
+  var done=new WeakMap();
+  function fix(img){var s=img.getAttribute("src");if(!s||/^(data|blob):/i.test(s)||done.get(img)===s||!same(s))return;done.set(img,s);
+    window.fetch(s).then(function(r){return r.blob()}).then(function(b){var o=URL.createObjectURL(b);done.set(img,o);img.src=o}).catch(function(){})}
+  function scan(n){if(n.tagName==="IMG")fix(n);if(n.querySelectorAll)n.querySelectorAll("img[src]").forEach(fix)}
+  new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fix(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n)})})}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+  try{var td=localStorage.getItem("attache.td");if(td&&!sessionStorage.getItem("bba"))sessionStorage.setItem("bba",td)}catch(e){}
+}
+function show(raw,td){
+  var e=JSON.parse(document.getElementById("al-p").textContent);
+  return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(pt){
+    var html=new TextDecoder().decode(pt);window.__AK=b64e(raw);
+    if(td){try{localStorage.setItem(KN,window.__AK);localStorage.setItem("attache.td",td);sessionStorage.setItem("bba",td)}catch(x){}}
+    var tag="<script>("+prelude.toString()+")("+JSON.stringify(KN)+")<\/script>",m=html.match(/<head[^>]*>/i);
+    html=m?html.replace(m[0],function(x){return x+tag}):tag+html;
+    document.open();document.write(html);document.close();
+  });
+}
+var f=document.getElementById("al-f"),i=document.getElementById("al-i"),msg=document.getElementById("al-m");
+function ask(){f.hidden=false;setTimeout(function(){i.focus()},30)}
+if(!window.crypto||!crypto.subtle){f.hidden=false;msg.textContent="Open this page over https to unlock.";return}
+var saved=null;try{saved=localStorage.getItem(KN)}catch(e){}
+if(saved){show(b64d(saved)).catch(function(){try{localStorage.removeItem(KN)}catch(e){}ask()})}else ask();
+f.addEventListener("submit",function(ev){
+  ev.preventDefault();msg.textContent="";var pw=i.value;if(!pw)return;
+  crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(bk){
+    return crypto.subtle.deriveBits({name:"PBKDF2",salt:b64d(btoa(S.match(/../g).map(function(h){return String.fromCharCode(parseInt(h,16))}).join(""))),iterations:IT,hash:"SHA-256"},bk,256);
+  }).then(function(bits){
+    var raw=new Uint8Array(bits);
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode("attache-terminal-data:"+pw)).then(function(d){
+      return show(raw,hexb(new Uint8Array(d)).slice(0,16));
+    }).catch(function(){msg.textContent="Wrong passcode.";i.value="";i.focus()});
+  });
+});
+})();
+</script></body></html>

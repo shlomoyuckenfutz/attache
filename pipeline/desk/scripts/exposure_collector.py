@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Board dealer-exposure collector for Attaché HEAT app.
-Fetches CBOE delayed options for the chip board (+ SPX for Trinity),
+Fetches options feed delayed options for the chip board (+ SPX for Trinity),
 computes GEX/VEX/DEX/Charm grids (strike × expiry), walls, King, EM, setups,
 scanner scores, free_feed 5m bars for Attaché. Writes under orb-dash-site/exposure/data/.
 FREE sources only. No routines created here — invoke on a schedule yourself.
@@ -20,14 +20,14 @@ from zoneinfo import ZoneInfo
 PT, ET = ZoneInfo("America/Los_Angeles"), ZoneInfo("America/New_York")
 SITE = Path(os.environ.get("SITE") or os.environ.get("ORB_SITE") or Path(__file__).resolve().parents[3])
 OUT = SITE / "exposure" / "data"
-URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{}.json"
+URL = "https://cee308.feed.invalid/api/global/delayed_quotes/options/{}.json"
 RX = re.compile(r"^([A-Z]+)(\d{6})([CP])(\d{8})$")
 R, Q = 0.05, 0.012
 BAND = float(os.environ.get("BAND", "0.08"))
 MAX_EXPS = int(os.environ.get("MAX_EXPS", "16"))
 WORKERS = int(os.environ.get("WORKERS", "10"))
 
-# chip -> (cboe_path_symbol, root_filter or None)
+# chip -> (oc_path_symbol, root_filter or None)
 BOARD = [
     "SPY","QQQ","SPXW","IWM","NDXP","DIA","SMH","TLT","GLD","SLV","XLE",
     "TQQQ","SOXL","IBIT","NVDA","AAPL","TSLA","MSFT","AMZN","META","GOOGL",
@@ -44,7 +44,7 @@ SPECIAL = {
 # Always compute these for Trinity even if not chips
 EXTRA = ["SPX"]
 
-def cboe_key(sym: str):
+def oc_key(sym: str):
     if sym in SPECIAL: return SPECIAL[sym]
     return (sym, sym)
 
@@ -60,15 +60,15 @@ def fetch_json(url, headers=None, timeout=30):
             last = e; time.sleep(1.2 + i)
     raise last
 
-# Free fallback (sweep 2026-11-27): CBOE's delayed-quotes CDN has refused the runners (HTTP 403) since 11/19. When it does,
-# build the same payload from Yahoo's free chains (free_gex.fetch_yf) for a limited board and the nearest expiries only,
-# so the run fits the 15-minute refresh. Chips outside this set stay "unavailable" until CBOE answers again.
+# Free fallback (sweep 2026-11-27): the options feed's delayed-quotes CDN has refused the runners (HTTP 403) since 11/19. When it does,
+# build the same payload from the free feed's free chains (free_gex.fetch_yf) for a limited board and the nearest expiries only,
+# so the run fits the 15-minute refresh. Chips outside this set stay "unavailable" until options feed answers again.
 YF_SYM = {"SPXW": "^SPX", "SPX": "^SPX", "NDXP": "^NDX", "NDX": "^NDX"}
 YF_BOARD = ["SPY", "QQQ", "SPXW", "IWM", "NDXP", "DIA", "SMH", "TLT", "GLD", "IBIT", "NVDA", "AAPL", "TSLA",
             "MSFT", "AMZN", "META", "GOOGL", "AVGO", "AMD", "PLTR", "SPX"]
 YF_EXPS = int(os.environ.get("YF_EXPS", "6"))
 YF_DAYS = int(os.environ.get("YF_DAYS", "45"))
-CBOE_DOWN = {"why": None}
+OC_DOWN = {"why": None}
 
 
 def _fetch_yf(sym, root):
@@ -81,19 +81,19 @@ def _fetch_yf(sym, root):
 
 
 def fetch_chain(sym: str):
-    path, root = cboe_key(sym)
-    if not CBOE_DOWN["why"]:
+    path, root = oc_key(sym)
+    if not OC_DOWN["why"]:
         try:
             req = urllib.request.Request(URL.format(path), headers={"User-Agent": "Mozilla/5.0 (compatible; AttacheDesk/1.0)"})
             return json.loads(urllib.request.urlopen(req, timeout=20).read()), root
         except Exception as e:
             if getattr(e, "code", None) in (401, 403, 429):
-                CBOE_DOWN["why"] = str(e)  # refused: stop asking for the rest of this run
-            cboe = e
+                OC_DOWN["why"] = str(e)  # refused: stop asking for the rest of this run
+            oc = e
     else:
-        cboe = CBOE_DOWN["why"]
+        oc = OC_DOWN["why"]
     if sym not in YF_BOARD:
-        raise RuntimeError(f"cboe: {cboe}; not in the free fallback board")
+        raise RuntimeError(f"oc: {oc}; not in the free fallback board")
     return _fetch_yf(sym, root), root
 
 def norm_pdf(x): return math.exp(-0.5*x*x)/math.sqrt(2*math.pi)
@@ -419,10 +419,10 @@ def market_state(now):
 def fetch_bars(sym, key, sec, timeframe="5Min", limit=100):
     # free_feed doesn't have index options underlyings as stocks the same way; skip SPXW/NDXP -> use SPY/QQQ? use underlying ETF
     map_sym = {"SPXW":"SPY","NDXP":"QQQ","SPX":"SPY","NDX":"QQQ"}.get(sym, sym)
-    headers={"APCA-API-KEY-ID":key,"APCA-API-SECRET-KEY":sec}
+    headers={"X-Feed-Key":key,"X-Feed-Secret":sec}
     if timeframe.endswith("Day") or timeframe=="1Day":
         start=(datetime.now(timezone.utc)-timedelta(days=160)).strftime("%Y-%m-%d")
-        url=(f"https://data.alpaca.markets/v2/stocks/{map_sym}/bars?timeframe={timeframe}"
+        url=(f"https://58eb70.feed.invalid/v2/stocks/{map_sym}/bars?timeframe={timeframe}"
              f"&start={start}&limit={max(limit,200)}&adjustment=raw&feed=iex")
         try:
             j=fetch_json(url, headers=headers, timeout=20)
@@ -435,7 +435,7 @@ def fetch_bars(sym, key, sec, timeframe="5Min", limit=100):
     out=[]; page_token=None
     try:
         for _ in range(8):
-            url=(f"https://data.alpaca.markets/v2/stocks/{map_sym}/bars?timeframe={timeframe}"
+            url=(f"https://58eb70.feed.invalid/v2/stocks/{map_sym}/bars?timeframe={timeframe}"
                  f"&start={start}&limit=10000&adjustment=raw&feed=iex")
             if page_token: url += f"&page_token={page_token}"
             j=fetch_json(url, headers=headers, timeout=25)
@@ -473,12 +473,12 @@ def mas_from_bars(bars5, bars_d):
         "n_5m": len(c5),
     }
 
-def load_env_alpaca():
-    # Credentials from process env (Actions secrets). Map ALPACA_SECRET_KEY alias.
+def load_env_fb():
+    # Credentials from process env (Actions secrets). Map FEED_B_SECRET alias.
     env = dict(os.environ)
-    if env.get("ALPACA_SECRET_KEY") and not env.get("ALPACA_API_SECRET"):
-        env["ALPACA_API_SECRET"] = env["ALPACA_SECRET_KEY"]
-    if "ALPACA_API_KEY" in env and "ALPACA_API_SECRET" in env:
+    if env.get("FEED_B_SECRET") and not env.get("FEED_B_SECRET"):
+        env["FEED_B_SECRET"] = env["FEED_B_SECRET"]
+    if "FEED_B_KEY" in env and "FEED_B_SECRET" in env:
         return env
     return {}
 
@@ -534,10 +534,10 @@ def main():
                 errors[s]=str(e)[:200]; print("ERR", s, e, file=sys.stderr)
 
     # bars for board (parallel) — 5m + daily
-    env=load_env_alpaca(); bars_ok=0
+    env=load_env_fb(); bars_ok=0
     bars5_map={}; barsd_map={}
     if env:
-        key,sec=env["ALPACA_API_KEY"], env["ALPACA_API_SECRET"]
+        key,sec=env["FEED_B_KEY"], env["FEED_B_SECRET"]
         with ThreadPoolExecutor(max_workers=8) as pool:
             futs5={pool.submit(fetch_bars, s, key, sec, "5Min", 300): s for s in BOARD}
             futsd={pool.submit(fetch_bars, s, key, sec, "1Day", 80): s for s in BOARD}

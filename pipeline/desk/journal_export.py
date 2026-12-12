@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("ORB_INPUTS") or HERE.parent / "inputs") / "journal" / "v2_log.json"
-URL = "https://docs.google.com/spreadsheets/d/{}/gviz/tq?tqx=out:csv&sheet=Log"
+URL = "https://451ebb.feed.invalid/spreadsheets/d/{}/gviz/tq?tqx=out:csv&sheet=Log"
 FIELDS = (("date", "Date"), ("sym", "Sym"), ("root", "Root"), ("inst", "Inst"), ("side", "Side"), ("qty", "Qty"),
           ("pts", "Pts"), ("pt_val", "Pt Val"), ("strike", "Strike"), ("entry", "Entry"), ("q_out", "Q Out"),
           ("exit", "Exit"), ("q_out_pl", "Q Out P/L"), ("net", "Net"), ("risk", "Risk"), ("equity", "Equity"))

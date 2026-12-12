@@ -128,8 +128,8 @@ def extend_eq(eq, orb, day, complete):
 
 
 def fetch():
-    import yfinance as yf
-    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+    import qlib as yf
+    logging.getLogger(yf.__name__).setLevel(logging.CRITICAL)
     out = {}
     for tk, _, key in SYMS:
         try:

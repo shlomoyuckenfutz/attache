@@ -1,3 +1,3 @@
 # Attaché
 
-Live site: https://shlomoyuckenfutz.github.io/attache/
+Private site. Content is encrypted; a passcode is required.
