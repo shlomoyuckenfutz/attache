@@ -169,6 +169,14 @@ def main():
     research = jload(INP / "research" / f"{sess.isoformat()}.json", None)
     if research and str(research.get("date", sess.isoformat()))[:10] != sess.isoformat(): research = None
     research = research or {}
+    try:  # research pins the 1 PM PT cash-close ES print (Yahoo's ES close can differ by a tick or two)
+        _ps = research["prior_session"]
+        if str(_ps.get("date", ""))[:10] == ref.isoformat():
+            _c = float(_ps["ES"]["c_rth_1pm_pt"])
+            if abs(_c - cl["ES"]) < 5:
+                cl["ES"] = _c; basis = cl["ES"] - cl["SPX"]
+    except (KeyError, TypeError, ValueError):
+        pass
     rb = research.get("bias")
     rbias = _safe((rb.get("summary") if isinstance(rb, dict) else rb) or "") if research else ""
 
