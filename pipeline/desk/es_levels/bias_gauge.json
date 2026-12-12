@@ -1,10 +1,10 @@
 {
- "score": 41,
- "label": "BULLISH",
+ "score": 7,
+ "label": "NEUTRAL",
  "px": 708.11,
  "asof": "12-11 16:59 PT",
  "feed": "delayed",
- "built": "12-11 18:06 PT",
+ "built": "12-11 18:32 PT",
  "votes": [
   {
    "k": "VWAP",
@@ -35,6 +35,27 @@
    "w": 1.0
   },
   {
+   "k": "GAMMA FLIP",
+   "d": "SPY price vs desk gamma flip (all exp; no consensus)",
+   "v": -1,
+   "x": "708.11 vs flip 720.87",
+   "w": 1.0
+  },
+  {
+   "k": "FB \u00b7 QQQ",
+   "d": "QQQ price vs desk gamma flip (all exp)",
+   "v": -1,
+   "x": "640.39 vs 656.75",
+   "w": 0.75
+  },
+  {
+   "k": "DEALER DELTA",
+   "d": "SPY dealer-pressure delta lean (\u22121\u2026+1; \u00b10.10 dead zone)",
+   "v": -1,
+   "x": "-0.58",
+   "w": 0.75
+  },
+  {
    "k": "FB \u00b7 SPY",
    "d": "price vs First Blade pivot",
    "v": -1,
@@ -58,8 +79,8 @@
   {
    "k": "BLAST RADIUS",
    "d": "position inside daily implied-move band (thirds)",
-   "v": 1,
-   "x": "694.2\u2013712.8",
+   "v": 0,
+   "x": "696.65\u2013713.93",
    "w": 1.0
   },
   {
@@ -79,6 +100,6 @@
  ],
  "news": {
   "dir": "RECOVERY UNCONFIRMED \u00b7 BUYERS NEED 7128.75 BACK",
-  "why": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.25 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75\u20137128.75), SPX 7066.17 (+0.28%), SPY 705.37, QQQ 640.41, NQ 26316.5, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels."
+  "why": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.5 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75\u20137128.75), SPX 7066.17 (+0.28%), SPY 705.29, QQQ 640.57, NQ 26316.5, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels."
  }
 }

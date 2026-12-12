@@ -5,12 +5,12 @@
  "note": "Options positioning from free chains at the Fri 12/11 close. Descriptive only, not a forecast.",
  "close": {
   "SPX": 7066.169921875,
-  "SPY": 705.3699951171875,
-  "QQQ": 640.4099731445312,
+  "SPY": 705.2899780273438,
+  "QQQ": 640.5700073242188,
   "NDX": 26312.845703125
  },
  "basis": {
-  "ES_minus_SPX": 1.08,
+  "ES_minus_SPX": 1.33,
   "NQ_minus_NDX": 3.65
  },
  "expiries": [
@@ -61,14 +61,14 @@
    {
     "symbol": "SPY",
     "pct": 3.27,
-    "lower": 682.27,
-    "upper": 728.47
+    "lower": 682.19,
+    "upper": 728.39
    },
    {
     "symbol": "QQQ",
     "pct": 3.27,
-    "lower": 619.44,
-    "upper": 661.38
+    "lower": 619.59,
+    "upper": 661.55
    }
   ]
  },
