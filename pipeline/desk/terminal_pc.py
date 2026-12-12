@@ -3,6 +3,7 @@ from __future__ import annotations
 import json, re, time, urllib.request
 from datetime import date, datetime, timedelta, timezone
 
+CAL_BUDGET_S = 60  # wall-clock cap for the calendar pull (the source can stall for minutes)
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "Accept": "application/json"}
 
 
@@ -149,12 +150,16 @@ def cal(start, days=42):
     out = {"days": {}, "ipos": []}
     d = start
     ok = 0
+    deadline = time.time() + CAL_BUDGET_S
     for i in range(days):
+        if time.time() > deadline:
+            # out of time: keep the last good calendar rather than hold up the whole build
+            return None
         if d.weekday() < 5:
             ds = d.isoformat()
             day = {}
             try:
-                j = _get(f"{NQ}/calendar/earnings?date={ds}")
+                j = _get(f"{NQ}/calendar/earnings?date={ds}", timeout=12)
                 rows = ((j.get("data") or {}).get("rows")) or []
                 er = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "t": {"time-pre-market": "pre", "time-after-hours": "post"}.get(r.get("time"), ""),
                        "cap": _cap(r.get("marketCap")), "eps": r.get("epsForecast") or ""} for r in rows if r.get("symbol")]
@@ -165,7 +170,7 @@ def cal(start, days=42):
             except Exception:
                 pass
             try:
-                j = _get(f"{NQ}/calendar/dividends?date={ds}")
+                j = _get(f"{NQ}/calendar/dividends?date={ds}", timeout=12)
                 rows = (((j.get("data") or {}).get("calendar") or {}).get("rows")) or []
                 dv = [{"s": r.get("symbol"), "n": (r.get("companyName") or "")[:40], "amt": r.get("dividend_Rate"), "pay": r.get("payment_Date")} for r in rows if r.get("symbol")]
                 day["d_n"] = len(dv)
@@ -173,7 +178,7 @@ def cal(start, days=42):
             except Exception:
                 pass
             try:
-                j = _get(f"{NQ}/calendar/splits?date={ds}")
+                j = _get(f"{NQ}/calendar/splits?date={ds}", timeout=12)
                 rows = ((j.get("data") or {}).get("rows")) or []
                 sp = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "r": r.get("ratio"), "eff": r.get("executionDate")} for r in rows if r.get("symbol")]
                 sp = [x for x in sp if x["eff"] and _mdy(x["eff"]) == ds]
@@ -187,7 +192,7 @@ def cal(start, days=42):
         d += timedelta(days=1)
     for mo in {start.strftime("%Y-%m"), (start.replace(day=28) + timedelta(days=5)).strftime("%Y-%m")}:
         try:
-            j = _get(f"{NQ}/ipo/calendar?date={mo}")
+            j = _get(f"{NQ}/ipo/calendar?date={mo}", timeout=12)
             data = j.get("data") or {}
             for kind in ("upcoming", "priced"):
                 blk = data.get(kind) or {}

@@ -784,6 +784,16 @@ def main():
         import traceback; traceback.print_exc()
         print(f"WARN universe: {type(e).__name__}: {e}", file=sys.stderr)
 
+    # Save the monitor quotes before the calendar pull, so a slow source there cannot cost this run's quotes.
+    for k in ("brd", "sent", "grp", "seas", "mac", "cr", "fut", "vol", "corr", "cry", "pred", "cal", "ind", "uq", "cmd"):
+        if state.get(k):
+            doc["tiers"][k] = state[k]
+    doc["dropped"] = dropped
+    _txt = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
+    if not SCRUB.search(_txt):
+        (OUT / "q.json").write_text(_txt, encoding="utf-8")
+        (OUT / "t.json").write_text(json.dumps(state), encoding="utf-8")
+
     # ---- prediction markets (about every 40 minutes) and the calendar (daily)
     def clean_rows(rows, fields):
         bad = re.compile(SCRUB.pattern + r"|" + NG.extra("terminal_rows") + r"|\bpoly\b", re.I)
