@@ -2,21 +2,21 @@
  "_about": "Curated Command Center sweep content. Written by the nightly sweep; the 15-minute refresh only reads it. Every block carries the session it is for; the page dims a block once that session has traded. No names, handles, counts or file names in any text here.",
  "plan": {
   "for_session": "2026-12-14",
-  "asof_label": "Fri 12/11 6:06 PM PT",
+  "asof_label": "Fri 12/11 6:25 PM PT",
   "bias": "RECOVERY UNCONFIRMED · BUYERS NEED 7128.75 BACK",
   "headline": "Mon 12/14 — 7128.75 reclaim · 7031.75 lose · recovery unconfirmed · buyers need 7128.75 back",
-  "context": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.25 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75–7128.75), SPX 7066.17 (+0.28%), SPY 705.37, QQQ 640.41, NQ 26316.5, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels.",
+  "context": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994. Friday (12/11): ES 7067.5 at the 1:00 PM PT regular-session close (the 2:00 PM PT futures settle was 7082.75) (regular session 7031.75–7128.75), SPX 7066.17 (+0.28%), SPY 705.29, QQQ 640.57, NQ 26317, VIX 23.25 (-2.98 on the day). The overnight flush low 6990.5 is the line to watch; buyers need 7128.75 back (the Friday high) and a loss of 7031.75 (the Friday low) puts the lows back in play. Trade only confirmed holds or reclaims at the levels.",
   "above": {
    "label": "7128.75",
    "es": 7128.75,
    "note": "Friday high. Reclaiming it is the first sign the bounce is real.",
-   "then": "then 7087.25 · 7101.08 · 7128.75 · 7168"
+   "then": "then 7087.25 · 7101.33 · 7128.75 · 7168"
   },
   "below": {
    "label": "7031.75",
    "es": 7031.75,
    "note": "Friday low. Losing it puts the lows back in play.",
-   "then": "then 7002 · 7001.08 · 6994 · 6990.5"
+   "then": "then 7002 · 7001.33 · 6994 · 6990.5"
   },
   "levels": [
    {
@@ -34,9 +34,9 @@
     "tags": []
    },
    {
-    "es": 7236.07,
+    "es": 7236.32,
     "kind": "L",
-    "label": "7236.07",
+    "label": "7236.32",
     "note": "GEX flip.",
     "tags": [
      "gamma"
@@ -64,9 +64,9 @@
     "tags": []
    },
    {
-    "es": 7101.08,
+    "es": 7101.33,
     "kind": "L",
-    "label": "7101.08",
+    "label": "7101.33",
     "note": "Call wall.",
     "tags": [
      "gamma"
@@ -87,9 +87,9 @@
     "tags": []
    },
    {
-    "es": 7067.25,
+    "es": 7067.5,
     "kind": "T",
-    "label": "7067.25",
+    "label": "7067.5",
     "note": "Friday close (1:00 PM PT regular session).",
     "tags": []
    },
@@ -108,9 +108,9 @@
     "tags": []
    },
    {
-    "es": 7001.08,
+    "es": 7001.33,
     "kind": "L",
-    "label": "7001.08",
+    "label": "7001.33",
     "note": "Put wall.",
     "tags": [
      "gamma"
@@ -134,18 +134,18 @@
  },
  "scenarios": {
   "for_session": "2026-12-14",
-  "asof_label": "Fri 12/11 6:06 PM PT",
+  "asof_label": "Fri 12/11 6:25 PM PT",
   "cards": [
    {
     "cls": "upb",
-    "title": "RECOVERY · hold 7067.25, reclaim 7128.75",
+    "title": "RECOVERY · hold 7067.5, reclaim 7128.75",
     "steps": [
-     "Hold 7067.25 → reclaim 7128.75 → target 7168 → 7210-15. A tag is not a hold; wait out the first 10 minutes."
+     "Hold 7067.5 → reclaim 7128.75 → target 7168 → 7210-15. A tag is not a hold; wait out the first 10 minutes."
     ],
     "targets": [
      7082.75,
      7087.25,
-     7101.08,
+     7101.33,
      7128.75,
      7168.0
     ],
@@ -161,7 +161,7 @@
     "targets": [
      7031.75,
      7002.0,
-     7001.08,
+     7001.33,
      6994.0,
      6990.5
     ],
@@ -176,7 +176,7 @@
     ],
     "targets": [
      7031.75,
-     7067.25,
+     7067.5,
      7128.75
     ],
     "dir": "both",
@@ -186,9 +186,9 @@
  },
  "reads": {
   "for_session": "2026-12-14",
-  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:06 PM PT",
+  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:25 PM PT",
   "bullets": [
-   "<b>Friday:</b> ES regular session 7042.25 open, 7128.75 high (8:30 AM PT), 7031.75 low (7:00 AM PT), 7067.25 close. SPX 7066.17 (+0.28%) · SPY 705.37 · QQQ 640.41 · NQ 26316.5 · VIX 23.25.",
+   "<b>Friday:</b> ES regular session 7042 open, 7128.75 high (8:30 AM PT), 7031.75 low (7:00 AM PT), 7067.5 close. SPX 7066.17 (+0.28%) · SPY 705.29 · QQQ 640.57 · NQ 26317 · VIX 23.25.",
    "<b>Gamma:</b> SPX Call wall 7100 · Put wall 7000 · GEX flip 7234.99 (- gamma) | SPY Call wall 710 · Put wall 700 · GEX flip 720.77 (- gamma) | QQQ Call wall 650 · Put wall 640 · GEX flip 656.67 (- gamma).",
    "<b>VIX:</b> 23.25 close; 22.68–26.24 range (19.89–27.95 on the week)."
   ]
@@ -261,28 +261,105 @@
  },
  "topics": {
   "asof": "2026-12-11",
-  "asof_label": "auto-built from the Fri 12/11 close",
+  "asof_label": "auto-built from the Fri 12/11 close · Fri 12/11 6:25 PM PT",
   "items": [
    {
     "group": "levels",
     "name": "ES levels plan",
     "status": "fresh",
-    "text": "Rebuilt from the Fri 12/11 close: 7031.75 support, 7128.75 resistance, close 7067.25.",
+    "text": "Fri 12/11 ES 7067.5 at the 1:00 PM PT cash close (7082.75 at the 2:00 PM PT futures settle). Resistance 7082.75 · 7087.25 · 7101.33 · 7128.75; support 7031.75 · 7002 · 7001.33 · 6994. Regular session 7031.75–7128.75.",
     "where": "Plan · Ladder"
+   },
+   {
+    "group": "levels",
+    "name": "ES auction plan",
+    "status": "fresh",
+    "text": "Hold 7067.5 → reclaim 7128.75 → target 7168 → 7210-15. A tag is not a hold; wait out the first 10 minutes. Lose 7031.75 → fail the retest → target 7002 then 6994 then 6990.5.",
+    "where": "Scenarios"
+   },
+   {
+    "group": "levels",
+    "name": "Research key ES levels",
+    "status": "fresh",
+    "text": "Resistance 7316 · 7210-15; support 7168 · 7002 · 6994. Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50).",
+    "where": "Plan · Key levels"
+   },
+   {
+    "group": "levels",
+    "name": "SPY / QQQ pivot grids",
+    "status": "fresh",
+    "text": "SPY 705.29: above 708.29 · 711.43 · 715.32; below 701.80 · 698.75 · 697.95. QQQ 640.57: above 642.50 · 645.28 · 657.43; below 631.67.",
+    "where": "Plan · SPY / QQQ"
    },
    {
     "group": "gamma",
     "name": "Dealer gamma board",
     "status": "fresh",
-    "text": "Walls, flip and net GEX for SPX, SPY and QQQ from free options chains.",
+    "text": "SPX call wall 7100, put wall 7000, flip 7234.99, net −$47.1B (negative gamma: moves can run), magnet 7100. In ES terms: walls 7101.33 / 7001.33, flip 7236.32. Hand-set levels.",
     "where": "Gamma Map"
    },
    {
-    "group": "vol",
+    "group": "gamma",
+    "name": "SPY / QQQ net GEX",
+    "status": "fresh",
+    "text": "SPY call wall 710, put wall 700, flip 720.77, net −$5.1B; QQQ call wall 650, put wall 640, flip 656.67, net −$2.3B.",
+    "where": "Gamma Map"
+   },
+   {
+    "group": "gamma",
+    "name": "Implied move (VIX-based)",
+    "status": "fresh",
+    "text": "VIX 23.25: 1-day SPX 6962.68–7169.66 (±1.46%); week to Fri 6834.75–7297.59 SPX, SPY 682.19–728.39, QQQ 619.59–661.55. Not guaranteed limits.",
+    "where": "Gamma Map · Expected move"
+   },
+   {
+    "group": "flow",
+    "name": "Options flow & reaction levels",
+    "status": "fresh",
+    "text": "Free read 2026-12-11 18:04 PT. SPX net +$2.9B (leaning bullish), calls $874.1M vs puts $4.0B, put/call 4.55; SPY net +$123.8M (leaning bullish), calls $323.6M vs puts $384.8M, put/call 1.19; QQQ net +$955.4M (leaning bullish), calls $246.0M vs puts $792.9M, put/call 3.22.",
+    "where": "Flow"
+   },
+   {
+    "group": "flow",
+    "name": "SPY dark-pool lines near price",
+    "status": "fresh",
+    "text": "SPY 705.29 at the Fri 12/11 close. Lines above: 706.18 (ES ≈ 7076.42, major) · 708.52 (ES ≈ 7099.86, major) · 710.21 (ES ≈ 7116.79, major). Below: 704.03 (ES ≈ 7054.88, major) · 701.75 (ES ≈ 7032.03, major) · 699.92 (ES ≈ 7013.7, major). Line list last updated 2026-12-08; lines are carried until a new print replaces them.",
+    "where": "Dark Pool"
+   },
+   {
+    "group": "flow",
+    "name": "ORB status",
+    "status": "fresh",
+    "text": "Fri 12/11 first hour: SPY 701.80–706.20, QQQ 631.67–637.80. Closes SPY 705.29, QQQ 640.57 (inside / above the first-hour range). Monday's 15-minute range builds from 6:30 AM PT.",
+    "where": "ORB"
+   },
+   {
+    "group": "macro",
     "name": "VIX",
     "status": "fresh",
-    "text": "23.25 close; range 22.68–26.24.",
+    "text": "23.25 Fri 12/11 close (-2.98 on the day); day range 22.68–26.24, week range 19.89–27.95. Under 22.68 favors longs; back over 26.24 is risk-off.",
     "where": "Plan · VIX"
+   },
+   {
+    "group": "macro",
+    "name": "Events this week (PT)",
+    "status": "fresh",
+    "text": "Mon 12/14: White House committee of inquiry into Fed Gov. Lisa Cook meets (time not published) · 8:30 AM PT 13-wk / 26-wk bill auctions ($95B / $82B) | Tue 12/15: 5:30 AM PT Empire State Mfg, PPI and core PPI | Wed 12/16: 5:30 AM PT Retail sales (MoM, control group, ex-autos) · 6:15 AM PT Industrial production, capacity utilization · 6:45 AM PT S&P Global flash Mfg / Services / Composite PMI · 7:00 AM PT NAHB housing index, business inventories | Thu 12/17: 5:30 AM PT Jobless claims, housing starts, building permits, import prices, Philly Fed · 7:00 AM PT Pending home sales | Fri 12/18: 7:00 AM PT UMich final sentiment and inflation expectations · 6:30 AM PT Quad witching / monthly opex (options expire at the 13:00 PT close; SPX monthly settles AM at the open)",
+    "where": "Weekly · Triggers"
+   },
+   {
+    "group": "swing",
+    "name": "Weekly structure",
+    "status": "fresh",
+    "text": "Week of Mon 12/7: ES 6990.5–7331; the cash close 7067.5 sits 23% up that range (263.5 under the week high, 77 over the week low). Week low 6990.5 was swept and reclaimed.",
+    "where": "Weekly · Key levels"
+   },
+   {
+    "group": "swing",
+    "name": "Swing supports & resistance",
+    "status": "quiet",
+    "text": "SPY supports 702 · 700 · 695-97 · 686; resistance 720 · 725; QQQ supports 616. Carried from the Thu 12/10 handoff (not re-verified since).",
+    "where": "Plan · Swing"
    }
   ]
  },

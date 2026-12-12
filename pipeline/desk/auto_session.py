@@ -175,6 +175,7 @@ def main():
             _c = float(_ps["ES"]["c_rth_1pm_pt"])
             if abs(_c - cl["ES"]) < 5:
                 cl["ES"] = _c; basis = cl["ES"] - cl["SPX"]
+                rd["ES"]["c"] = _c
     except (KeyError, TypeError, ValueError):
         pass
     rb = research.get("bias")
@@ -408,10 +409,11 @@ def main():
     sw["vix"] = {"asof": ref.isoformat(), "asof_label": f"{dlab(ref)} close", "put_wall": int(math.floor(vwl)) if vwl else 18, "wall": int(math.ceil(vwh)) if vwh else 30,
                  "note": f"{refname} close {vc:.2f} ({v['l']:.2f}–{v['h']:.2f}). Cooling toward {v['l']:.2f} favors longs; a push back above {v['h']:.2f} signals risk-off."}
     sw["events"] = [{"utc": "", "name": e, "pt": dlab(sess)} for e in evl]
-    sw["topics"] = {"asof": ref.isoformat(), "asof_label": f"auto-built from the {dlab(ref)} close", "items": [
-        {"group": "levels", "name": "ES levels plan", "status": "fresh", "text": f"Rebuilt from the {dlab(ref)} close: {fp(s1)} support, {fp(r1)} resistance, close {fp(c_es)}.", "where": "Plan · Ladder"},
-        {"group": "gamma", "name": "Dealer gamma board", "status": "fresh", "text": "Walls, flip and net GEX for SPX, SPY and QQQ from free options chains.", "where": "Gamma Map"},
-        {"group": "vol", "name": "VIX", "status": "fresh", "text": f"{vc:.2f} close; range {v['l']:.2f}–{v['h']:.2f}.", "where": "Plan · VIX"}]}
+    sw["topics"] = {"asof": ref.isoformat(), "asof_label": f"auto-built from the {dlab(ref)} close · {asof}",
+                    "items": build_topics(sess=sess, ref=ref, refname=refname, asof=asof, c_es=c_es, settle=settle, cl=cl, rd=rd, ext=ext, LV=LV, ups=ups, dns=dns,
+                                          r1=r1, s1=s1, bull_p=bull_p, bear_p=bear_p, neutral_p=neutral_p, research=research, rbias=rbias, walls=walls, gx=gx,
+                                          wk_em=wk_em, day_m=day_m, vc=vc, vp=vp, v=v, vwh=vwh, vwl=vwl, wk_ev={d: evs(d) for d in [monday(sess) + timedelta(i) for i in range(5)]},
+                                          basis=basis, spy_per_spx=spy_per_spx, chg=chg, ovok=ovok)}
     sw["gamma"] = {"asof": ref.isoformat(), "asof_label": f"{dlab(ref)} close · free read", "cards": {}}
     jsave(INP / "command_center" / "sweep.json", sw)
 
@@ -448,6 +450,118 @@ def main():
     weekly_auto(S, sess, ref, now, cl, rd, LV, wk_em, vc, vp, v, wls, basis, spy_per_spx, nq_per_qqq, evl, ad, walls, refname, {d: evs(d) for d in [monday(sess) + timedelta(i) for i in range(5)]}, rbias)
     jsave(INP / "plans" / "addenda.json", ad)
     print(f"auto_session: session {sess} ({'live' if live else 'next'}) ref {ref} ES {fp(c_es)} basis {basis:.2f} levels {len(keyl)} research {'yes' if research else 'no'}")
+
+
+def build_topics(*, sess, ref, refname, asof, c_es, settle, cl, rd, ext, LV, ups, dns, r1, s1, bull_p, bear_p, neutral_p, research, rbias, walls, gx,
+                 wk_em, day_m, vc, vp, v, vwh, vwl, wk_ev, basis, spy_per_spx, chg, ovok):
+    """Sweep Desk tiles, built mechanically from the refresh's own data. Groups: levels, gamma, flow, macro, swing."""
+    D = dlab(ref)
+    def pv(i):
+        z = i.get("zone")
+        if z: return float(z[0])
+        return float(str(i["price"]).split("-")[0])
+    items = []
+    def add(group, name, text, where, status="fresh"):
+        text = re.sub(r"\s+", " ", text).strip()
+        if _BAD.search(text) or _BAD.search(name): return
+        items.append({"group": group, "name": name, "status": status, "text": text, "where": where})
+    def near(k, side, n):
+        rows = sorted([x for x in LV[k][side] if abs(x[0] - cl[k]) > 0.02], key=lambda x: abs(x[0] - cl[k]))[:n]
+        return sorted([p for p, _ in rows], reverse=(side != "above"))
+    def lst(k, xs): return " · ".join(fmtpx(k, x) for x in xs)
+    close_es = f"ES {fp(c_es)} at the 1:00 PM PT cash close" + (f" ({fp(settle)} at the 2:00 PM PT futures settle)" if settle else "")
+
+    # ---- LEVELS
+    add("levels", "ES levels plan",
+        f"{D} {close_es}. Resistance {' · '.join(fp(x) for x in ups[:4])}; support {' · '.join(fp(x) for x in dns[:4])}. Regular session {fp(rd['ES']['l'])}–{fp(rd['ES']['h'])}.", "Plan · Ladder")
+    add("levels", "ES auction plan", f"{bull_p} {bear_p}", "Scenarios")
+    rl = [it for it in ((research.get("levels") or {}).get("ES") or []) if not it.get("stale") and not it.get("derived") and str(it.get("type", "")).startswith(("resistance", "support"))]
+    if rl:
+        def zt(it):
+            z = it.get("zone")
+            return f"{int(z[0])}-{str(int(z[1]))[-2:]}" if z else fp(pv(it))
+        rs = [zt(i) for i in sorted(rl, key=lambda i: -pv(i)) if i["type"].startswith("resistance")]
+        sp = [zt(i) for i in sorted(rl, key=lambda i: -pv(i)) if i["type"].startswith("support")]
+        bs = " ".join(re.split(r"(?<=[.!?])\s+", rbias)[:2]) if rbias else ""
+        add("levels", "Research key ES levels", f"Resistance {' · '.join(rs)}; support {' · '.join(sp)}. {bs}".strip(), "Plan · Key levels")
+    add("levels", "SPY / QQQ pivot grids",
+        f"SPY {cl['SPY']:.2f}: above {lst('SPY', near('SPY', 'above', 3))}; below {lst('SPY', near('SPY', 'below', 3))}. QQQ {cl['QQQ']:.2f}: above {lst('QQQ', near('QQQ', 'above', 3))}; below {lst('QQQ', near('QQQ', 'below', 3))}.", "Plan · SPY / QQQ")
+
+    # ---- GAMMA
+    tick = gx.get("tick") or {}
+    gtime = gx.get("as_of_pt") or D
+    def net_s(w):
+        n = w.get("net") or 0
+        return ("−" if n < 0 else "+") + "$" + f"{abs(n) / 1e9:.1f}B"
+    def stale_of(k):
+        return bool((tick.get(k) or {}).get("stale")) and not (ovok and k in walls)
+    w = walls.get("SPX") or {}
+    if w.get("cw") is not None:
+        a_ = (tick.get("SPX") or {}).get("all") or {}
+        add("gamma", "Dealer gamma board",
+            f"SPX call wall {fp(w['cw'])}, put wall {fp(w['pw'])}, flip {fp(w['flip'])}, net {net_s(w)} ({'negative' if (w.get('net') or 0) < 0 else 'positive'} gamma: moves can run)"
+            + (f", magnet {fp(a_['magnet'])}" if a_.get("magnet") else "") + f". In ES terms: walls {fp(w['cw'] + basis)} / {fp(w['pw'] + basis)}, flip {fp(w['flip'] + basis)}."
+            + (" Hand-set levels." if w.get("src") == "override" else f" Free options read {gtime} PT."), "Gamma Map")
+    parts = []
+    for k in ("SPY", "QQQ"):
+        wk = walls.get(k) or {}
+        if wk.get("cw") is not None: parts.append(f"{k} call wall {fp(wk['cw'])}, put wall {fp(wk['pw'])}, flip {fp(wk['flip'])}, net {net_s(wk)}")
+    if parts:
+        st = any(stale_of(k) for k in ("SPY", "QQQ"))
+        add("gamma", "SPY / QQQ net GEX", "; ".join(parts) + "." + (" Free chain was unavailable at the last pull: these two read from the last good chain, not live." if st else ""),
+            "Gamma Map", "quiet" if st else "fresh")
+    add("gamma", "Implied move (VIX-based)",
+        f"VIX {vc:.2f}: 1-day SPX {cl['SPX'] - day_m['SPX']:.2f}–{cl['SPX'] + day_m['SPX']:.2f} (±{day_m['SPX'] / cl['SPX'] * 100:.2f}%); week to Fri {wk_em['SPX'][0]:.2f}–{wk_em['SPX'][1]:.2f} SPX, SPY {wk_em['SPY'][0]:.2f}–{wk_em['SPY'][1]:.2f}, QQQ {wk_em['QQQ'][0]:.2f}–{wk_em['QQQ'][1]:.2f}. Not guaranteed limits.", "Gamma Map · Expected move")
+
+    # ---- FLOW & DARK POOL
+    fl = []
+    for k in ("SPX", "SPY", "QQQ"):
+        f_ = (tick.get(k) or {}).get("flow") or {}
+        if f_.get("net"): fl.append(f"{k} net {f_['net'].replace(' bullish', '').replace(' bearish', '')} ({f_.get('lean', '')}), calls {f_.get('calls', '?')} vs puts {f_.get('puts', '?')}, put/call {f_.get('pc', '?')}")
+    if fl: add("flow", "Options flow & reaction levels", f"Free read {gtime} PT. " + "; ".join(fl) + ".", "Flow", "quiet" if any(stale_of(k) for k in ("SPY", "QQQ")) else "fresh")
+    dp = jload(INP / "spy_dark_pool.json", {}) or {}
+    lv = [x for x in (dp.get("levels") or []) if isinstance(x, dict) and x.get("spy") and abs(x["spy"] / cl["SPY"] - 1) <= 0.012]
+    if lv:
+        up_ = sorted([x for x in lv if x["spy"] > cl["SPY"]], key=lambda x: x["spy"])[:3]
+        dn_ = sorted([x for x in lv if x["spy"] <= cl["SPY"]], key=lambda x: -x["spy"])[:3]
+        esq = lambda x: fp(x["spy"] / spy_per_spx + basis)
+        fm = lambda xs: " · ".join(f"{x['spy']:.2f} (ES ≈ {esq(x)}{', ' + x['tier'] if x.get('tier') else ''})" for x in xs) or "none inside 1.2%"
+        add("flow", "SPY dark-pool lines near price", f"SPY {cl['SPY']:.2f} at the {D} close. Lines above: {fm(up_)}. Below: {fm(dn_)}. Line list last updated {dp.get('updated', 'unknown')}; lines are carried until a new print replaces them.",
+            "Dark Pool", "fresh" if str(dp.get("updated", "")) >= (ref - timedelta(days=4)).isoformat() else "quiet")
+    orb = jload(INP / "orb" / "orb_status.json", {}) or {}
+    oh = orb.get("hourly") or {}
+    if oh.get("SPY") and oh.get("QQQ"):
+        s0, q0 = oh["SPY"][0], oh["QQQ"][0]
+        add("flow", "ORB status", f"{dlab(date.fromisoformat(orb['asof'])) if orb.get('asof') else D} first hour: SPY {s0['L']:.2f}–{s0['H']:.2f}, QQQ {q0['L']:.2f}–{q0['H']:.2f}. Closes SPY {cl['SPY']:.2f}, QQQ {cl['QQQ']:.2f} "
+            f"({'above' if cl['SPY'] > s0['H'] else 'below' if cl['SPY'] < s0['L'] else 'inside'} / {'above' if cl['QQQ'] > q0['H'] else 'below' if cl['QQQ'] < q0['L'] else 'inside'} the first-hour range). Monday's 15-minute range builds from 6:30 AM PT.", "ORB",
+            "fresh" if orb.get("asof") == ref.isoformat() else "quiet")
+
+    # ---- MACRO
+    add("macro", "VIX", f"{vc:.2f} {D} close" + (f" ({vc - vp:+.2f} on the day)" if vp else "") + f"; day range {v['l']:.2f}–{v['h']:.2f}, week range {vwl:.2f}–{vwh:.2f}. Under {v['l']:.2f} favors longs; back over {v['h']:.2f} is risk-off.", "Plan · VIX")
+    ev = [f"{dlab(d)}: " + " · ".join(x) for d, x in sorted(wk_ev.items()) if x]
+    if ev: add("macro", "Events this week (PT)", " | ".join(ev), "Weekly · Triggers")
+    else: add("macro", "Events this week (PT)", f"No scheduled releases loaded for the week of {dlab(monday(sess))}; check the weekly calendar.", "Weekly · Triggers", "quiet")
+
+    # ---- SWING
+    eh, el = ext["ES"]
+    pw = {str(i.get("type")): pv(i) for i in ((research.get("levels") or {}).get("ES") or []) if str(i.get("type", "")).startswith("prior_week")}
+    whs, wls_ = pw.get("prior_week_high", eh), pw.get("prior_week_low", el)
+    pos = (c_es - wls_) / (whs - wls_) * 100 if whs and wls_ and whs > wls_ else None
+    if whs and wls_:
+        add("swing", "Weekly structure", f"Week of {dlab(monday(ref))}: ES {fp(wls_)}–{fp(whs)}; the cash close {fp(c_es)} sits {pos:.0f}% up that range ({fp(whs - c_es)} under the week high, {fp(c_es - wls_)} over the week low). Week low {fp(wls_)} {'was swept and reclaimed' if el <= wls_ + 3 and c_es > el + 30 else 'is the line that keeps the lows out of play'}.", "Weekly · Key levels")
+    sw_ = [(q, [i for i in ((research.get("levels") or {}).get(q) or []) if str(i.get("type", "")).startswith(("support", "resistance"))]) for q in ("SPY", "QQQ")]
+    sw_ = [(q, xs) for q, xs in sw_ if xs]
+    if sw_:
+        txt = []
+        asofs = set()
+        for q, xs in sw_:
+            sup = [fp(pv(i)) if not i.get("zone") else f"{int(i['zone'][0])}-{str(int(i['zone'][1]))[-2:]}" for i in sorted(xs, key=lambda i: -pv(i)) if i["type"].startswith("support")]
+            res = [fp(pv(i)) for i in sorted(xs, key=lambda i: pv(i)) if i["type"].startswith("resistance")]
+            asofs |= {str(i.get("as_of", "")) for i in xs if i.get("stale")}
+            txt.append(f"{q} supports {' · '.join(sup) or 'none'}" + (f"; resistance {' · '.join(res)}" if res else ""))
+        stl = sorted(a for a in asofs if a)
+        add("swing", "Swing supports & resistance", "; ".join(txt) + "." + (f" Carried from the {dlab(date.fromisoformat(stl[0]))} handoff (not re-verified since)." if stl else ""), "Plan · Swing", "quiet" if stl else "fresh")
+    return items
 
 
 def day_summary(S, d):
