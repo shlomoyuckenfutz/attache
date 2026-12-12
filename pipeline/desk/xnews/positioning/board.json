@@ -1,160 +1,138 @@
 {
-  "schema": 1,
-  "asof": "2026-12-09",
-  "asof_label": "Wed 12/9 11:35 AM PT · free read",
-  "note": "Options positioning from a free chain read at 11:35 AM PT Wednesday 12/9, after the open. Descriptive only, not a forecast. 0DTE 12/09 SPX: flip ≈ 7256.38, call wall 7200, put wall 7180, magnet 7180, net −$10.0B; to 12/18 flip ≈ 7368.06, net −$54.9B. SPY 0DTE: flip ≈ 722.42, call wall 720, put wall 715, net −$4.4B. QQQ 0DTE: flip ≈ 650.54, call wall 647, put wall 645, net −$729.0M (positive for today's expiry). NDX 0DTE: flip ≈ 26747.66, call wall 26600, put wall 26500. Tuesday close: SPX 7257.08, SPY 724.36, QQQ 649.73, NDX 26691.38; ES = SPX + 5.42, NQ = NDX + 24.37 (Tue 12/8 regular-session). Expired walls are no longer shown.",
-  "close": {
-    "SPX": 7257.08,
-    "SPY": 724.36,
-    "QQQ": 649.73,
-    "NDX": 26691.38
+ "schema": 1,
+ "asof": "2026-12-11",
+ "asof_label": "Fri 12/11 close · free options read",
+ "note": "Options positioning from free chains at the Fri 12/11 close. Descriptive only, not a forecast.",
+ "close": {
+  "SPX": 7066.169921875,
+  "SPY": 705.3699951171875,
+  "QQQ": 640.4099731445312,
+  "NDX": 26312.845703125
+ },
+ "basis": {
+  "ES_minus_SPX": 1.33,
+  "NQ_minus_NDX": 4.15
+ },
+ "expiries": [
+  "2026-12-18"
+ ],
+ "levels": {
+  "SPX": {
+   "2026-12-18": {
+    "flip": 7234.99,
+    "magnet": 7100.0,
+    "put_wall": 7000.0,
+    "call_wall": 7100.0,
+    "net_gex": "−$47.1B",
+    "regime": "NEG"
+   }
   },
-  "basis": {
-    "ES_minus_SPX": 5.42,
-    "NQ_minus_NDX": 24.37
+  "SPY": {
+   "2026-12-18": {
+    "flip": 720.77,
+    "magnet": 700.0,
+    "put_wall": 700.0,
+    "call_wall": 710.0,
+    "net_gex": "−$5.1B",
+    "regime": "NEG"
+   }
   },
-  "expiries": [
-    "2026-12-09",
-    "2026-12-18"
-  ],
-  "levels": {
-    "SPX": {
-      "2026-12-09": {
-        "flip": 7256.38,
-        "magnet": 7180.0,
-        "put_wall": 7180.0,
-        "call_wall": 7200.0,
-        "net_gex": "−$10.0B",
-        "regime": "NEG"
-      },
-      "2026-12-18": {
-        "flip": 7368.06,
-        "magnet": 7000.0,
-        "put_wall": 7000.0,
-        "call_wall": 7400.0,
-        "net_gex": "−$54.9B",
-        "regime": "NEG"
-      }
-    },
-    "SPY": {
-      "2026-12-09": {
-        "flip": 722.42,
-        "magnet": 715.0,
-        "put_wall": 715.0,
-        "call_wall": 720.0,
-        "net_gex": "−$4.4B",
-        "regime": "NEG"
-      },
-      "2026-12-18": {
-        "flip": 730.38,
-        "magnet": 715.0,
-        "put_wall": 715.0,
-        "call_wall": 735.0,
-        "net_gex": "−$11.5B",
-        "regime": "NEG"
-      }
-    },
-    "QQQ": {
-      "2026-12-09": {
-        "flip": 650.54,
-        "magnet": 645.0,
-        "put_wall": 645.0,
-        "call_wall": 647.0,
-        "net_gex": "−$729.0M",
-        "regime": "NEG"
-      },
-      "2026-12-18": {
-        "flip": 657.38,
-        "magnet": 645.0,
-        "put_wall": 645.0,
-        "call_wall": 650.0,
-        "net_gex": "−$3.8B",
-        "regime": "NEG"
-      }
-    },
-    "NDX": {
-      "2026-12-09": {
-        "flip": 26747.66,
-        "magnet": 26500.0,
-        "put_wall": 26500.0,
-        "call_wall": 26600.0,
-        "net_gex": "−$177.1M",
-        "regime": "NEG"
-      },
-      "2026-12-18": {
-        "flip": 26836.78,
-        "magnet": 25850.0,
-        "put_wall": 26200.0,
-        "call_wall": 27500.0,
-        "net_gex": "−$968.5M",
-        "regime": "NEG"
-      }
-    }
-  },
-  "weekly_em": {
-    "expiry": "2026-12-11",
-    "asof_label": "Mon 12/7 close",
-    "rows": [
-      {
-        "symbol": "SPX",
-        "pct": 1.74,
-        "lower": 7096.79,
-        "upper": 7348.29
-      },
-      {
-        "symbol": "SPY",
-        "pct": 1.75,
-        "lower": 708.51,
-        "upper": 733.77
-      },
-      {
-        "symbol": "QQQ",
-        "pct": 2.74,
-        "lower": 626.51,
-        "upper": 661.81
-      }
-    ]
-  },
-  "calendar": [
-    {
-      "date": "2026-12-09",
-      "utc": "2026-12-09T19:00:00Z",
-      "pt": "11:00 AM PT",
-      "name": "FOMC decision",
-      "detail": "FOMC statement and rate decision · press conference 11:30 AM PT · SEP / dot plot"
-    },
-    {
-      "date": "2026-12-10",
-      "utc": "2026-12-10T13:30:00Z",
-      "pt": "5:30 AM PT",
-      "name": "CPI · claims",
-      "detail": "Consumer price index (Nov) · weekly jobless claims · real earnings"
-    }
-  ],
-  "flow": {
-    "scope": "options tape, Wed 12/9 11:35 AM PT · free read",
-    "net": "−$1.6B (SPY)",
-    "lean": "bearish",
-    "prints": 6620944,
-    "calls": "$267.4M",
-    "puts": "$1.4B",
-    "put_call": "5.22",
-    "asof_label": "Wed 12/9 11:35 AM PT",
-    "spy_notable": [],
-    "spy_directional": "SPY net −$1.6B bearish, put/call 5.22. QQQ net −$458.4M bearish, put/call 4.81. SPX net −$5.9B bearish, put/call 8.55."
-  },
-  "seasonality": {
-    "SPY": {
-      "week": "Week 50 (Dec 7–11) · history, not a forecast",
-      "month": "December: median +1.62% · higher 7 of the last 10 years"
-    },
-    "SPX": {
-      "week": "Week 50 · history, not a forecast",
-      "month": "December: median +1.40% · higher 6 of 10 years"
-    },
-    "QQQ": {
-      "week": "Week 50 · history, not a forecast",
-      "month": "December: median +0.87% · higher 7 of 10 years"
-    }
+  "QQQ": {
+   "2026-12-18": {
+    "flip": 656.67,
+    "magnet": 635.0,
+    "put_wall": 640.0,
+    "call_wall": 650.0,
+    "net_gex": "−$2.3B",
+    "regime": "NEG"
+   }
   }
+ },
+ "weekly_em": {
+  "expiry": "2026-12-18",
+  "asof_label": "Fri 12/11 close (VIX-implied)",
+  "rows": [
+   {
+    "symbol": "SPX",
+    "pct": 3.27,
+    "lower": 6834.75,
+    "upper": 7297.59
+   },
+   {
+    "symbol": "SPY",
+    "pct": 3.27,
+    "lower": 682.27,
+    "upper": 728.47
+   },
+   {
+    "symbol": "QQQ",
+    "pct": 3.27,
+    "lower": 619.44,
+    "upper": 661.38
+   }
+  ]
+ },
+ "calendar": [
+  {
+   "date": "2026-12-14",
+   "utc": "",
+   "pt": "",
+   "name": "White House committee of inquiry into Fed Gov. Lisa Cook meets (time not published)",
+   "detail": ""
+  },
+  {
+   "date": "2026-12-14",
+   "utc": "",
+   "pt": "",
+   "name": "8:30 AM PT 13-wk / 26-wk bill auctions ($95B / $82B)",
+   "detail": ""
+  },
+  {
+   "date": "2026-12-14",
+   "utc": "",
+   "pt": "",
+   "name": "5:30 AM PT Fed speaker (Musalem)",
+   "detail": ""
+  },
+  {
+   "date": "2026-12-14",
+   "utc": "",
+   "pt": "",
+   "name": "G20 summit",
+   "detail": ""
+  },
+  {
+   "date": "2026-12-14",
+   "utc": "",
+   "pt": "",
+   "name": "Oracle earnings after the close",
+   "detail": ""
+  }
+ ],
+ "flow": {
+  "scope": "options tape, Fri 12/11 close",
+  "net": "",
+  "lean": "",
+  "prints": 0,
+  "calls": "",
+  "puts": "",
+  "put_call": "",
+  "asof_label": "Fri 12/11 close",
+  "spy_notable": [],
+  "spy_directional": ""
+ },
+ "seasonality": {
+  "SPY": {
+   "week": "Week 50 (Dec 7–11) · history, not a forecast",
+   "month": "December: median +1.62% · higher 7 of the last 10 years"
+  },
+  "SPX": {
+   "week": "Week 50 · history, not a forecast",
+   "month": "December: median +1.40% · higher 6 of 10 years"
+  },
+  "QQQ": {
+   "week": "Week 50 · history, not a forecast",
+   "month": "December: median +0.87% · higher 7 of 10 years"
+  }
+ }
 }

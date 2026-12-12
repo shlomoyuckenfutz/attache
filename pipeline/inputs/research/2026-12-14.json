@@ -1,0 +1,704 @@
+{
+ "session_date": "2026-12-14",
+ "generated_at": "2026-12-11T17:55:00-08:00",
+ "stale": false,
+ "bias": {
+  "summary": "Cautious / bears hold control below 7316 and 7210-15 until recovered. Fri flush to 6994 was swept and reclaimed (failed breakdown) and ES bounced to 7128.5, closing 7082.75 (2 PM PT Globex last; RTH 1 PM close 7067.50). Bulls need 7210-15 back, then 7316; failure there points to a retest of 6994.",
+  "basis": "Free preview of the Fri 12/11 Dec-14 plan (full levels paywalled, not used); chart data Fri OHLC; Thursday SPY/QQQ structure notes (stale). No Monday plan posted yet from the X desk handles."
+ },
+ "levels": {
+  "ES": [
+   {
+    "price": 7316,
+    "type": "resistance",
+    "label": "Prior-week failed shelf; bears keep control below",
+    "reaction": "hold-below-short / reclaim-above-long (bulls need this back to restore control)",
+    "stale": false,
+    "as_of": "2026-12-11"
+   },
+   {
+    "price": "7210-15",
+    "type": "resistance",
+    "label": "Week-long support shelf lost Thu AM; needs recovery",
+    "reaction": "back-test-then-reject-short / reclaim-and-hold-long (bulls need this recovered to sustain a bounce)",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "zone": [
+     7210,
+     7215
+    ]
+   },
+   {
+    "price": 7168,
+    "type": "support",
+    "label": "Major low from Nov 25; Wed failed-breakdown level",
+    "reaction": "lose-then-reclaim-long (failed breakdown) / hold-below-short",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "note": "cited in Dec 14 plan preview as prior-session context; actionable path not in free text"
+   },
+   {
+    "price": 6994,
+    "type": "support",
+    "label": "Fri overnight flush low (sweep of the 7002 Nov 25 low), then recovered",
+    "reaction": "wait-flush-reclaim-long: failed breakdown held; loss of it on retest = resume lower",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "note": "chart data Fri low 6990.5 (3.5 pt difference, likely session window)"
+   },
+   {
+    "price": 7002,
+    "type": "support",
+    "label": "Nov 25 big low (8:30 AM PT) that was swept Fri",
+    "reaction": "failed-breakdown level; reclaimed = long, lost = short",
+    "stale": false,
+    "as_of": "2026-12-11"
+   },
+   {
+    "price": 7080,
+    "type": "pivot",
+    "label": "Fri-session weekly extreme-low reference; Fri 2 PM PT close 7082.75 (RTH 1 PM 7067.50) sits on it",
+    "reaction": "hold-above vs lose-below pivot",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Published for Fri 12/11 session; Monday plan not yet posted"
+   },
+   {
+    "price": 7108,
+    "type": "resistance",
+    "label": "Fri-session reclaim level 1",
+    "reaction": "reclaim-above-long / fail-below-short",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Published for Fri 12/11 session"
+   },
+   {
+    "price": 7152,
+    "type": "resistance",
+    "label": "Fri-session reclaim level 2",
+    "reaction": "reclaim-above-long / fail-below-short",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Published for Fri 12/11 session"
+   },
+   {
+    "price": 7128.5,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 6990.5,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 7082.75,
+    "type": "prior_close",
+    "label": "Fri 12/11 close",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data",
+    "close_type": "2 PM PT Globex last; RTH 1 PM PT close 7067.50"
+   },
+   {
+    "price": 7331.0,
+    "type": "prior_week_high",
+    "label": "Prior week high (12/7-12/11)",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 6990.5,
+    "type": "prior_week_low",
+    "label": "Prior week low (12/7-12/11)",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ],
+  "SPX": [
+   {
+    "price": 7314.67,
+    "type": "resistance",
+    "label": "ES-converted level (ES 7316 minus 1.33 RTH spread)",
+    "reaction": "same path as the ES level; derived, not independently sourced",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "derived": true,
+    "es_level": 7316,
+    "basis": 1.33,
+    "basis_note": "ES 7316.0 minus RTH-to-RTH spread 1.33 (ES 7067.50 vs SPX 7066.17 at 1 PM PT Fri); spread moves, recheck at the open",
+    "es_price": 7316.0
+   },
+   {
+    "price": 7208.67,
+    "type": "resistance",
+    "label": "ES-converted level (ES 7210 minus 1.33 RTH spread)",
+    "reaction": "same path as the ES level; derived, not independently sourced",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "derived": true,
+    "es_level": 7210,
+    "basis": 1.33,
+    "basis_note": "ES 7210.0 minus RTH-to-RTH spread 1.33 (ES 7067.50 vs SPX 7066.17 at 1 PM PT Fri); spread moves, recheck at the open",
+    "es_price": 7210.0
+   },
+   {
+    "price": 7213.67,
+    "type": "resistance",
+    "label": "ES-converted level (ES 7215 minus 1.33 RTH spread)",
+    "reaction": "same path as the ES level; derived, not independently sourced",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "derived": true,
+    "es_level": 7215,
+    "basis": 1.33,
+    "basis_note": "ES 7215.0 minus RTH-to-RTH spread 1.33 (ES 7067.50 vs SPX 7066.17 at 1 PM PT Fri); spread moves, recheck at the open",
+    "es_price": 7215.0
+   },
+   {
+    "price": 7166.67,
+    "type": "support",
+    "label": "ES-converted level (ES 7168 minus 1.33 RTH spread)",
+    "reaction": "same path as the ES level; derived, not independently sourced",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "derived": true,
+    "es_level": 7168,
+    "basis": 1.33,
+    "basis_note": "ES 7168.0 minus RTH-to-RTH spread 1.33 (ES 7067.50 vs SPX 7066.17 at 1 PM PT Fri); spread moves, recheck at the open",
+    "es_price": 7168.0
+   },
+   {
+    "price": 6992.67,
+    "type": "support",
+    "label": "ES-converted level (ES 6994 minus 1.33 RTH spread)",
+    "reaction": "same path as the ES level; derived, not independently sourced",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "derived": true,
+    "es_level": 6994,
+    "basis": 1.33,
+    "basis_note": "ES 6994.0 minus RTH-to-RTH spread 1.33 (ES 7067.50 vs SPX 7066.17 at 1 PM PT Fri); spread moves, recheck at the open",
+    "es_price": 6994.0
+   },
+   {
+    "price": 7000,
+    "type": "support",
+    "label": "Fri pre-open floor reference",
+    "reaction": "Friday-session map; Monday map due ~06:00 PT Mon",
+    "stale": true,
+    "as_of": "2026-12-11",
+    "staleness_reason": "Friday-session reference"
+   },
+   {
+    "price": 7124.74,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 7029.13,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 7066.17,
+    "type": "prior_close",
+    "label": "Fri 12/11 close",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 7287.51,
+    "type": "prior_week_high",
+    "label": "Prior week high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 7029.13,
+    "type": "prior_week_low",
+    "label": "Prior week low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ],
+  "SPY": [
+   {
+    "price": 702,
+    "type": "support",
+    "label": "38.2% retracement support; Fri low 701.80 held it",
+    "reaction": "hold-above-long / lose-below flush toward 697-695",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Thursday post, before Fri close"
+   },
+   {
+    "price": "697-695",
+    "type": "support",
+    "label": "Add zone / Nov 25 higher low (695)",
+    "reaction": "wait-flush-reclaim-long; below 695 new lows likely",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Thursday post",
+    "zone": [
+     695,
+     697
+    ]
+   },
+   {
+    "price": 686,
+    "type": "support",
+    "label": "Nov 20 cycle low; thesis invalid below it",
+    "reaction": "lose-below-short",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Thursday post"
+   },
+   {
+    "price": 725,
+    "type": "resistance",
+    "label": "Week-long rejection area (no 4H close above)",
+    "reaction": "hold-below-short / reclaim-above-long",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Thursday post"
+   },
+   {
+    "price": 700,
+    "type": "support",
+    "label": "Fri pre-open key-level/floor reference (SPY); Fri low 701.80 never reached it",
+    "reaction": "Friday-session map; Monday map due ~06:00 PT Mon",
+    "stale": true,
+    "as_of": "2026-12-11",
+    "staleness_reason": "Friday-session reference"
+   },
+   {
+    "price": 720,
+    "type": "resistance",
+    "label": "Fri pre-open ceiling reference (SPY)",
+    "reaction": "Friday-session map; Monday map due ~06:00 PT Mon",
+    "stale": true,
+    "as_of": "2026-12-11",
+    "staleness_reason": "Friday-session reference"
+   },
+   {
+    "price": 711.43,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 701.8,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 705.29,
+    "type": "prior_close",
+    "label": "Fri 12/11 close",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 727.64,
+    "type": "prior_week_high",
+    "label": "Prior week high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 701.8,
+    "type": "prior_week_low",
+    "label": "Prior week low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ],
+  "NQ": [
+   {
+    "price": 26518.75,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 25638.25,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 26348.5,
+    "type": "prior_close",
+    "label": "Fri 12/11 close",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 27120.0,
+    "type": "prior_week_high",
+    "label": "Prior week high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 25638.25,
+    "type": "prior_week_low",
+    "label": "Prior week low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ],
+  "QQQ": [
+   {
+    "price": 616,
+    "type": "support",
+    "label": "Major swing support; QQQ weaker than SPY",
+    "reaction": "hold-above-long / lose-below short",
+    "stale": true,
+    "as_of": "2026-12-10",
+    "staleness_reason": "Thursday post"
+   },
+   {
+    "price": 645.27,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 631.67,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 640.57,
+    "type": "prior_close",
+    "label": "Fri 12/11 close",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 657.43,
+    "type": "prior_week_high",
+    "label": "Prior week high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 631.66,
+    "type": "prior_week_low",
+    "label": "Prior week low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ],
+  "VIX": [
+   {
+    "price": 27.95,
+    "type": "prior_high",
+    "label": "Fri 12/11 high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 22.68,
+    "type": "prior_low",
+    "label": "Fri 12/11 low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 23.25,
+    "type": "prior_close",
+    "label": "Fri 12/11 close (Thu close 26.23)",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 27.95,
+    "type": "prior_week_high",
+    "label": "Prior week high",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   },
+   {
+    "price": 19.89,
+    "type": "prior_week_low",
+    "label": "Prior week low",
+    "reaction": "reference only; no source-stated reaction path",
+    "stale": false,
+    "as_of": "2026-12-11",
+    "source_basis": "chart_data"
+   }
+  ]
+ },
+ "prior_session": {
+  "date": "2026-12-11",
+  "label": "prior-session reference (Fri), not a forward level",
+  "ES": {
+   "o": 7039.0,
+   "h": 7128.5,
+   "l": 6990.5,
+   "c": 7082.75,
+   "c_label": "2 PM PT Globex last trade (chart data); not RTH",
+   "c_rth_1pm_pt": 7067.5
+  },
+  "SPX": {
+   "o": 7035.73,
+   "h": 7124.74,
+   "l": 7029.13,
+   "c": 7066.17
+  },
+  "SPY": {
+   "o": 702.84,
+   "h": 711.43,
+   "l": 701.8,
+   "c": 705.29
+  },
+  "NQ": {
+   "o": 25942.0,
+   "h": 26518.75,
+   "l": 25638.25,
+   "c": 26348.5
+  },
+  "NDX": {
+   "o": 26015.51,
+   "h": 26496.61,
+   "l": 25946.83,
+   "c": 26312.85
+  },
+  "QQQ": {
+   "o": 633.65,
+   "h": 645.27,
+   "l": 631.67,
+   "c": 640.57
+  },
+  "VIX": {
+   "o": 27.37,
+   "h": 27.95,
+   "l": 22.68,
+   "c": 23.25
+  },
+  "prior_week_12-07_to_12-11": {
+   "ES": {
+    "h": 7331.0,
+    "l": 6990.5,
+    "days": 5
+   },
+   "SPX": {
+    "h": 7287.51,
+    "l": 7029.13,
+    "days": 5
+   },
+   "SPY": {
+    "h": 727.64,
+    "l": 701.8,
+    "days": 5
+   },
+   "NQ": {
+    "h": 27120.0,
+    "l": 25638.25,
+    "days": 5
+   },
+   "NDX": {
+    "h": 26995.0,
+    "l": 25946.64,
+    "days": 5
+   },
+   "QQQ": {
+    "h": 657.43,
+    "l": 631.66,
+    "days": 5
+   },
+   "VIX": {
+    "h": 27.95,
+    "l": 19.89,
+    "days": 5
+   }
+  },
+  "notes": "ES/NQ/VIX = chart data daily bar (Globex session incl. overnight). SPY/QQQ last quote 13:00 PT used as close (chart data daily close field was null). ES vs SPX spread RTH-to-RTH 1.33 (16.58 was a mismatched 2 PM ES vs 1 PM SPX). ES c=7082.75 is the 2 PM PT last trade; ES at the RTH 1 PM PT close was 7067.50 (12:55 5m bar close)."
+ },
+ "events": [
+  {
+   "date": "2026-12-14",
+   "time_pt": null,
+   "name": "White House committee of inquiry into Fed Gov. Lisa Cook meets (time not published)",
+   "impact": "headline"
+  },
+  {
+   "date": "2026-12-14",
+   "time_pt": "08:30",
+   "name": "13-wk / 26-wk bill auctions ($95B / $82B)",
+   "impact": "medium"
+  },
+  {
+   "date": "2026-12-15",
+   "time_pt": "05:30",
+   "name": "Empire State Mfg, PPI and core PPI",
+   "impact": "high"
+  },
+  {
+   "date": "2026-12-16",
+   "time_pt": "05:30",
+   "name": "Retail sales (MoM, control group, ex-autos)",
+   "impact": "high"
+  },
+  {
+   "date": "2026-12-16",
+   "time_pt": "06:15",
+   "name": "Industrial production, capacity utilization",
+   "impact": "medium"
+  },
+  {
+   "date": "2026-12-16",
+   "time_pt": "06:45",
+   "name": "S&P Global flash Mfg / Services / Composite PMI",
+   "impact": "high"
+  },
+  {
+   "date": "2026-12-16",
+   "time_pt": "07:00",
+   "name": "NAHB housing index, business inventories",
+   "impact": "low"
+  },
+  {
+   "date": "2026-12-17",
+   "time_pt": "05:30",
+   "name": "Jobless claims, housing starts, building permits, import prices, Philly Fed",
+   "impact": "medium"
+  },
+  {
+   "date": "2026-12-17",
+   "time_pt": "07:00",
+   "name": "Pending home sales",
+   "impact": "low"
+  },
+  {
+   "date": "2026-12-18",
+   "time_pt": "07:00",
+   "name": "UMich final sentiment and inflation expectations",
+   "impact": "medium"
+  },
+  {
+   "date": "2026-12-18",
+   "time_pt": "06:30",
+   "name": "Quad witching / monthly opex (options expire at the 13:00 PT close; SPX monthly settles AM at the open)",
+   "impact": "high"
+  }
+ ],
+ "event_notes": "Times converted ET->PT (-3h). Public calendar sources listed in source_notes. No FOMC and no CPI this week: FOMC was Dec 8-9, CPI was Thu Dec 10. Dates tentative.",
+ "source_notes": {
+  "internal_only": true,
+  "mancini_substack": {
+   "status": "FRESH (preview only)",
+   "post": "Is Today\u2019s Bounce A Dead Cat Bounce For SPX? Dec 14th Plan",
+   "posted": "2026-12-11T19:21Z (11:21 AM PT Fri)",
+   "url": "https://tradecompanion.substack.com/p/is-todays-bounce-a-dead-cat-bounce",
+   "audience": "only_paid",
+   "read": "public archive + /api/v1/posts body_html (free preview ~3.5k chars). Actionable plan levels are paywalled and were NOT read.",
+   "levels_taken": "7316 (shelf failed prior Fri), 7210-15 (shelf lost Thu AM), 7168 (Nov 25 low), 7002/6994 (Nov 25 low swept Fri overnight, failed breakdown), 7163 Wed flush low (not listed)."
+  },
+  "bassem_basssem666": {
+   "status": "STALE",
+   "read": "last 48h of posts + search",
+   "detail": "No post on Fri 12/11. Newest substantive post Thu 12/10 4:39 PM PT (SPY/QQQ post-FOMC flush; ids 2131187058240884895). Later posts are replies through Thu 10:49 PM PT. Levels carried marked stale.",
+   "stated": "SPY 702 (38.2% fib, long started at close, add 697-695), 695 Nov 25 higher low, 686 Nov 20 low, 725 resistance, QQQ 616 major support; expects recovery then another lower high; thesis broken below 686."
+  },
+  "smashelito": {
+   "status": "STALE for Monday",
+   "detail": "No Dec 14 plan posted as of Fri 2:18 PM PT (last post). Latest plan was Thu 12/10 3:03 PM PT for Fri session: reclaim 7108 and 7152, Smashlevel 7080 (weekly extreme low). Fri 1:47 PM PT post clarified 7080 as weekly reference. Dec 9 plan: UT1 7278, DT1 7210 (older, not used). Monday plan likely posts later this weekend: re-pull Sun."
+  },
+  "voltick": {
+   "status": "PARTIAL: public X only",
+   "handle": "@VoltickIO (desk handles.json; @VOLTICK is an unrelated account)",
+   "got": "Fri 12/11 6:00 AM PT SPY pre-open map: Volt 700 (also floor), ceiling 720, expected move +/-9.18. SPX floor 7000 (from a Fri 8:00 AM PT put-flow post). Fri 1:25 PM PT grading: SPY closed 705.32, Volt 700 never reached. Thu map: Volt 730, floor 715 (older, not used).",
+   "gaps": "No levels by expiry (those need the browser login). No ES, NQ, QQQ or VIX levels. No Monday map: the Monday SPY map posts ~6:00 AM PT Mon. All Voltick levels marked stale (Friday-session). No login used."
+  },
+  "kt_kttechprivate": {
+   "status": "MISSING",
+   "detail": "Account is protected (private feed for subscribers). Not readable with public tools; no subscription or login used."
+  },
+  "yahoo": {
+   "status": "FRESH",
+   "detail": "1d and 1wk chart JSON for ES=F, ^GSPC, SPY, NQ=F, ^NDX, QQQ, ^VIX. Quote timestamps Fri 12/11 13:00-14:15 PT. Weekly high/low computed from the 5 daily bars 12/7-12/11 (Yahoo weekly bar was split). Yahoo ES low 6990.5 vs 6994 in newsletter preview."
+  },
+  "calendar": {
+   "status": "FRESH",
+   "detail": "helious.io/calendar/2026-w51 and finviz week-ahead (Dec 10). federalreserve.gov confirms FOMC was Dec 8-9."
+  },
+  "not_done": "No Discord, no paid logins, no posts. Attache bot not notified (instructed not to message other bots); parent should hand off."
+ }
+}

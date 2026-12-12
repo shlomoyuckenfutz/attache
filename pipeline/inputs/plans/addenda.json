@@ -1,91 +1,56 @@
 {
-  "schema": 1,
-  "daily": {
-    "session": "2026-12-09",
-    "title": "Post-FOMC · 7212 is the recovery trigger · 7223 the magnet",
-    "rows": [
-      {
-        "k": "close",
-        "lb": "Tue 12/8 close",
-        "t": "SPX 7,257.08 (+0.48%) · SPY 724.36 (+0.45%) · QQQ 649.73 (+0.86%) · NDX 26,691.38 · VIX 21.83 · ES 7262.50 (regular session 7212.75–7277.50) · NQ 26,715.75"
-      },
-      {
-        "k": "week",
-        "lb": "Post-FOMC",
-        "t": "The Fed raised 25 bp (unanimous) with projections of two more hikes in 2027. ES fell from about 7253 just before 11:00 AM PT to 7185 at 11:19 AM PT, through 7242, 7223 and 7210 / 7212; near 7200 at 11:27 AM PT. VIX 23.08 high at 11:19 AM PT."
-      },
-      {
-        "k": "board",
-        "lb": "Wednesday board (11:35 AM PT free read)",
-        "t": "SPX 0DTE flip ≈ 7256.38, call wall 7200, put wall 7180, magnet 7180. SPY flip ≈ 722.42, call wall 720, put wall 715. QQQ call wall 647, put wall 645. NQ = NDX + 24.37."
-      },
-      {
-        "k": "data",
-        "lb": "Data",
-        "t": "FOMC done: +25 bp to 4.00–4.25%, unanimous, two more hikes projected for 2027 · press conference 11:30 AM PT · Thu CPI and claims 5:30 AM PT"
-      },
-      {
-        "k": "implied",
-        "lb": "Remaining-day range (11:35 AM PT)",
-        "t": "SPY 713.09–721.42 (±0.58%) · SPX 7152.47–7229.05 · QQQ 640.06–650.5. The session has printed ES 7185.00–7295.25."
-      },
-      {
-        "k": "res",
-        "lb": "Resistance",
-        "t": "719.32 (ES 7212) · 720.42 (ES 7223 magnet) · 723.59 / 723.61 · 722.32 (ES 7242) · 725.49 · 724.51 (ES 7264) · 727.10 (ES 7290)"
-      },
-      {
-        "k": "dec",
-        "lb": "Decision",
-        "t": "ES 7212 ≈ SPY 719.32 recovery trigger · recover → 7223 → 7233 / 7242 → 7264 · fail → 7200 → 7185 → 7172 (SPY 715) · bears in control under 7223"
-      },
-      {
-        "k": "sup",
-        "lb": "Support",
-        "t": "718.13 (ES 7200) · 716.63 (ES 7185 post-decision low) · 716.65 · 715 / 715.02 · 713.64 (ES 7155) · 702 · 695 higher low (686.75 low)"
-      },
-      {
-        "k": "macro",
-        "lb": "This week",
-        "t": "Wed FOMC decision 11:00 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
-      }
-    ]
-  },
-  "weekly": {
-    "week_start": "2026-12-07",
-    "week_end": "2026-12-11",
-    "title": "Week bias & volatility",
-    "rows": [
-      {
-        "k": "flip",
-        "lb": "Bias flip",
-        "t": "Cautious below 7321 for the week; Monday added 7264 as the shelf and Tuesday reclaimed it intraday, post-FOMC the line is 7212 (recovery trigger) with 7223 the magnet above · break and hold of 7316 / 7321 opens 7350 / 7397 · below 7210 the 7200 / 7172 / 7120 ladder is in play · FOMC Wed 11:00 AM PT delivered a hawkish 25 bp hike"
-      },
-      {
-        "k": "vol",
-        "lb": "Volatility",
-        "t": "VIX 21.83 at the Tuesday close (high 23.66), down from 23.26 Monday — back under the 22.98 weakness mark. Strength needs VIX under 20.64 with ES over 7350; weakness is a hold below 7155 with VIX over 23.04."
-      },
-      {
-        "k": "data",
-        "lb": "Data",
-        "t": "Wed existing home sales 7:00 AM PT · FOMC 11:00 AM PT and presser 11:30 AM PT · Thu CPI and claims 5:30 AM PT · Fri weekly expiration"
-      },
-      {
-        "k": "holiday",
-        "lb": "Fed",
-        "t": "FOMC Dec 8–9 · decision Wednesday 11:00 AM PT · press conference 11:30 AM PT · CPI Thursday 5:30 AM PT"
-      },
-      {
-        "k": "season",
-        "lb": "Seasonality",
-        "t": "Week 50 · December · history, not a forecast"
-      },
-      {
-        "k": "range",
-        "lb": "Week range",
-        "t": "Mon close read to Fri 12/11: SPX 7096.79–7348.29 (±1.74%) · SPY 708.51–733.77 (±1.75%) · QQQ 626.51–661.81 (±2.74%) · ES ≈ 7106–7357"
-      }
-    ]
-  }
+ "schema": 1,
+ "daily": {
+  "session": "2026-12-14",
+  "title": "Friday close and the board",
+  "rows": [
+   {
+    "k": "close",
+    "lb": "Fri 12/11 close",
+    "t": "SPX 7,066.17 (+0.28%) · SPY 705.37 · QQQ 640.41 · NDX 26,312.85 · VIX 23.25 · ES 7067.5 (regular session 7031.75–7128.75) · NQ 26317"
+   },
+   {
+    "k": "board",
+    "lb": "Gamma board (Fri 12/11 close)",
+    "t": "SPX: Call wall 7100 · Put wall 7000 · GEX flip 7234.99 (- gamma) · SPY: Call wall 710 · Put wall 700 · GEX flip 720.77 (- gamma) · QQQ: Call wall 650 · Put wall 640 · GEX flip 656.67 (- gamma)"
+   },
+   {
+    "k": "implied",
+    "lb": "VIX-implied 1-day range",
+    "t": "SPX 6962.68–7169.66 (±1.46%) · SPY 695.04–715.70 · QQQ 631.03–649.79 (VIX 23.25 ÷ √252; not guaranteed limits)"
+   },
+   {
+    "k": "dec",
+    "lb": "Decision",
+    "t": "ES hold 7067.5 → reclaim 7128.75 → 7168 → 7210-15 · lose 7031.75 → 7002 → 6994 → 6990.5 · wait out the first 10 minutes"
+   },
+   {
+    "k": "macro",
+    "lb": "Events (PT)",
+    "t": "White House committee of inquiry into Fed Gov. Lisa Cook meets (time not published) · 8:30 AM PT 13-wk / 26-wk bill auctions ($95B / $82B) · 5:30 AM PT Fed speaker (Musalem) · G20 summit · Oracle earnings after the close"
+   }
+  ]
+ },
+ "weekly": {
+  "week_start": "2026-12-14",
+  "week_end": "2026-12-18",
+  "title": "Week data & scorecard",
+  "rows": [
+   {
+    "k": "",
+    "lb": "Volatility",
+    "t": "VIX 23.25 at the Fri 12/11 close (-2.98) · range 22.68–26.24 · under 22.68 favors longs, above 26.24 risk-off."
+   },
+   {
+    "k": "",
+    "lb": "Week range",
+    "t": "VIX-implied to Fri 12/18 (from the Fri 12/11 close): SPX 6,834.75–7,297.59 · SPY 682.27–728.47 · QQQ 619.44–661.38 (not guaranteed limits)"
+   },
+   {
+    "k": "",
+    "lb": "Mon 12/14 events (PT)",
+    "t": "White House committee of inquiry into Fed Gov. Lisa Cook meets (time not published) · 8:30 AM PT 13-wk / 26-wk bill auctions ($95B / $82B) · 5:30 AM PT Fed speaker (Musalem) · G20 summit · Oracle earnings after the close"
+   }
+  ]
+ }
 }

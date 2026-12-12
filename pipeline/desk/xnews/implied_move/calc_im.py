@@ -25,7 +25,7 @@ YSYM={"SPY":"SPY","QQQ":"QQQ","SPX":"^SPX"}; OROOT={"SPY":["SPY"],"QQQ":["QQQ"],
 def yahoo_chart(sym,rng="10d"):
     r=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",params={"range":rng,"interval":"1d"},headers=UA,timeout=15).json()["chart"]["result"][0]
     q=r["indicators"]["quote"][0]; days=[dt.datetime.fromtimestamp(t,ET).date() for t in r["timestamp"]]
-    return r["meta"]["regularMarketPrice"],[(d,o,c) for d,o,c in zip(days,q["open"],q["close"]) if o is not None]
+    return r["meta"]["regularMarketPrice"],[(d,o,c) for d,o,c in zip(days,q["open"],q["close"]) if o is not None and c is not None]
 
 def spot_and_bars(t):
     last,bars=yahoo_chart(YSYM[t])

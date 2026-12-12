@@ -76,7 +76,7 @@ def ticker_of(note: str) -> str:
 
 
 def group_levels(plan):
-    by = {k: [] for k in ("ES", "SPX", "SPY", "QQQ", "NQ")}
+    by = {k: [] for k in ("ES", "SPX", "SPY", "QQQ", "NQ", "VIX")}
     for x in plan.get("key_levels") or []:
         try: px = float(x["price"])
         except Exception: continue
@@ -84,7 +84,8 @@ def group_levels(plan):
         t = "ES"
         nu = note.upper()
         # Leading ticker wins (so "ES support (… SPY …)" stays on ES)
-        if re.match(r"^(ES|/ES)\b", nu): t = "ES"
+        if re.match(r"^VIX\b", nu): t = "VIX"
+        elif re.match(r"^(ES|/ES)\b", nu): t = "ES"
         elif re.match(r"^SPY\b", nu): t = "SPY"
         elif re.match(r"^SPX\b", nu): t = "SPX"
         elif re.match(r"^(/?NQ|QQQ)\b", nu): t = "NQ" if "NQ" in nu[:4] else "QQQ"
@@ -174,6 +175,8 @@ def fill_spx(by: dict) -> dict:
     Never invent prices: only convert levels already bucketed into SPY/ES."""
     spy_per, es_minus = conversion_ratios()
     explicit = list(by.get("SPX") or [])
+    if len(explicit) >= 3:
+        return by  # a plan that carries its own SPX ladder is not re-derived from SPY
     derived = []
     for px, kind, _note in by.get("SPY") or []:
         spx = round(float(px) / spy_per, 2)
@@ -354,7 +357,7 @@ def page(plan, site: Path):
            f'<div class="why">{esc(sanitize_text(bias.get("reason") or ""))}</div></div></section>']
 
     # KEY LEVELS
-    labels = [("ES", "/ES"), ("SPX", "SPX"), ("SPY", "SPY"), ("QQQ", "QQQ"), ("NQ", "/NQ")]
+    labels = [("ES", "/ES"), ("SPX", "SPX"), ("SPY", "SPY"), ("NQ", "/NQ"), ("QQQ", "QQQ"), ("VIX", "VIX")]
     cards = []
     for key, lab in labels:
         rows = by.get(key) or []

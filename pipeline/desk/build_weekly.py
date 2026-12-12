@@ -94,7 +94,16 @@ def page(t):
             out.append(_dp.section_html())
             out.append(charts_html())
     out.append('<div class="ft">Plan only. Not investment advice. Levels are plan levels, not live data.</div></main></body></html>')
-    return "".join(out), title, secs
+    res = "".join(out)
+    try:
+        import json as _json
+        bl = _json.loads((R.parent / "inputs" / "plans" / "weekly_blurbs.json").read_text(encoding="utf-8"))
+        for sid, key in (("plan-charts", "prior"), ("plan-forward", "plan")):
+            if bl.get(key):
+                res = re.sub(r'(<section class="sec" id="' + sid + r'"><h2>[^<]*</h2>)<p>.*?</p>', lambda m: m.group(1) + "<p>" + bl[key] + "</p>", res, count=1, flags=re.S)
+    except Exception:
+        pass
+    return res, title, secs
 
 CH = [("es", "/ES"), ("nq", "/NQ"), ("spy", "SPY"), ("qqq", "QQQ")]
 def _figs(d, href_prefix, have):

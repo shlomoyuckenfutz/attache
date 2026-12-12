@@ -22,10 +22,13 @@ def fetch(t):
             return json.loads(urllib.request.urlopen(r, timeout=20).read())
         except Exception as ex:
             last = ex; time.sleep(2)
-    try:  # sweep 2026-11-27: CBOE's delayed-quotes CDN returns 403 to the runners since 11/19; fall back to Yahoo's free chains
-        return fetch_yf(t)
-    except Exception as ex:
-        raise RuntimeError(f"cboe: {last}; yahoo: {ex}")
+    ex = None
+    for i in range(4):  # Yahoo returns empty chains when the three symbols are fetched at once; retry with a pause
+        try:  # sweep 2026-11-27: CBOE's delayed-quotes CDN returns 403 to the runners since 11/19; fall back to Yahoo's free chains
+            return fetch_yf(t)
+        except Exception as e:
+            ex = e; time.sleep(3 + 4 * i + (2 if t == "QQQ" else 0))
+    raise RuntimeError(f"cboe: {last}; yahoo: {ex}")
 YF = {"SPY": "SPY", "QQQ": "QQQ", "SPX": "^SPX"}
 sys.path.insert(0, str(RES))
 from market_calendar import EARLY_CLOSE, close_minute  # noqa: E402  (1:00 PM ET closes, NYSE calendar)

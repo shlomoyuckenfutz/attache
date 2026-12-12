@@ -378,6 +378,8 @@ def plan_levels(plan: dict | None, weekly_spy: list | None = None):
         p = _num(k.get("price"))
         if p is None:
             continue
+        if not str(k.get("note", "")).startswith("ES "):
+            continue
         m = re.search(r"ES (\d{4})(?:\s*[–-]\s*(\d{1,4}))?", k.get("note", ""))
         lo = hi = p
         lab = str(int(p))

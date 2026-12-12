@@ -167,6 +167,46 @@ FWD_DAY_NOTES = {
 FWD_BOX = ["bias: range 7210–7264 · Tuesday closed 7262.50 after holding 7225 · 7242 is Wednesday's pivot · bears control under 7316",
            "catalysts: Wed FOMC 11:00 AM PT, presser 11:30 AM PT · Thu CPI 5:30 AM PT · Fri weekly expiration"]
 
+
+# ── Week specs: when inputs/week_spec.json exists (written by auto_session.py every refresh) it replaces the constants above,
+#    so the weekly/daily charts roll to each new week without a hand edit. ──
+PRIOR_BOX_TITLE = "Nov 30–Dec 4 · plan vs actual"
+FWD_BOX_TITLE = "Dec 7–11 · week plan"
+def _apply_week_spec():
+    global PRIOR_WEEK, PRIOR_ZONES, PRIOR_SPEC, PRIOR_EVENT, PRIOR_DAY_NOTES, PLAN_WEEK_FWD, FWD_ZONES, FWD_SPEC, FWD_EVENT, FWD_DAY_NOTES, FWD_BOX, PRIOR_BOX_TITLE, FWD_BOX_TITLE
+    p = Path(__file__).resolve().parent.parent / "inputs" / "week_spec.json"
+    if not p.exists():
+        return
+    try:
+        ws = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    def _spec(d):
+        out = {}
+        for k, s in d.items():
+            s = dict(s); s["lv"] = [tuple(x) for x in s["lv"]]; out[k] = s
+        return out
+    def _zones(d):
+        out = {}
+        for k, z in d.items():
+            if z:
+                z = dict(z); z["bull"] = tuple(z["bull"]); z["bear"] = tuple(z["bear"])
+            out[k] = z
+        return out
+    def _ev(e):
+        e = dict(e); e["day"] = dt.date.fromisoformat(e["day"]); return e
+    def _notes(n):
+        return {int(k): v for k, v in n.items()}
+    pl, pr = ws.get("plan"), ws.get("prior")
+    if pl:
+        PLAN_WEEK_FWD = [dt.date.fromisoformat(x) for x in pl["week"]]; FWD_SPEC = _spec(pl["spec"]); FWD_ZONES = _zones(pl["zones"])
+        FWD_EVENT = _ev(pl["event"]); FWD_DAY_NOTES = _notes(pl["day_notes"]); FWD_BOX = pl["box"]; FWD_BOX_TITLE = pl["box_title"]
+    if pr:
+        PRIOR_WEEK = [dt.date.fromisoformat(x) for x in pr["week"]]; PRIOR_SPEC = _spec(pr["spec"]); PRIOR_ZONES = _zones(pr["zones"])
+        PRIOR_EVENT = _ev(pr["event"]); PRIOR_DAY_NOTES = _notes(pr["day_notes"])
+        PRIOR_BOX_TITLE = pr["box_title"].replace("week plan", "plan vs actual")
+_apply_week_spec()
+
 def _download(sym):
     """Free free_data 30m with extended hours; clean seam/garbage-wick artifacts."""
     u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
@@ -790,14 +830,14 @@ def main():
     scores = {}
     failures = []
     # 1) Last week PLAN vs ACTUAL (Nov 30–Dec 4)
-    print("=== PRIOR WEEK (Nov 30–Dec 4) PLAN vs ACTUAL ===")
+    print("=== PRIOR WEEK PLAN vs ACTUAL ===")
     for k, sp in PRIOR_SPEC.items():
         try:
             p, sc = chart(k, sp, PRIOR_WEEK, PRIOR_ZONES, PRIOR_EVENT,
                           out_path=str(prior_dir / f"{k}.png"),
                           day_notes=PRIOR_DAY_NOTES,
                           mode="actual",
-                          box_title="Nov 30–Dec 4 · plan vs actual")
+                          box_title=PRIOR_BOX_TITLE)
             print("prior", p)
             shutil.copy(p, wdir / f"{k}.png")  # default weekly charts = last week actual
             if sc:
@@ -808,7 +848,7 @@ def main():
             failures.append(msg)
 
     # 2) This week PLAN (Dec 7–11) — forward paths on empty days
-    print("=== FORWARD WEEK (Dec 7–11) PLAN ===")
+    print("=== FORWARD WEEK PLAN ===")
     fwd_scores = {}
     # FREEZE_SCORECARD=1: re-draw levels/paths but keep the published plan-week scorecard as-is
     frozen = {}
@@ -823,7 +863,7 @@ def main():
                           out_path=str(plan_dir / f"{k}.png"),
                           day_notes=FWD_DAY_NOTES,
                           mode="plan",
-                          box_title="Dec 7–11 · week plan",
+                          box_title=FWD_BOX_TITLE,
                           frozen_sc=frozen.get(k))
             print("plan", p)
             shutil.copy(p, Path(OUT) / f"{k}.png")  # daily page = this week's chart (new candles)
@@ -842,8 +882,7 @@ def main():
         "have_actual": bool(scores),
         "symbols_prior": scores,
         "symbols_plan": fwd_scores,
-        "note": "Prior week = Nov 30–Dec 4 PLAN vs ACTUAL (cleaned free_data bars). "
-                "Plan week = Dec 7–11 forward paths; last week (Nov 30–Dec 4) is the plan-vs-actual chart.",
+        "note": "Prior week = PLAN vs ACTUAL (cleaned free bars). Plan week = forward paths.",
     }, indent=2), encoding="utf-8")
     try:
         (Path(__file__).resolve().parent.parent / "cache").mkdir(parents=True, exist_ok=True); Path(__file__).resolve().parent.parent.joinpath("cache/fomc_zone_status.json").write_text(

@@ -76,6 +76,11 @@ run "ledger_parse" bash -c 'cd xnews/ledger && python3 ledger_parse.py'
 # 9) HEAT / exposure data (CBOE + Alpaca bars) — no git push
 run "exposure_collector" env PUSH=0 python3 scripts/exposure_collector.py
 
+# 9b) AUTO SESSION: rebuild the plan inputs (daily plan, addenda, command sweep, gamma board, week spec, new weekly plan) from free data.
+#     Replaces the hand-written sweep inputs that went stale after 12/9. Never aborts the refresh; a failure leaves the last inputs.
+run "auto_session" python3 auto_session.py
+bash "$PIPE/sync_inputs.sh"
+
 # 10) Daily/weekly charts (Yahoo) — FATAL if any symbol fails (no silent stale PNGs)
 echo "==> make_daily_charts"
 python3 make_daily_charts.py
@@ -102,7 +107,7 @@ run "orb_status" python3 orb_status.py "$ORB_SITE/command/index.html"
 
 # 11e) Bloomberg By Attaché (passcode-gated): monitor quotes, chart series, desk side panels. Free delayed data;
 #      non-fatal, so a feed hiccup leaves the last file in place with its own dated stamps.
-run "bbg_terminal" bash -c 'timeout 600 python3 bbg_terminal.py "$ORB_SITE"'
+if [ -z "${SKIP_BBG:-}" ]; then run "bbg_terminal" bash -c 'timeout 600 python3 bbg_terminal.py "$ORB_SITE"'; fi
 
 # 12) Copy pages into site root
 mkdir -p "$ORB_SITE/overnight" "$ORB_SITE/weekly/charts/prior" "$ORB_SITE/weekly/charts/plan" \
