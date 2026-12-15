@@ -1,38 +1,91 @@
 <!doctype html><!--attache-lock--><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="attache-lock" content="1"><meta name="robots" content="noindex,nofollow"><title>ATTACHÉ</title><link rel="icon" href="data:,">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#e6e0cc;font:13px/1.45 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
-#al-f{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
-#al-f[hidden]{display:none}
+#al-f,#al-g{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
+#al-f[hidden],#al-g[hidden]{display:none}
 .w{color:#ffb000;font-weight:700;letter-spacing:.32em;font-size:28px;padding-left:.32em}
 .t{color:#857d6a;letter-spacing:.2em;font-size:11px}
 .r{display:flex;gap:6px;margin-top:8px}
 input{background:#070707;color:#e6e0cc;border:1px solid #333;border-radius:6px;padding:10px 12px;font:inherit;width:220px;outline:none}
 input:focus{border-color:#a87400}
-button{background:#ffb000;color:#000;border:0;border-radius:6px;padding:10px 16px;font:700 12px/1 inherit;letter-spacing:.12em;cursor:pointer}
-#al-m{color:#ff4d4d;min-height:18px;font-size:12px}
+button,.b{background:#ffb000;color:#000;border:0;border-radius:6px;padding:10px 16px;font:700 12px/1 inherit;letter-spacing:.12em;cursor:pointer;text-decoration:none;display:inline-block}
+.b{margin-top:8px;padding:12px 20px}
+#al-m,#al-n{color:#ff4d4d;min-height:18px;font-size:12px;text-align:center;max-width:320px}
 .ln{width:180px;height:1px;background:#a87400;opacity:.6}
+.o{color:#857d6a;font-size:11px;letter-spacing:.08em;margin-top:18px}
 </style></head><body>
+<div id="al-g" hidden><div class="w">ATTACHÉ</div><div class="ln"></div><div class="t">MEMBER ACCESS</div>
+<a id="al-d" class="b" href="#">MEMBER SIGN-IN</a><div id="al-n"></div><a id="al-o" class="o" href="#">owner passcode</a></div>
 <form id="al-f" hidden autocomplete="on"><div class="w">ATTACHÉ</div><div class="ln"></div><div class="t">PASSCODE REQUIRED</div>
 <div class="r"><input id="al-i" type="password" autocomplete="current-password" aria-label="Passcode" placeholder="Passcode"><button type="submit">ENTER</button></div><div id="al-m"></div></form>
-<script id="al-p" type="application/json">{"attache":1,"iv":"1vNhnGb3PXFI7elZ","ct":"/eOBRsWIGN15U+4x1F9vpcRQl7yzM+Qjs7H4VrHxOSZ/SLl9zeIPPouOamX55d6KwcMikP/YgTHtYg3lO3iOz/DparDpHqjeYwV54/wtMCyr+DPn3o6TUagW4ncKotfXT2+/lAv3KQJEu0KyqNmxkFKXRMcT36hNVzSK2SKtshFkJaKpdzWPiAhSiaifcbx0pBnkVbLyBFkH/JzQUEWTj0Zq5VYuvYKt8ZCrQlUqDnxb4NiwuXBSICp02yfxis/8yaGY6wOWHT7yoEhY+MFxo1Ykb72zvjPG6Tgaf7XqlAPKs1QKrkmiK6wJo+7MU0C9q2wN4I9ltcR66wn3oT7e+75i/nf5B01vLa8GY3q/6YYpqYYCIMWfnDijdTH+BK6sKZh6YsCNlB8fxX7d4z2e+uG3I/bVIBzo+zohnqTAJf4drBaQBhpzrK8XmXgnSAm9Pgdldw8wDUQDZAKSEKjBA+jDOEq7Ct8FC7DVLGl1mlFg5xvPKY6NbPbDXm8zoApXmR1eZCvWR3EVJyO/jbNnv47ioxf8aS0a3TFlV5lc05/8nT7qPV7rHFyE8Q1SGBjWu+ZfQk85etKY4TZajc80vrCPoznLMjeulln1LwmXBmnTEvLxmlFXH8EzEVIDbS/uibWetzlamVlGVMI6V3aTArJPIRNoDosVotdPtKmq3q774CQ="}</script>
+<script id="al-p" type="application/json">{"attache":2,"k":"p","d":"2026-12-15","wi":"VH4vsLIIqM/0jPq0","w":"/dJJGQrmjw5C/sgktXR8x+qOgWisgLohv1waQ3OCUZTQj4lSTWUg17KVlfl9/eMx","iv":"oh11O8LXW/Gd3XZA","ct":"sU7CJt1jE6HbaMM3ETt13lttZY76ndUXO+wBkw8d483gkFbXu5OIUQJ4HJwXYcoSg30sN6gGF9M7BAtKRPiTQ0cOvSOo2KSYVudHrIPEnEN/KHMu6PE3uQOWD2s2c1TzWkJ9cqdBxJhnNHXfKQtYcqrRW4Uv1XHRyZjX8P4D5uUnI54i7AfLQei0AdV8riUamj7yhCHXqfIv5I8my8Bm8VKc4HAX/HNBiuqRc+qia5ysnjiifM9I64FVTYBY1UWiIKQ4M7zjLaIOkKBD22si1ybbJNvMYGcCWfBNmv2qlz8hA4t1crXYHPdA+Q6e1MX27tT1GOF72wtHHB3zoupee/fO7gnO4I95BNagdqeO13ux3Hm58nCk1oQHixexdAOdfr4dcGEtjeX+TqGETTXtMt90hApBpocAkKd2jpcGQwAnDiNek52c9CHhL+cNs+du//hoRIwG41Fw0i5Ziuw+c5dacuNi5V9lLscPjrQpMQcZh8t8lKYIUvRtrwMFJHK3BRmDnfkFHHqyjwWHcGho3tS3IkfRo+nyHzZGF6Ry34zAQBbedKNanq3kGn4BdTQ81nrTGnTIkHqBx7La43n/deSV0Y7k/mgUnUM3hUWME0UZvS6SJmGHaLmBOO4gwUHvnZwWgNisfJpwXfAT1uA3wu5NM0/+zXSalR9z8sYSApbHni4="}</script>
 <script>
+function __attacheCore(KN,GW,LU){
+  "use strict";
+  var F=window.__AF||(window.__AF=window.fetch.bind(window)),GN="attache.g";
+  function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+  function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles"}).format(new Date())}
+  function gs(){try{return JSON.parse(localStorage.getItem(GN)||"null")}catch(e){return null}}
+  function ss(g){try{if(g)localStorage.setItem(GN,JSON.stringify(g));else localStorage.removeItem(GN)}catch(e){}}
+  function owner(){var r=window.__AK;try{r=r||localStorage.getItem(KN)}catch(e){}return r||null}
+  var ok={r:null,p:null};
+  function ownerKey(){var r=owner();if(!r)return null;if(ok.r!==r){ok.r=r;ok.p=crypto.subtle.importKey("raw",b64d(r),"AES-GCM",false,["encrypt","decrypt"])}return ok.p}
+  function imp(raw){return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"])}
+  var pend={},Q=Promise.resolve();
+  function ask(ds){var p=Q.then(function(){return ask1(ds)});Q=p.then(null,function(){});return p}
+  function ask1(ds){
+    var g=gs();if(!GW||!g||!g.t)return Promise.reject(new Error("gate"));
+    return F(GW+"/key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({t:g.t,d:ds})}).then(function(r){
+      if(r.status===401||r.status===403){ss(null);try{localStorage.removeItem("attache.td")}catch(e){}throw new Error("gate")}
+      if(!r.ok)throw new Error("busy");
+      return r.json();
+    }).then(function(j){
+      var g2=gs()||g;if(j.t)g2.t=j.t;g2.k=g2.k||{};for(var d in j.keys||{})g2.k[d]=j.keys[d];g2.tier=j.tier;g2.c=today();ss(g2);
+      if(j.td){try{localStorage.setItem("attache.td",j.td);sessionStorage.setItem("bba",j.td)}catch(e){}}
+      return g2;
+    });
+  }
+  function key(kind,d,wi,w){
+    var o=ownerKey();
+    if(o)return o.then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(wi)},k,b64d(w))}).then(imp);
+    var g=gs(),p;
+    if(g&&g.k&&g.k[d])p=Promise.resolve(g);
+    else p=pend[d]||(pend[d]=ask([d]).then(function(x){delete pend[d];return x},function(x){delete pend[d];throw x}));
+    return p.then(function(g){var e=g.k&&g.k[d],raw=e&&e[kind];return raw?imp(b64d(raw)):null});
+  }
+  function openEnv(t){
+    var e=JSON.parse(t),kp=e.attache===2?key(e.k||"p",e.d,e.wi,e.w):ownerKey();
+    return Promise.resolve(kp).then(function(k){if(!k)throw new Error("locked");return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(b){return new Uint8Array(b)});
+  }
+  function refresh(){var g=gs();if(owner()||!GW||!g||!g.t||g.c===today())return Promise.resolve(g);return ask([])}
+  var PH='<div style="border:1px solid #333;border-radius:8px;padding:22px 16px;margin:12px 0;text-align:center;background:#070707;font:12px/1.6 \'IBM Plex Mono\',ui-monospace,Menlo,monospace;color:#857d6a">'+
+    '<div style="color:#ffb000;font-weight:700;letter-spacing:.24em">ATTACHÉ LIVE</div><div style="margin:6px 0 12px">This section is for live stream members.</div>'+
+    (LU?'<a href="'+LU+'" target="_blank" rel="noopener" style="background:#ffb000;color:#000;border-radius:6px;padding:9px 14px;font-weight:700;letter-spacing:.1em;text-decoration:none">GET LIVE STREAM ACCESS</a>':'')+'</div>';
+  function openLive(html){
+    var re=/<template data-attache-live='([^']*)'><\/template>/g,parts=[],m,last=0;
+    while((m=re.exec(html))){parts.push(html.slice(last,m.index));parts.push(openEnv(m[1]).then(function(b){return new TextDecoder().decode(b)},function(){return PH}));last=re.lastIndex}
+    if(!parts.length)return Promise.resolve(html);
+    parts.push(html.slice(last));
+    return Promise.all(parts).then(function(a){return a.join("")});
+  }
+  window.AttacheKeys={openEnv:openEnv,openLive:openLive,refresh:refresh,owner:owner,ownerKey:ownerKey,gs:gs,today:today};
+}
 (function(){
 "use strict";
-var S="79ca640516480a066235df46f804a446",IT=310000,KN="attache.k."+S.slice(0,8);
+var S="79ca640516480a066235df46f804a446",IT=310000,GW="https://attache-gate.shlomoyuckenfutz.workers.dev",LU="https://whop.com/yuckenfutz-tradez/live-stream-access-59/",KN="attache.k."+S.slice(0,8);
 function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function b64e(u){var s="";for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 function hexb(u){return Array.prototype.map.call(u,function(x){return x.toString(16).padStart(2,"0")}).join("")}
-function prelude(KN){
-  var raw=window.__AK;try{raw=raw||localStorage.getItem(KN)}catch(e){}
-  if(!raw)return;
-  function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function prelude(KN,GW,LU){
+  var gs0=null;try{gs0=localStorage.getItem("attache.g")}catch(e){}
+  if(!window.__AK){try{if(!localStorage.getItem(KN)&&!gs0)return}catch(e){return}}
+  __attacheCore(KN,GW,LU);
+  var AK=window.AttacheKeys;
   function b64e(u){var s="";for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
-  var kp=crypto.subtle.importKey("raw",b64d(raw),"AES-GCM",false,["encrypt","decrypt"]);
-  function openEnv(t){var e=JSON.parse(t);return kp.then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(b){return new Uint8Array(b)})}
-  function openText(t){if(t.indexOf('{"attache":1,')===0)return openEnv(t);var m=t.indexOf("<!--attache-lock-->")>=0&&t.match(/<script id="al-p" type="application\/json">([^<]*)<\/script>/);return m?openEnv(m[1]):Promise.resolve(null)}
+  function openText(t){if(t.indexOf('{"attache":')===0)return AK.openEnv(t);var m=t.indexOf("<!--attache-lock-->")>=0&&t.match(/<script id="al-p" type="application\/json">([^<]*)<\/script>/);return m?AK.openEnv(m[1]):Promise.resolve(null)}
   var TY={json:"application/json",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",webp:"image/webp",html:"text/html",txt:"text/plain",md:"text/plain",csv:"text/csv"};
   function same(u){try{u=new URL(u,location.href);return u.origin===location.origin?u:null}catch(e){return null}}
-  var of=window.fetch.bind(window);
+  var of=window.__AF;
   window.fetch=function(input,init){
     return of(input,init).then(function(r){
       var u=same(typeof input==="string"||input instanceof URL?String(input):input&&input.url);
@@ -47,7 +100,7 @@ function prelude(KN){
   };
   window.AttacheLock={
     open:function(t){return openText(t).then(function(b){return b?new TextDecoder().decode(b):t})},
-    seal:function(s){var iv=crypto.getRandomValues(new Uint8Array(12));return kp.then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(s))}).then(function(c){return '{"attache":1,"iv":"'+b64e(iv)+'","ct":"'+b64e(new Uint8Array(c))+'"}'})}
+    seal:function(s){var kp=AK.ownerKey();if(!kp)return Promise.reject(new Error("owner only"));var iv=crypto.getRandomValues(new Uint8Array(12));return kp.then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(s))}).then(function(c){return '{"attache":1,"iv":"'+b64e(iv)+'","ct":"'+b64e(new Uint8Array(c))+'"}'})}
   };
   var done=new WeakMap();
   function fix(img){var s=img.getAttribute("src");if(!s||/^(data|blob):/i.test(s)||done.get(img)===s||!same(s))return;done.set(img,s);
@@ -56,30 +109,38 @@ function prelude(KN){
   new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fix(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n)})})}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
   try{var td=localStorage.getItem("attache.td");if(td&&!sessionStorage.getItem("bba"))sessionStorage.setItem("bba",td)}catch(e){}
 }
-function show(raw,td){
-  var e=JSON.parse(document.getElementById("al-p").textContent);
-  return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(pt){
-    var html=new TextDecoder().decode(pt);window.__AK=b64e(raw);
+var PT=document.getElementById("al-p").textContent;
+function show(td){
+  var AK=window.AttacheKeys;
+  return AK.refresh().then(function(){return AK.openEnv(PT)}).then(function(pt){return AK.openLive(new TextDecoder().decode(pt))}).then(function(html){
     if(td){try{localStorage.setItem(KN,window.__AK);localStorage.setItem("attache.td",td);sessionStorage.setItem("bba",td)}catch(x){}}
-    var tag="<script>("+prelude.toString()+")("+JSON.stringify(KN)+")<\/script>",m=html.match(/<head[^>]*>/i);
+    var tag="<script>"+__attacheCore.toString()+";("+prelude.toString()+")("+JSON.stringify(KN)+","+JSON.stringify(GW)+","+JSON.stringify(LU)+")<\/script>",m=html.match(/<head[^>]*>/i);
     html=m?html.replace(m[0],function(x){return x+tag}):tag+html;
     document.open();document.write(html);document.close();
   });
 }
-var f=document.getElementById("al-f"),i=document.getElementById("al-i"),msg=document.getElementById("al-m");
-function ask(){f.hidden=false;setTimeout(function(){i.focus()},30)}
+var f=document.getElementById("al-f"),i=document.getElementById("al-i"),msg=document.getElementById("al-m"),g=document.getElementById("al-g"),gn=document.getElementById("al-n");
+function ask(){g.hidden=true;f.hidden=false;setTimeout(function(){i.focus()},30)}
+function gate(note){if(!GW)return ask();f.hidden=true;g.hidden=false;gn.textContent=note||""}
+document.getElementById("al-o").addEventListener("click",function(ev){ev.preventDefault();ask()});
+document.getElementById("al-d").addEventListener("click",function(ev){ev.preventDefault();location.href=GW+"/login?r="+encodeURIComponent(location.href.split("#")[0])});
 if(!window.crypto||!crypto.subtle){f.hidden=false;msg.textContent="Open this page over https to unlock.";return}
-var saved=null;try{saved=localStorage.getItem(KN)}catch(e){}
-if(saved){show(b64d(saved)).catch(function(){try{localStorage.removeItem(KN)}catch(e){}ask()})}else ask();
+var hm=location.hash.match(/[#&]ag=([A-Za-z0-9._-]+)/);
+if(hm){try{var g0=JSON.parse(localStorage.getItem("attache.g")||"null")||{};g0.t=hm[1];g0.c="";localStorage.setItem("attache.g",JSON.stringify(g0))}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+__attacheCore(KN,GW,LU);
+var AKs=window.AttacheKeys,saved=null,mem=null;try{saved=localStorage.getItem(KN)}catch(e){}mem=AKs.gs();
+if(saved){show().catch(function(){try{localStorage.removeItem(KN)}catch(e){}window.__AK=null;gate()})}
+else if(GW&&mem&&mem.t){show().catch(function(x){gate(x&&x.message==="gate"?"No active Attaché membership on that account.":"Could not reach Attaché sign-in. Try again in a moment.")})}
+else gate();
 f.addEventListener("submit",function(ev){
   ev.preventDefault();msg.textContent="";var pw=i.value;if(!pw)return;
   crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(bk){
     return crypto.subtle.deriveBits({name:"PBKDF2",salt:b64d(btoa(S.match(/../g).map(function(h){return String.fromCharCode(parseInt(h,16))}).join(""))),iterations:IT,hash:"SHA-256"},bk,256);
   }).then(function(bits){
-    var raw=new Uint8Array(bits);
+    var raw=new Uint8Array(bits);window.__AK=b64e(raw);
     return crypto.subtle.digest("SHA-256",new TextEncoder().encode("attache-terminal-data:"+pw)).then(function(d){
-      return show(raw,hexb(new Uint8Array(d)).slice(0,16));
-    }).catch(function(){msg.textContent="Wrong passcode.";i.value="";i.focus()});
+      return show(hexb(new Uint8Array(d)).slice(0,16));
+    }).catch(function(){window.__AK=null;msg.textContent="Wrong passcode.";i.value="";i.focus()});
   });
 });
 })();
