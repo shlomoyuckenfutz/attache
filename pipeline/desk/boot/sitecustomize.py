@@ -15,7 +15,7 @@ def _load():
             if not p:
                 continue
             t = Path(p).read_text(encoding="utf-8")
-            if t.startswith('{"attache":1,'):
+            if t.startswith('{"attache":'):
                 continue
             return json.loads(t)
         except Exception:

@@ -58,6 +58,7 @@ jobs:
       - name: Lock and guard
         env:
           ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
+          ATTACHE_GATE_SECRET: ${{ secrets.ATTACHE_GATE_SECRET }}
         run: |
           set -euo pipefail
           node pipeline/lock/attache_lock.js lock
@@ -67,6 +68,7 @@ jobs:
       - name: Commit & push if changed
         env:
           ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
+          ATTACHE_GATE_SECRET: ${{ secrets.ATTACHE_GATE_SECRET }}
         run: |
           set -euo pipefail
           git config user.name "attache-refresh"

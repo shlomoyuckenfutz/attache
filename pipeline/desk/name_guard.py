@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HASHES = ROOT / "pipeline" / "lock" / "banned.sha256"
 BOX_COPY = Path("/workspace/desk-research-internal/attache-private/names.json")
-LOCK_PREFIX = '{"attache":1,'
+LOCK_PREFIX = '{"attache":'
 
 
 def _plain():
