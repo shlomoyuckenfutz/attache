@@ -8,8 +8,6 @@ import sys, re
 from pathlib import Path
 R = Path(__file__).resolve().parent
 MARK = "<!--UISHELL-->"
-# Buy entry points (Attaché-branded). Same two links live on the lock screen: pipeline/lock/shell.html.
-BUY = [("Attaché Terminal $10", "https://whop.com/checkout/plan_As9GmcuBWzedS"), ("Attaché Live $25", "https://whop.com/checkout/plan_DOUfhXnEMeZVF")]
 # small inline lock glyph for passcode-gated tabs (inherits the tab color)
 LOCK = '<svg class="ub-lk" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor"/><path d="M2.8 5V3.4a2.2 2.2 0 0 1 4.4 0V5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
@@ -22,9 +20,6 @@ html,body{overflow-x:hidden;max-width:100%}
 #ub nav{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 #ub nav a{color:var(--mut);text-decoration:none;padding:4px 9px;border:1px solid var(--ln2);border-radius:var(--rad);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 auto;white-space:nowrap;scroll-snap-align:center;line-height:1.2}
 #ub nav a:hover{color:var(--amb);border-color:var(--amb2)}#ub nav a .ub-lk{margin-right:5px;flex:0 0 auto;width:9px!important;height:11px!important;max-width:none!important}#ub nav a.on{color:#000;background:var(--amb);border-color:var(--amb)}
-#ub .ub-buy{display:flex;gap:6px;margin-left:auto;flex:0 0 auto}
-#ub .ub-buy a{color:var(--amb);text-decoration:none;padding:4px 9px;border:1px solid var(--amb2);border-radius:var(--rad);white-space:nowrap;font-weight:700;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-#ub .ub-buy a:hover{color:#000;background:var(--amb);border-color:var(--amb)}
 .chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:700 11px/1.4 'DejaVu Sans Mono',Consolas,monospace;text-decoration:none;letter-spacing:.04em}
 .chip.up{color:var(--up)}.chip.dn{color:var(--dn)}.chip.lv{color:var(--amb)}.chip.na{color:var(--na)}.chip.acc{color:var(--acc)}
 .pn,.dk,.card,.zone>.dk{border-radius:var(--rad)}
@@ -41,7 +36,6 @@ body{font-size:13px!important;line-height:1.45;--fs:13px;--fs-s:12px;--fs-l:14px
 #ub{gap:6px;padding:6px 10px;max-width:100%;box-sizing:border-box}
 #ub nav{width:100%;padding-bottom:2px}
 #ub nav a{flex:1;justify-content:center;min-height:40px;padding:4px 9px;font-size:12px}
-#ub .ub-buy{width:100%;margin-left:0}#ub .ub-buy a{flex:1 1 0;min-height:40px;padding:4px 6px;font-size:12px;white-space:normal;text-align:center}
 a,button,summary,.ux-more,nav.zl a{min-height:40px}
 nav.zl{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 nav.zl a{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:4px 9px;font-size:12px}
@@ -123,8 +117,7 @@ def bar(page, root):
     home = f"{root}command/"
     if page == "desk":
         home = "./command/"
-    buy = "".join(f'<a href="{h}" target="_blank" rel="noopener">{n}</a>' for n, h in BUY)
-    return (f'{MARK}{CSS}<header id="ub"><a class="ub-w" href="{home}">ATTACHÉ</a><nav>{nav}</nav><div class="ub-buy">{buy}</div></header>{JS}{MARK}')
+    return (f'{MARK}{CSS}<header id="ub"><a class="ub-w" href="{home}">ATTACHÉ</a><nav>{nav}</nav></header>{JS}{MARK}')
 
 def inject(page, f):
     s = Path(f).read_text(); s = re.sub(re.escape(MARK) + ".*?" + re.escape(MARK), "", s, flags=re.S)
