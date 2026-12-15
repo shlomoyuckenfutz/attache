@@ -827,7 +827,7 @@ def main():
                     ev = []
                 have = {(e.get("date"), str(e.get("name") or "").lower()) for e in ev}
                 cl["econ"] = sorted(ev + [c for c in (P.get("cal") or []) if (c.get("date"), str(c.get("name") or "").lower()) not in have],
-                                    key=lambda c: (c.get("date") or "", c.get("pt") or ""))
+                                    key=lambda c: (c.get("date") or "", PC._tkey(c.get("pt"))))
                 if twrite("v_cal.json", {"gen": gen, **cl}):
                     state["cal"] = gen; built.append("cal")
     except Exception as e:

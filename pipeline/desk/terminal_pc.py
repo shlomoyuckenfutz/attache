@@ -189,6 +189,11 @@ ECON_HI = re.compile(r"(?i)\b(cpi|pce|gdp|nonfarm|payrolls|fomc|interest rate de
 ECON_DATE_SHIFT = 1  # the source files a day's releases under the following date (checked 2026-12-15: ?date=12-16 returns Tue 12/15)
 
 
+def _tkey(pt):
+    m = re.match(r"(\d+):(\d+) (AM|PM)", pt or "")
+    return ((int(m.group(1)) % 12) + (12 if m.group(3) == "PM" else 0)) * 60 + int(m.group(2)) if m else 9999
+
+
 def econ(start, days=14):
     """US economic releases per weekday from start, times converted ET -> PT. Returns [] when the source gives nothing."""
     out, seen = [], set()
