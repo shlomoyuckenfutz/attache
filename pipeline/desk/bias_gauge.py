@@ -218,7 +218,17 @@ def render(g):
 <details><summary>NOTES · weights &amp; method</summary>Each input votes +1 / 0 / -1; score = 100 × Σ(vote × weight) / Σ(weight). ≥ +25 BULLISH, ≤ -25 BEARISH, else NEUTRAL. After 9:45 ET (6:45 PT) a confirmed 5-min close beyond the 15-min opening range triples the ORB15 weight (1.5 → 4.5) so a break can flip a mixed gauge on its own. Desk gamma/pressure inputs (kept modest): GAMMA FLIP falls back to the desk SPY all-expiration flip at weight 1.0 (1.5 when a consensus flip exists); FB · QQQ uses the desk QQQ all-expiration flip at weight 0.75 when no consensus flip exists; DEALER DELTA votes the SPY dealer delta lean (≥ +0.10 bull, ≤ −0.10 bear, else flat) at weight 0.75. Hover a chip for its reading.<table>{rows}</table></details></div><!--/GAUGE-->'''
 
 if __name__ == "__main__":
-    g = compute("--live" in sys.argv); h = render(g)
+    import os, time
+    INPD = Path(os.environ.get("ORB_INPUTS") or RES.parent / "inputs")
+    if "--emit-input" in sys.argv:
+        # fast local refresh: write only the live gauge as an input file; the next build prefers it while it is under 15 minutes old
+        g = compute(True); INPD.mkdir(parents=True, exist_ok=True)
+        (INPD / "bias_live.json").write_text(json.dumps({"epoch": int(time.time()), "gauge": g}))
+        print(g["label"], g["score"], g["asof"], g["feed"]); sys.exit(0)
+    g = compute("--live" in sys.argv)
+    lv = J(INPD / "bias_live.json") or {}
+    if lv.get("gauge") and 0 <= time.time() - float(lv.get("epoch") or 0) <= 900: g = lv["gauge"]
+    h = render(g)
     (ES / "bias_gauge.json").write_text(json.dumps(g, indent=1)); (ES / "bias_gauge.html").write_text(h)
     if "--patch" in sys.argv:
         for f in sys.argv[sys.argv.index("--patch") + 1:]:
