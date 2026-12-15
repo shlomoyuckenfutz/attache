@@ -223,6 +223,10 @@ if __name__ == "__main__":
     if "--emit-input" in sys.argv:
         # fast local refresh: write only the live gauge as an input file; the next build prefers it while it is under 15 minutes old
         g = compute(True); INPD.mkdir(parents=True, exist_ok=True)
+        prev = J(INPD / "bias_live.json") or {}
+        strip = lambda x: {k: v for k, v in (x or {}).items() if k != "built"}
+        if strip(prev.get("gauge")) == strip(g) and 0 <= time.time() - float(prev.get("epoch") or 0) < 600:
+            print("gauge unchanged; input kept"); sys.exit(0)   # idempotent: identical gauge, still fresh
         (INPD / "bias_live.json").write_text(json.dumps({"epoch": int(time.time()), "gauge": g}))
         print(g["label"], g["score"], g["asof"], g["feed"]); sys.exit(0)
     g = compute("--live" in sys.argv)
