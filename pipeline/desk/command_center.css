@@ -89,3 +89,11 @@ tr.esr-h{display:none}
 .lgw{position:relative}.lgs{visibility:hidden}.esc-key{position:absolute;left:0;right:0;top:0;margin-top:6px;overflow:hidden;font-size:10px;display:flex;flex-wrap:wrap;gap:1px 9px;align-content:flex-start}
 .esk{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.esk i{display:inline-block;width:8px;height:3px}.esk+.esk{margin-left:-3px}
 @media(max-width:900px){.esc .esc-more{height:18px;line-height:16px;font-size:10px}}
+
+/* majors first: chart toggle + "Minor levels" drop-downs */
+.esc-tg{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;color:var(--amb);cursor:pointer;min-height:24px}.esc-tg input{accent-color:var(--amb);margin:0;width:14px;height:14px}
+.esmn{margin-top:10px;padding:0}.esmn>summary,.tpmn>summary{cursor:pointer;color:var(--amb);font-size:11px;letter-spacing:.06em;padding:9px 10px;min-height:36px;list-style:none}.tpmn>summary{padding:4px 0;min-height:30px}
+.esmn>summary::-webkit-details-marker,.tpmn>summary::-webkit-details-marker{display:none}.esmn>summary::before,.tpmn>summary::before{content:'▸ ';color:var(--amb2)}.esmn[open]>summary::before,.tpmn[open]>summary::before{content:'▾ '}
+.esmn-c{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 10px 10px}.esmn-c h4{color:var(--mut);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:4px 0}
+.tpmn{margin:2px 0 4px}.tpmn p{margin:2px 0;font-size:11px}
+@media(max-width:900px){.esmn-c{grid-template-columns:1fr}}

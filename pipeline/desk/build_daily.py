@@ -101,7 +101,7 @@ def group_levels(plan):
         if any(k in nl for k in ("hinge", "pivot", "flip")): kind = "P"
         elif any(k in nl for k in ("support", "put", "floor", "downside", "fdt", "shelf", "long trigger")): kind = "S"
         elif any(k in nl for k in ("resist", "call", "upside", "magnet", "range top", "mvc", "stretch", "wall")): kind = "R"
-        by[t].append((px, kind, sanitize_text(note)))
+        by[t].append((px, kind, sanitize_text(note), bool(x.get("major", True))))  # no flag = major: never hide a level we cannot classify
     return by
 
 
@@ -178,21 +178,21 @@ def fill_spx(by: dict) -> dict:
     if len(explicit) >= 3:
         return by  # a plan that carries its own SPX ladder is not re-derived from SPY
     derived = []
-    for px, kind, _note in by.get("SPY") or []:
+    for px, kind, _note, *mj in by.get("SPY") or []:
         spx = round(float(px) / spy_per, 2)
-        derived.append((spx, kind, f"SPX {spx:g} ≈ SPY {float(px):g} (÷{spy_per:g})"))
+        derived.append((spx, kind, f"SPX {spx:g} ≈ SPY {float(px):g} (÷{spy_per:g})", mj[0] if mj else True))
     if not derived:
-        for px, kind, _note in by.get("ES") or []:
+        for px, kind, _note, *mj in by.get("ES") or []:
             spx = round(float(px) - es_minus, 2)
-            derived.append((spx, kind, f"SPX {spx:g} ≈ ES {float(px):g} (−{es_minus:g})"))
+            derived.append((spx, kind, f"SPX {spx:g} ≈ ES {float(px):g} (−{es_minus:g})", mj[0] if mj else True))
     if not derived:
         return by
     out = list(explicit)
-    have = [float(p) for p, _, _ in explicit]
-    for px, kind, note in derived:
+    have = [float(r[0]) for r in explicit]
+    for px, kind, note, mj in derived:
         if any(abs(px - h) <= 1.0 for h in have):
             continue
-        out.append((px, kind, note))
+        out.append((px, kind, note, mj))
         have.append(px)
     by["SPX"] = out
     return by
@@ -323,7 +323,7 @@ def page(plan, site: Path):
     wf = weekly_frame_levels()
     for k, rows in wf.items():
         if not by.get(k):
-            by[k] = rows
+            by[k] = [(*r, True) for r in rows]
     by = fill_spx(by)
     auction = ""
     sp = HERE / "auction_note.md"
@@ -362,12 +362,19 @@ def page(plan, site: Path):
     for key, lab in labels:
         rows = by.get(key) or []
         if not rows: continue
-        items = []
-        for px, kind, note in sorted(rows, key=lambda x: -x[0]):
+        def li(px, kind, note):
             cls = "res" if kind == "R" else "sup" if kind == "S" else "piv"
             lb = "Resistance" if kind == "R" else "Support" if kind == "S" else "Pivot"
-            items.append(f'<li class="{cls}"><span class="lb">{lb}</span><span class="vv"><b>{px:g}</b> — {esc(note)}</span></li>')
-        cards.append(f'<div class="tk"><h3>{html.escape(lab)}</h3><ul>{"".join(items)}</ul></div>')
+            return f'<li class="{cls}"><span class="lb">{lb}</span><span class="vv"><b>{px:g}</b> — {esc(note)}</span></li>'
+        rows = sorted(rows, key=lambda x: -x[0])
+        major = [r for r in rows if r[3]]
+        minor = [r for r in rows if not r[3]]
+        body = f'<ul>{"".join(li(*r[:3]) for r in major)}</ul>'
+        if minor:  # minors sit in a collapsed drop-down, split by side
+            sides = "".join(f'<h4>{h}</h4><ul>{"".join(li(*r[:3]) for r in minor if r[1] == kd)}</ul>'
+                            for h, kd in (("Resistances", "R"), ("Supports", "S"), ("Pivots", "P")) if any(r[1] == kd for r in minor))
+            body += f'<details class="mn"><summary>Minor levels ({len(minor)})</summary>{sides}</details>'
+        cards.append(f'<div class="tk"><h3>{html.escape(lab)}</h3>{body}</div>')
     if not cards:
         cards.append('<div class="tk"><h3>Levels</h3><p class="mut">No key levels in plan.json</p></div>')
     out.append(f'<section class="sec" id="key-levels"><h2>KEY LEVELS</h2><div class="grid">{"".join(cards)}</div></section>')

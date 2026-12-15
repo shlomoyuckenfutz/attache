@@ -43,6 +43,10 @@ let ES;try{ES=JSON.parse(document.getElementById('cc-esmap').textContent)}catch(
 const COL={PIVOT:'#ff9f1a',FLIP:'#36c8e8','CALL W':'#21d158','PUT W':'#ff4a4a',MAGNET:'#e0b84a',DP:'#b07cff','EM HI':'#9a9a9a','EM LO':'#9a9a9a','WK HI':'#7d8799','WK LO':'#7d8799',HOD:'#e6e0cc',LOD:'#e6e0cc'};
 const PRI=['PIVOT','PLAN','FLIP','CALL W','PUT W','MAGNET','DP','EM HI','EM LO','WK HI','WK LO','HOD','LOD'];
 const px=ES.px;
+/* majors first: plan levels flagged minor (m:0) draw only when "Show minor levels" is on; the choice is remembered */
+const MK='attache.minorLevels',tg=document.querySelector('.esc-minor');
+let showMin=false;try{showMin=localStorage.getItem(MK)==='1'}catch(e){}
+if(tg){if(ES.lv.some(l=>l.m===0)){tg.checked=showMin}else tg.closest('label').hidden=true}
 const colOf=(t,p)=>t==='PLAN'?(p>px?'#ff6b6b':'#4fd67a'):(COL[t]||'#c9d3e6');
 const num=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d==null?(v%1?2:0):d,maximumFractionDigits:d==null?2:d});
 const hlab=m=>{const h=Math.floor(m/60);return (h%12||12)+(h<12?'a':'p')};
@@ -50,7 +54,7 @@ const tlab=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm)
 const niceStep=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p};
 /* merge levels within 2 points into one tag: names joined, the tag sits on the highest-priority member's own price */
 function groups(){
-  const L=ES.lv.slice().sort((a,b)=>b.p-a.p),out=[];
+  const L=ES.lv.filter(l=>showMin||l.m!==0).sort((a,b)=>b.p-a.p),out=[];
   L.forEach(l=>{const g=out[out.length-1];if(g&&g.anchor-l.p<=2)g.m.push(l);else out.push({anchor:l.p,m:[l]})});
   out.forEach(g=>{
     g.m.sort((a,b)=>PRI.indexOf(a.t)-PRI.indexOf(b.t));
@@ -60,7 +64,7 @@ function groups(){
   });
   return out;
 }
-const G=groups();
+let G=groups();
 function paint(){
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
@@ -161,6 +165,7 @@ const HIT=[],expUp={v:false},expDn={v:false};
   k.push(sw('#f2f2f2','ES last'));
   keyEl.innerHTML=k.join('');
 })();
+if(tg)tg.onchange=()=>{showMin=tg.checked;try{localStorage.setItem(MK,showMin?'1':'0')}catch(e){}G=groups();expUp.v=expDn.v=false;paint()};
 bUp.onclick=()=>{expUp.v=!expUp.v;paint()};bDn.onclick=()=>{expDn.v=!expDn.v;paint()};
 cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const h=HIT.find(t=>x>=t.x0&&x<=t.x1&&Math.abs(y-t.y)<=6);cv.title=h?h.note:''});
 let raf=0,lw=0,lh=0;const again=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const r=cv.getBoundingClientRect();if(Math.round(r.width)!==lw||Math.round(r.height)!==lh){lw=Math.round(r.width);lh=Math.round(r.height);paint()}})};

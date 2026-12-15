@@ -371,14 +371,17 @@ KIND = {"flip": ("FLIP", "#22c7e8"), "magnet": ("MAGNET", "#ffb000"), "put_wall"
         "call_wall": ("CALL WALL", "#ff4d4d"), "em": ("WEEK EM", "#a06ae0"), "plan": ("PLAN", "#e6e0cc")}
 
 
-def plan_levels(plan: dict | None, weekly_spy: list | None = None):
-    """ES plan levels from plan.json key_levels: list of (lo, hi, label)."""
+def plan_levels(plan: dict | None, weekly_spy: list | None = None, minor: bool = False):
+    """ES plan levels from plan.json key_levels: list of (lo, hi, label, kind).
+    Majors by default (a row with no flag counts as major); minor=True returns only the minor ones."""
     out = []
     for k in (plan or {}).get("key_levels") or []:
         p = _num(k.get("price"))
         if p is None:
             continue
         if not str(k.get("note", "")).startswith("ES "):
+            continue
+        if bool(k.get("major", True)) == minor:
             continue
         m = re.search(r"ES (\d{4})(?:\s*[–-]\s*(\d{1,4}))?", k.get("note", ""))
         lo = hi = p
@@ -480,6 +483,7 @@ def map_page(data, plan, spy_week=None, built=""):
     plan_date = (plan or {}).get("date") or ""
     pd = _iso(plan_date)
     pl = plan_levels(plan)
+    pl_minor = plan_levels(plan, minor=True)
     h = [head, f'<h1>GAMMA MAP</h1><div class="hd"><div>Walls, flips, magnets and weekly expected-move bands by expiry, stacked against the '
          f'{"<b>" + day(pd) + "</b> " if pd else ""}plan levels · positioning <b>{E(a)}</b>.</div>'
          f'<div>Rows merge levels within 0.10% of price. <span class="cf">Highlighted</span> rows = confluence (2+ columns agree); '
@@ -535,8 +539,17 @@ def map_page(data, plan, spy_week=None, built=""):
             rows.append(f'<tr class="lv{" cf" if cf else ""}" style="--heat:{heat}"><td>{lab}{" <i>CONFLUENCE</i>" if cf else ""}</td>{"".join(tds)}</tr>')
         if spot_v is not None and not spot_done:
             rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</td></tr>')
+        mn = ""
+        if pl_minor and sym in ("ES", "SPX"):  # minor plan levels: collapsed drop-down, supports and resistances apart
+            off = 0 if sym == "ES" else (data.get("es_basis") or 0)
+            def mlist(kd):
+                xs = sorted((x for x in pl_minor if x[3] == kd), key=lambda x: -x[0])
+                return "".join(f'<li>{f(round(lo - off, 2), 2) if off else lab}{"–" + f(round(hi - off, 2), 2) if hi != lo and off else ""}</li>' for lo, hi, lab, _k in xs)
+            sides = "".join(f'<div><h4>{ttl}</h4><ul>{mlist(kd)}</ul></div>' for ttl, kd in (("Resistances", "res"), ("Supports", "sup")) if mlist(kd))
+            n_mn = len(pl_minor)
+            mn = f'<details class="mn"><summary>Minor plan levels ({n_mn})</summary><div class="mnc">{sides}</div></details>'
         h.append(f'<section class="tk" id="m-{sym.lower()}"><h2>{sym} <small>{E(a)}</small></h2><p class="st">{E(" · ".join(sub))}</p>'
-                 f'<div class="w ux-tw"><table class="hm"><tr><th>Level</th>{"".join(f"<th>{E(x)}</th>" for x in cols)}</tr>{"".join(rows)}</table></div></section>')
+                 f'<div class="w ux-tw"><table class="hm"><tr><th>Level</th>{"".join(f"<th>{E(x)}</th>" for x in cols)}</tr>{"".join(rows)}</table></div>{mn}</section>')
     h.append(f'<section class="tk" id="m-cal"><h2>CATALYSTS · REST OF WEEK (PT) <small>{E(a)}</small></h2>{calendar_html(data)}</section>')
     h.append(f'<div class="ft">Positioning is descriptive, recorded at the {E(a)}; not a forecast and not investment advice. '
              f'Expected-move bands are not guaranteed limits. Built {E(built)}.</div></main></body></html>')
@@ -569,6 +582,7 @@ table.hm{border-collapse:collapse;width:100%;font-size:11px}
 .tag b{color:var(--txt);font-weight:600}
 .gb-t{border-collapse:collapse;width:100%;font-size:12px}.gb-t th{color:var(--mut);text-align:left;padding:3px 6px;border-bottom:1px solid #333;font-size:11px}.gb-t td{padding:3px 6px;border-bottom:1px dotted #1c1c1c}.gb-w{overflow-x:auto}
 .gb-n{color:var(--mut);font-size:11px}
+.mn{margin-top:6px;border-top:1px dashed var(--ln2)}.mn>summary{cursor:pointer;color:var(--amb);font-size:11px;letter-spacing:.06em;padding:8px 0;min-height:36px;list-style:none}.mn>summary::-webkit-details-marker{display:none}.mn>summary::before{content:'▸ ';color:var(--amb2)}.mn[open]>summary::before{content:'▾ '}.mnc{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mnc h4{color:var(--mut);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:4px 0 2px}.mnc ul{list-style:none;margin:0;padding:0;columns:2}.mnc li{padding:1px 0;font-size:11px}
 .ft{color:var(--mut);font-size:11px;margin-top:12px}
 @media(max-width:700px){.hm td:first-child{width:auto}.tk{padding:8px}}
 </style>"""

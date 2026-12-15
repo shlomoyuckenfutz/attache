@@ -164,6 +164,7 @@ def ladder_rows(C):
         tags = list(L.get("tags") or [])
         note = L["note"] if plan_cur else f"{dlab(plan['for_session'])} plan level — " + L["note"]
         rows.append({"p": L["es"], "k": "T" if L.get("kind") == "T" and plan_cur else "L", "t": "PIVOT" if L.get("kind") == "T" and plan_cur else "PLAN", "lab": L["label"], "note": note,
+                     "m": bool(L.get("major", True)),  # no flag = major; only plan rows can be minor
                      "tags": tags + ([] if plan_cur else [f"plan {dlab(plan['for_session'])}"]), "w": 2.5 if L.get("kind") == "T" else 1})
     im = C.S["im"].get("symbols") or {}
     if C.im_ok and im.get("SPX"):
@@ -219,6 +220,7 @@ def ladder_window(C, rows):
     for r in keep:  # merge near-duplicates (within 3 ES points) into one row
         if out and abs(out[-1]["p"] - r["p"]) <= 3 and r["k"] not in ("T",) and out[-1]["k"] not in ("T",):
             o = out[-1]; o["note"] += " " + r["note"]; o["tags"] += [t for t in r["tags"] if t not in o["tags"]]
+            o["m"] = o.get("m", True) or r.get("m", True)
             if r["k"] == "L": o["k"], o["lab"] = "L", r["lab"]
             continue
         out.append(dict(r))
@@ -232,7 +234,7 @@ def ladder_h(rows):
 def esmap_data(C, rows, px, plan_cur):
     """Everything the ES MAP chart draws: today's ES 1-minute bars, every mapped level at its true ES price, the expected-range band."""
     lo, hi = px * 0.955, px * 1.045
-    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140]} for r in rows if r.get("t") and lo <= r["p"] <= hi]
+    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140], **({"m": 0} if not r.get("m", True) else {})} for r in rows if r.get("t") and lo <= r["p"] <= hi]
     nxt = C.next_session
     for ex, g in sorted((((C.S["board"].get("levels") or {}).get("SPX")) or {}).items()):
         if nxt and ex < nxt:
@@ -307,6 +309,8 @@ def build(S, now=None):
     for r in lrows:
         if r["k"] == "L":
             r["k"] = "R" if r["p"] > px else "S"
+    minor_rows = [r for r in lrows if not r.get("m", True)]  # shown in the "Minor levels" drop-down and behind the chart toggle
+    lrows = [r for r in lrows if r.get("m", True)]
     es_lab = C.es["label"] if C.es else "awaiting update"
     fresh = []
 
@@ -351,20 +355,28 @@ def build(S, now=None):
     fresh.append(("ES quote", es_lab + " (delayed)", "ok" if C.es else "old"))
 
     # ---- ES MAP
-    lad_rows = "".join(
-        f'<tr class="k{r["k"]}"><td class="lv">{E(r["lab"])}</td><td>{E(r["note"])}{"".join(f"<span class=tg>{E(t)}</span>" for t in r["tags"])}</td>'
-        f'<td class="r">{C.spy_of_es(r["p"]):.2f}</td><td class="r {"dn" if r["p"] < px else "up"}">{r["p"] - px:+.1f}</td></tr>' for r in lrows)
+    def lad_tr(r):
+        return (f'<tr class="k{r["k"]}"><td class="lv">{E(r["lab"])}</td><td>{E(r["note"])}{"".join(f"<span class=tg>{E(t)}</span>" for t in r["tags"])}</td>'
+                f'<td class="r">{C.spy_of_es(r["p"]):.2f}</td><td class="r {"dn" if r["p"] < px else "up"}">{r["p"] - px:+.1f}</td></tr>')
+    lad_rows = "".join(lad_tr(r) for r in lrows)
+    def mn_tbl(title, rs):
+        return (f'<div><h4>{title} ({len(rs)})</h4><div class="ux-tw"><table class="t"><thead><tr><th>ES</th><th>Why it matters</th><th class="r">SPY≈</th><th class="r">vs ES</th></tr></thead>'
+                f'<tbody>{"".join(lad_tr(r) for r in rs)}</tbody></table></div></div>') if rs else ""
+    mn_res = sorted([r for r in minor_rows if r["p"] > px], key=lambda r: -r["p"])
+    mn_sup = sorted([r for r in minor_rows if r["p"] <= px], key=lambda r: -r["p"])
+    minor_dd = (f'<details class="card esmn" id="esmn"><summary>Minor levels ({len(minor_rows)})</summary><div class="esmn-c">'
+                f'{mn_tbl("Resistances", mn_res)}{mn_tbl("Supports", mn_sup)}</div></details>') if minor_rows else ""
     bands_txt = []
     for key in ("daily", "weekly"):
         v = (im.get("SPX") or {}).get(key) or {}
         if C.im_ok and v.get("upper"):
             bands_txt.append(f'{dlab(v["expiry"])} SPX expected range in ES ({C.es_of_spx(v["lower"]):.0f}–{C.es_of_spx(v["upper"]):.0f})')
     ladder = sec("ladder", "ES MAP", "one ladder · plan + gamma + expected range + dark pool, all in ES points",
-      f'''<div class="two"><div class="card"><div class="esc" style="aspect-ratio:560/{ladder_h(lrows)}"><canvas role="img" aria-label="ES today with every mapped level"></canvas><button type="button" class="esc-more esc-up" hidden></button><button type="button" class="esc-more esc-dn" hidden></button><noscript>{ladder_svg(C, lrows, px)}</noscript></div>
+      f'''<div class="two"><div class="card"><label class="esc-tg"><input type="checkbox" class="esc-minor"> Show minor levels</label><div class="esc" style="aspect-ratio:560/{ladder_h(lrows)}"><canvas role="img" aria-label="ES today with every mapped level"></canvas><button type="button" class="esc-more esc-up" hidden></button><button type="button" class="esc-more esc-dn" hidden></button><noscript>{ladder_svg(C, lrows, px)}</noscript></div>
   <div class="lgw"><p class="lg lgs" aria-hidden="true"><span style="color:#22c7e8">▮</span> {E(" · ".join(bands_txt) or "expected range awaiting update")} · <span style="color:#a06ae0">▮</span> futures day range · dashed = gamma, expected range and dark pool · white = ES last</p><div class="lg esc-key"></div></div></div>
   <div class="card esr-card"><div class="esr-in"><div class="ux-tw esr"><table class="t esr-t"><thead><tr><th>ES</th><th>Why it matters</th><th class="r">SPY≈</th><th class="r">vs ES</th></tr></thead><tbody>{lad_rows}</tbody></table></div>
   <p class="lg esr-fn">ES = SPX {C.basis:+.1f} ({E(C.basis_note)}) · SPY = SPX ÷ {C.ratio:.4f} · conversions are approximate.</p>
-  <button class="ux-more esr-more" type="button" hidden></button></div></div></div>''',
+  <button class="ux-more esr-more" type="button" hidden></button></div></div></div>{minor_dd}''',
       (plan.get("asof_label", "") if plan_cur else f"levels as of the {dlab(C.tape_day) if C.tape_day else 'last'} close") + " · ES quote " + es_lab)
 
     # ---- SCENARIOS
@@ -481,7 +493,11 @@ def build(S, now=None):
     groups = [("levels", "LEVELS & PLANS"), ("gamma", "GAMMA & POSITIONING"), ("flow", "FLOW & DARK POOL"), ("macro", "MACRO & NEWS"), ("swing", "SWING & STRUCTURE")]
     tg = ""
     for g, gt in groups:
-        items = "".join(f'<div class="tp"><div class="tph"><b>{E(t["name"])}</b>{chip(t["status"])}</div><p>{E(t["text"])}</p><small>→ {E(t["where"])}</small></div>'
+        def minor_of(t):
+            m = t.get("minor") or {}
+            parts = "".join(f'<p><b>{ttl}</b> {E(m[k])}</p>' for ttl, k in (("Resistances", "resistances"), ("Supports", "supports")) if m.get(k))
+            return f'<details class="tpmn"><summary>Minor levels</summary>{parts}</details>' if parts else ""
+        items = "".join(f'<div class="tp"><div class="tph"><b>{E(t["name"])}</b>{chip(t["status"])}</div><p>{E(t["text"])}</p>{minor_of(t)}<small>→ {E(t["where"])}</small></div>'
                         for t in tp.get("items") or [] if t["group"] == g)
         if items:
             tg += f'<div class="tgrp"><h3>{gt}</h3><div class="tps">{items}</div></div>'

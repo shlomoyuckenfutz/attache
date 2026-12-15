@@ -200,12 +200,14 @@ def panels(quotes):
         # plan levels (plan is written in ES points)
         if fam in ("ES", "SPX", "SPY"):
             for l in kl:
+                if re.match(r"^(SPX|SPY|QQQ|NQ|VIX)\b", str(l.get("note") or "")):
+                    continue  # the plan also carries SPX / SPY / QQQ / NQ / VIX rows in their own units; only ES-point rows convert here
                 px = from_es(float(l["price"]), fam)
                 if px is None:
                     continue
                 note = clean(re.sub(r"\s*\(SPX [^)]*\)\s*\.?$", "", l.get("note") or ""))
                 note = re.sub(r"^ES [\d.,]+\s*", "", note)
-                f["plan"].append({"px": px, "es": l["price"], "role": role(l.get("note")), "note": note})
+                f["plan"].append({"px": px, "es": l["price"], "role": role(l.get("note")), "note": note, **({"major": False} if l.get("major") is False else {})})
         # gamma
         src = {"ES": "SPX", "NQ": "NDX"}.get(fam, fam)
         add = es_spx if fam == "ES" else nq_ndx if fam == "NQ" else 0

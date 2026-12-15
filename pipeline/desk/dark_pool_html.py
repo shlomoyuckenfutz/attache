@@ -29,12 +29,26 @@ def section_html():
         for spy in d["levels"]:
             spx = round(spy / SPY_PER_SPX, 2)
             rows.append({"spy": spy, "spx": spx, "es": round(spx + ES_MINUS_SPX, 2)})
-    tr = "".join(
-        f'<tr><td class="dp-spy">{html.escape(_fmt(r["spy"]))}</td>'
-        f'<td>{html.escape(_fmt(r["spx"]))}</td>'
-        f'<td>{html.escape(_fmt(r["es"]))}</td></tr>'
-        for r in rows
-    )
+    def trs(rs):
+        return "".join(
+            f'<tr><td class="dp-spy">{html.escape(_fmt(r["spy"]))}</td>'
+            f'<td>{html.escape(_fmt(r["spx"]))}</td>'
+            f'<td>{html.escape(_fmt(r["es"]))}</td></tr>'
+            for r in rs
+        )
+    # majors first: lines tagged minor sit in a collapsed drop-down, resistances and supports apart (no tag = major)
+    minors = [r for r in rows if r.get("tier") == "minor"]
+    rows = [r for r in rows if r.get("tier") != "minor"]
+    tr = trs(rows)
+    mn = ""
+    if minors:
+        spot = d.get("spot")
+        def tbl(ttl, rs):
+            return (f'<div><h4>{ttl} ({len(rs)})</h4><table class="dp-tbl"><thead><tr><th>SPY</th><th>SPX</th><th>ES</th></tr></thead>'
+                    f'<tbody>{trs(rs)}</tbody></table></div>') if rs else ""
+        up = [r for r in minors if spot is None or r["spy"] > spot]
+        dn = [r for r in minors if spot is not None and r["spy"] <= spot]
+        mn = f'<details class="mn"><summary>Minor levels ({len(minors)})</summary>{tbl("Resistances", up)}{tbl("Supports", dn)}</details>'
     return (
         '<section class="sec" id="spy-dark-pool-levels">'
         '<h2 style="background:#a855f7;color:#fff">SPY Dark Pool levels</h2>'
@@ -43,7 +57,7 @@ def section_html():
         '</p>'
         '<div class="dp-wrap"><table class="dp-tbl">'
         '<thead><tr><th>SPY</th><th>SPX</th><th>ES</th></tr></thead>'
-        f'<tbody>{tr}</tbody></table></div></section>'
+        f'<tbody>{tr}</tbody></table></div>{mn}</section>'
     )
 
 def _g(x):
@@ -70,4 +84,5 @@ CSS = """
 .dp-tbl td{color:#e6e0cc}
 .dp-tbl td.dp-spy{color:#c084fc;font-weight:600}
 .dp-tbl tr:nth-child(even) td{background:#0c0812}
+.mn{margin-top:6px;border-top:1px dashed #333}.mn>summary{cursor:pointer;color:#ffb000;font-size:11px;letter-spacing:.06em;padding:8px 0;min-height:36px;list-style:none}.mn>summary::-webkit-details-marker{display:none}.mn>summary::before{content:'▸ ';color:#a87400}.mn[open]>summary::before{content:'▾ '}.mn h4{color:#857d6a;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:6px 0 2px}
 """

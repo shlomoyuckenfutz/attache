@@ -81,6 +81,20 @@ def scrub_res(d):
     return d
 def clean(d): return re.sub(r"@@(.*?)@@", "", d).replace("shelf", "zone")
 
+# Major / minor split for every level list on the site. A level is major when the research hand-off flags it
+# major (zones always are), or when it is one of the session's own reference lines (day high / low / close,
+# week high / low), a wall or the flip. Consumers read the boolean "major"; a row without it counts as major,
+# so a view never hides a level it cannot classify.
+_SPECIAL = re.compile(r"^(?:(?:mon|tues|wednes|thurs|fri)day (?:high|low|close\b.*)|week (?:high|low))$", re.I)
+def research_major(it):
+    m = it.get("major")
+    if m is not None: return bool(m)
+    return bool(it.get("zone")) or "minor" not in str(it.get("label") or "").lower()
+def special_desc(desc):
+    return any(_SPECIAL.match(x.strip()) for x in clean(desc).split(", "))
+def near_any(p, xs, tol):
+    return any(abs(p - x) <= tol + 1e-9 for x in xs)
+
 
 def chart(sym, interval, rng, pre):
     url = f"https://2d45ab.feed.invalid/v8/finance/chart/{urllib.request.quote(sym)}?range={rng}&interval={interval}&includePrePost={'true' if pre else 'false'}"
@@ -220,10 +234,12 @@ def main():
         for e in ex.get("es", []):
             extras[e["side"]].append(e)
     conv = {"ES": lambda x: x, "SPX": lambda x: x - basis, "SPY": lambda x: (x - basis) * spy_per_spx}
+    MAJ = {"ES": [], "SPX": [], "SPY": []}  # prices flagged major by the hand-offs, in each instrument's own units
     for side, tgt in (("above", above), ("below", below)):
         for e in extras[side]:
             for k in ("ES", "SPX", "SPY"):
                 lo = conv[k](e["lo"]); label = e["label"]
+                if research_major({"major": e.get("major"), "zone": e.get("hi"), "label": label}): MAJ[k].append(lo)
                 if e.get("hi"):
                     hi = conv[k](e["hi"])
                     rng = f"{fp(lo)}-{str(int(e['hi']))[-2:]}" if k == "ES" else f"{fmtpx(k, lo)}-{fmtpx(k, hi)}"
@@ -243,6 +259,7 @@ def main():
         if not lab: continue
         for k in ("ES", "SPX", "SPY"):
             plo = conv[k](lo); l2 = lab
+            if research_major(it): MAJ[k].append(plo)
             if hi:
                 rng = f"{fp(plo)}-{str(int(hi))[-2:]}" if k == "ES" else f"{fmtpx(k, plo)}-{fmtpx(k, conv[k](hi))}"
                 l2 = f"@@{rng}@@{lab}"
@@ -279,6 +296,10 @@ def main():
     if vwl and vwl < v["l"] - 0.05: vdn.append((vwl, "week low"))
     vup = merge(vup + vres["up"], TOL["VIX"]); vdn = merge(vdn + vres["dn"], TOL["VIX"])
 
+    def is_major(k, p, desc):
+        if k not in MAJ: return True  # NQ / QQQ / VIX carry only the session's own reference lines
+        return special_desc(desc) or near_any(p, MAJ[k], TOL[k])
+
     def key_rows(k):
         rows = []
         for side in ("above", "below"):
@@ -290,21 +311,21 @@ def main():
                 cs = ""
                 if k == "ES": cs = f" (SPX {p - basis:.2f} · SPY {(p - basis) * spy_per_spx:.2f})"
                 elif k == "NQ": cs = f" (QQQ {p / nq_per_qqq:.2f})"
-                rows.append({"price": round(p, 2), "note": f"{k} {m.group(1) if m else fmtpx(k, p)} {word} — {desc}{cs}."})
+                rows.append({"price": round(p, 2), "major": is_major(k, p, d), "note": f"{k} {m.group(1) if m else fmtpx(k, p)} {word} — {desc}{cs}."})
         w = wls.get(k)
         if w:
             for key, nm in (("cw", "call wall"), ("pw", "put wall")):
                 if w.get(key) is not None:
                     pos = "resistance" if w[key] > cl[k] else "support"
                     if nm == "put wall": pos = "support"
-                    rows.append({"price": round(w[key], 2), "note": f"{k} {fmtpx(k, w[key])} {pos} — {nm}."})
-            if w.get("flip"): rows.append({"price": round(w["flip"], 2), "note": f"{k} {fmtpx(k, w['flip'])} pivot — GEX flip ({'negative' if (w.get('net') or 0) < 0 else 'positive'} gamma below it)."})
+                    rows.append({"price": round(w[key], 2), "major": True, "note": f"{k} {fmtpx(k, w[key])} {pos} — {nm}."})
+            if w.get("flip"): rows.append({"price": round(w["flip"], 2), "major": True, "note": f"{k} {fmtpx(k, w['flip'])} pivot — GEX flip ({'negative' if (w.get('net') or 0) < 0 else 'positive'} gamma below it)."})
         return rows
     keyl = []
     for k in ("ES", "SPX", "SPY", "NQ", "QQQ"): keyl += key_rows(k)
-    for p, d in vup: keyl.append({"price": round(p, 2), "note": f"VIX {p:.2f} resistance — {d}."})
-    keyl.append({"price": round(vc, 2), "note": f"VIX {vc:.2f} pivot — {refname} close."})
-    for p, d in vdn: keyl.append({"price": round(p, 2), "note": f"VIX {p:.2f} support — {d}."})
+    for p, d in vup: keyl.append({"price": round(p, 2), "major": True, "note": f"VIX {p:.2f} resistance — {d}."})
+    keyl.append({"price": round(vc, 2), "major": True, "note": f"VIX {vc:.2f} pivot — {refname} close."})
+    for p, d in vdn: keyl.append({"price": round(p, 2), "major": True, "note": f"VIX {p:.2f} support — {d}."})
 
     es = rd["ES"]; c_es = cl["ES"]
     pxspx = S["SPX"].dclose.get(prev, rd["SPX"]["c"])
@@ -401,11 +422,11 @@ def main():
     for side in ("above", "below"):
         for p, d in LV["ES"][side]:
             desc = clean(d)
-            lv_es.append({"es": round(p, 2), "kind": "T" if ("close" in desc and side == "below") else "L", "label": fp(p), "note": desc[0].upper() + desc[1:] + ".", "tags": []})
+            lv_es.append({"es": round(p, 2), "kind": "T" if ("close" in desc and side == "below") else "L", "label": fp(p), "major": is_major("ES", p, d), "note": desc[0].upper() + desc[1:] + ".", "tags": []})
     w = wls["ES"]
     if w:
         for key, nm in (("cw", "Call wall."), ("pw", "Put wall."), ("flip", "GEX flip.")):
-            if w.get(key): lv_es.append({"es": round(w[key], 2), "kind": "L", "label": fp(w[key]), "note": nm, "tags": ["gamma"]})
+            if w.get(key): lv_es.append({"es": round(w[key], 2), "kind": "L", "label": fp(w[key]), "major": True, "note": nm, "tags": ["gamma"]})
     lv_es.sort(key=lambda x: -x["es"])
     ups = [x["es"] for x in sorted(lv_es, key=lambda x: x["es"]) if x["es"] > c_es][:6]
     dns = [x["es"] for x in sorted(lv_es, key=lambda x: -x["es"]) if x["es"] < c_es][:6]
@@ -476,10 +497,12 @@ def build_topics(*, sess, ref, refname, asof, c_es, settle, cl, rd, ext, LV, ups
         if z: return float(z[0])
         return float(str(i["price"]).split("-")[0])
     items = []
-    def add(group, name, text, where, status="fresh"):
+    def add(group, name, text, where, status="fresh", minor=None):
         text = re.sub(r"\s+", " ", text).strip()
         if _BAD.search(text) or _BAD.search(name): return
-        items.append({"group": group, "name": name, "status": status, "text": text, "where": where})
+        it = {"group": group, "name": name, "status": status, "text": text, "where": where}
+        if minor and (minor.get("supports") or minor.get("resistances")): it["minor"] = minor  # shown in a collapsed "Minor levels" drop-down
+        items.append(it)
     def near(k, side, n):
         rows = sorted([x for x in LV[k][side] if abs(x[0] - cl[k]) > 0.02], key=lambda x: abs(x[0] - cl[k]))[:n]
         return sorted([p for p, _ in rows], reverse=(side != "above"))
@@ -495,10 +518,12 @@ def build_topics(*, sess, ref, refname, asof, c_es, settle, cl, rd, ext, LV, ups
         def zt(it):
             z = it.get("zone")
             return f"{int(z[0])}-{str(int(z[1]))[-2:]}" if z else fp(pv(it))
-        rs = [zt(i) for i in sorted(rl, key=lambda i: -pv(i)) if i["type"].startswith("resistance")]
-        sp = [zt(i) for i in sorted(rl, key=lambda i: -pv(i)) if i["type"].startswith("support")]
+        def side(ty, major):
+            return [zt(i) for i in sorted(rl, key=lambda i: -pv(i)) if i["type"].startswith(ty) and research_major(i) == major]
+        rs, sp = side("resistance", True), side("support", True)
+        mn = {"resistances": " · ".join(side("resistance", False)), "supports": " · ".join(side("support", False))}
         bs = " ".join(re.split(r"(?<=[.!?])\s+", rbias)[:2]) if rbias else ""
-        add("levels", "Research key ES levels", f"Resistance {' · '.join(rs)}; support {' · '.join(sp)}. {bs}".strip(), "Plan · Key levels")
+        add("levels", "Research key ES levels", f"Major resistance {' · '.join(rs)}; major support {' · '.join(sp)}. {bs}".strip(), "Plan · Key levels", minor=mn)
     add("levels", "SPY / QQQ pivot grids",
         f"SPY {cl['SPY']:.2f}: above {lst('SPY', near('SPY', 'above', 3))}; below {lst('SPY', near('SPY', 'below', 3))}. QQQ {cl['QQQ']:.2f}: above {lst('QQQ', near('QQQ', 'above', 3))}; below {lst('QQQ', near('QQQ', 'below', 3))}.", "Plan · SPY / QQQ")
 
