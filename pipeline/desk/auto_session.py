@@ -61,6 +61,7 @@ def friday(d): return monday(d) + timedelta(4)
 def dl(d): return f"{d.month}/{d.day}"
 def dlab(d): return f"{d:%a} {d.month}/{d.day}"
 def fp(x, nd=2):
+    if x is None: return "—"
     s = f"{x:.{nd}f}"
     return s.rstrip("0").rstrip(".") if "." in s else s
 def fmtpx(inst, p):
@@ -338,9 +339,17 @@ def main():
         w = wls.get(k)
         if not w or w.get("cw") is None: return ""
         reg = "- gamma" if (w.get("net") or 0) < 0 else "+ gamma"
-        if k == "ES": return f"Call wall {w['cw']:.2f} · Put wall {w['pw']:.2f} · GEX flip {w['flip']:.2f} ({reg})"
-        if k == "NQ": return f"Call wall {w['cw']:.2f} (QQQ {fp(walls['QQQ']['cw'])}) · Put wall {w['pw']:.2f} (QQQ {fp(walls['QQQ']['pw'])}) · GEX flip {w['flip']:.2f} (QQQ {fp(walls['QQQ']['flip'])}) ({reg})"
-        return f"Call wall {fp(w['cw'])} · Put wall {fp(w['pw'])} · GEX flip {fp(w['flip'])} ({reg})"
+        def f2(x): return f"{x:.2f}" if x is not None else None
+        if k == "NQ":
+            q = walls.get("QQQ") or {}
+            parts = [(f"Call wall {f2(w['cw'])} (QQQ {fp(q.get('cw'))})" if w.get("cw") is not None else None),
+                     (f"Put wall {f2(w['pw'])} (QQQ {fp(q.get('pw'))})" if w.get("pw") is not None else None),
+                     (f"GEX flip {f2(w['flip'])} (QQQ {fp(q.get('flip'))})" if w.get("flip") is not None else None)]
+        else:
+            ff = f2 if k == "ES" else fp
+            parts = [(f"Call wall {ff(w['cw'])}" if w.get("cw") is not None else None), (f"Put wall {ff(w['pw'])}" if w.get("pw") is not None else None),
+                     (f"GEX flip {ff(w['flip'])}" if w.get("flip") is not None else None)]
+        return " · ".join(x for x in parts if x) + f" ({reg})"
 
     revs = research.get("events") or []
     def evs(d):
@@ -506,12 +515,12 @@ def build_topics(*, sess, ref, refname, asof, c_es, settle, cl, rd, ext, LV, ups
         a_ = (tick.get("SPX") or {}).get("all") or {}
         add("gamma", "Dealer gamma board",
             f"SPX call wall {fp(w['cw'])}, put wall {fp(w['pw'])}, flip {fp(w['flip'])}, net {net_s(w)} ({'negative' if (w.get('net') or 0) < 0 else 'positive'} gamma: moves can run)"
-            + (f", magnet {fp(a_['magnet'])}" if a_.get("magnet") else "") + f". In ES terms: walls {fp(w['cw'] + basis)} / {fp(w['pw'] + basis)}, flip {fp(w['flip'] + basis)}."
+            + (f", magnet {fp(a_['magnet'])}" if a_.get("magnet") else "") + f". In ES terms: walls {fp(w['cw'] + basis)} / {fp(w['pw'] + basis)}" + (f", flip {fp(w['flip'] + basis)}" if w.get('flip') is not None else "") + "."
             + (" Hand-set levels." if w.get("src") == "override" else f" Free options read {gtime} PT."), "Gamma Map")
     parts = []
     for k in ("SPY", "QQQ"):
         wk = walls.get(k) or {}
-        if wk.get("cw") is not None: parts.append(f"{k} call wall {fp(wk['cw'])}, put wall {fp(wk['pw'])}, flip {fp(wk['flip'])}, net {net_s(wk)}")
+        if wk.get("cw") is not None: parts.append(f"{k} call wall {fp(wk['cw'])}, put wall {fp(wk['pw'])}" + (f", flip {fp(wk['flip'])}" if wk.get('flip') is not None else "") + f", net {net_s(wk)}")
     if parts:
         st = any(stale_of(k) for k in ("SPY", "QQQ"))
         add("gamma", "SPY / QQQ net GEX", "; ".join(parts) + "." + (" Free chain was unavailable at the last pull: these two read from the last good chain, not live." if st else ""),
