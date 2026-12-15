@@ -145,65 +145,134 @@ def _cap(s):
         return 0.0
 
 
-def cal(start, days=42):
-    """Earnings, dividends and splits per weekday from start; IPOs for this and next month."""
-    out = {"days": {}, "ipos": []}
-    d = start
-    ok = 0
-    deadline = time.time() + CAL_BUDGET_S
-    for i in range(days):
-        if time.time() > deadline:
-            # out of time: keep the last good calendar rather than hold up the whole build
-            return None
-        if d.weekday() < 5:
-            ds = d.isoformat()
-            day = {}
-            try:
-                j = _get(f"{NQ}/calendar/earnings?date={ds}", timeout=12)
-                rows = ((j.get("data") or {}).get("rows")) or []
-                er = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "t": {"time-pre-market": "pre", "time-after-hours": "post"}.get(r.get("time"), ""),
-                       "cap": _cap(r.get("marketCap")), "eps": r.get("epsForecast") or ""} for r in rows if r.get("symbol")]
-                er.sort(key=lambda r: -r["cap"])
-                day["e_n"] = len(er)
-                day["e"] = er[:40]
-                ok += 1
-            except Exception:
-                pass
-            try:
-                j = _get(f"{NQ}/calendar/dividends?date={ds}", timeout=12)
-                rows = (((j.get("data") or {}).get("calendar") or {}).get("rows")) or []
-                dv = [{"s": r.get("symbol"), "n": (r.get("companyName") or "")[:40], "amt": r.get("dividend_Rate"), "pay": r.get("payment_Date")} for r in rows if r.get("symbol")]
-                day["d_n"] = len(dv)
-                day["d"] = dv[:25]
-            except Exception:
-                pass
-            try:
-                j = _get(f"{NQ}/calendar/splits?date={ds}", timeout=12)
-                rows = ((j.get("data") or {}).get("rows")) or []
-                sp = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "r": r.get("ratio"), "eff": r.get("executionDate")} for r in rows if r.get("symbol")]
-                sp = [x for x in sp if x["eff"] and _mdy(x["eff"]) == ds]
-                if sp:
-                    day["s"] = sp
-            except Exception:
-                pass
-            if day:
-                out["days"][ds] = day
-            time.sleep(0.15)
-        d += timedelta(days=1)
-    for mo in {start.strftime("%Y-%m"), (start.replace(day=28) + timedelta(days=5)).strftime("%Y-%m")}:
+def _cal_day(ds):
+    """One weekday's earnings, dividends and splits (12s per request)."""
+    day = {}
+    ok = False
+    try:
+        j = _get(f"{NQ}/calendar/earnings?date={ds}", timeout=12)
+        rows = ((j.get("data") or {}).get("rows")) or []
+        er = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "t": {"time-pre-market": "pre", "time-after-hours": "post"}.get(r.get("time"), ""),
+               "cap": _cap(r.get("marketCap")), "eps": r.get("epsForecast") or ""} for r in rows if r.get("symbol")]
+        er.sort(key=lambda r: -r["cap"])
+        day["e_n"] = len(er)
+        day["e"] = er[:40]
+        ok = True
+    except Exception:
+        pass
+    try:
+        j = _get(f"{NQ}/calendar/dividends?date={ds}", timeout=12)
+        rows = (((j.get("data") or {}).get("calendar") or {}).get("rows")) or []
+        dv = [{"s": r.get("symbol"), "n": (r.get("companyName") or "")[:40], "amt": r.get("dividend_Rate"), "pay": r.get("payment_Date")} for r in rows if r.get("symbol")]
+        day["d_n"] = len(dv)
+        day["d"] = dv[:25]
+    except Exception:
+        pass
+    try:
+        j = _get(f"{NQ}/calendar/splits?date={ds}", timeout=12)
+        rows = ((j.get("data") or {}).get("rows")) or []
+        sp = [{"s": r.get("symbol"), "n": (r.get("name") or "")[:40], "r": r.get("ratio"), "eff": r.get("executionDate")} for r in rows if r.get("symbol")]
+        sp = [x for x in sp if x["eff"] and _mdy(x["eff"]) == ds]
+        if sp:
+            day["s"] = sp
+    except Exception:
+        pass
+    return ds, day, ok
+
+
+# US releases worth a row on the terminal calendar (the source lists every sub-series; keep the market movers)
+ECON_KEEP = re.compile(r"(?i)\b(cpi|ppi|pce|gdp|nonfarm|payrolls|unemployment rate|jobless claims|retail sales|ism|s&p global (manufacturing|services) pmi|"
+                       r"industrial production|housing starts|existing home sales|new home sales|pending home sales|michigan consumer sentiment|"
+                       r"empire state|philadelphia fed manufacturing|durable goods|jolts|fomc|fed chair|interest rate decision|crude oil inventories|"
+                       r"consumer confidence|adp)\b")
+ECON_HI = re.compile(r"(?i)\b(cpi|pce|gdp|nonfarm|payrolls|fomc|interest rate decision|fed chair|retail sales|ppi)\b")
+ECON_DATE_SHIFT = 1  # the source files a day's releases under the following date (checked 2026-12-15: ?date=12-16 returns Tue 12/15)
+
+
+def econ(start, days=14):
+    """US economic releases per weekday from start, times converted ET -> PT. Returns [] when the source gives nothing."""
+    out, seen = [], set()
+    days_l = [start + timedelta(days=i) for i in range(days) if (start + timedelta(days=i)).weekday() < 5]
+    def one(d):
         try:
-            j = _get(f"{NQ}/ipo/calendar?date={mo}", timeout=12)
-            data = j.get("data") or {}
-            for kind in ("upcoming", "priced"):
-                blk = data.get(kind) or {}
-                rows = (blk.get("upcomingTable") or blk).get("rows") if isinstance(blk, dict) else None
-                for r in rows or []:
-                    dt = r.get("expectedPriceDate") or r.get("pricedDate")
-                    out["ipos"].append({"s": r.get("proposedTickerSymbol"), "n": (r.get("companyName") or "")[:40], "d": _mdy(dt) if dt else None,
-                                        "px": r.get("proposedSharePrice"), "x": r.get("proposedExchange"), "kind": kind})
+            j = _get(f"{NQ}/calendar/economicevents?date={(d + timedelta(days=ECON_DATE_SHIFT)).isoformat()}", timeout=12)
+            return d, ((j.get("data") or {}).get("rows")) or []
         except Exception:
-            pass
-    return out if ok else None
+            return d, None
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res = list(ex.map(one, days_l))
+    for d, rows in res:
+        for r in rows or []:
+            if "united states" not in str(r.get("country") or "").lower():
+                continue
+            nm = re.sub(r"\s+", " ", str(r.get("eventName") or "")).strip()
+            if not nm or not ECON_KEEP.search(nm):
+                continue
+            base = re.sub(r"(?i)\s*\((mom|yoy|qoq)\)|\s+(mom|yoy|qoq)$", "", nm)
+            k = (d.isoformat(), base.lower())
+            if k in seen:
+                continue
+            seen.add(k)
+            pt = ""
+            m = re.match(r"^(\d{1,2}):(\d{2})$", str(r.get("gmt") or "").strip())
+            if m:
+                h = (int(m.group(1)) - 3) % 24
+                pt = f"{(h % 12) or 12}:{m.group(2)} {'AM' if h < 12 else 'PM'} PT"
+            det = []
+            for lab, f in (("actual", "actual"), ("consensus", "consensus"), ("prior", "previous")):
+                v = re.sub(r"&nbsp;|\s", "", str(r.get(f) or ""))
+                if v:
+                    det.append(f"{lab} {v}")
+            out.append({"date": d.isoformat(), "pt": pt, "name": base, "detail": " · ".join(det), "hi": bool(ECON_HI.search(base))})
+    def _key(c):
+        m = re.match(r"(\d+):(\d+) (AM|PM)", c["pt"] or "")
+        t = ((int(m.group(1)) % 12) + (12 if m.group(3) == "PM" else 0)) * 60 + int(m.group(2)) if m else 9999
+        return (c["date"], t)
+    return sorted(out, key=_key)
+
+
+def cal(start, days=42):
+    """Earnings, dividends and splits per weekday from start; IPOs for this and next month.
+    Days are pulled in parallel inside CAL_BUDGET_S. A slow source returns the days it finished (nearest first) instead of nothing."""
+    from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+    out = {"days": {}, "ipos": []}
+    deadline = time.time() + CAL_BUDGET_S
+    wd = [(start + timedelta(days=i)).isoformat() for i in range(days) if (start + timedelta(days=i)).weekday() < 5]
+    ok = 0
+    ex = ThreadPoolExecutor(max_workers=8)
+    try:
+        pend = {ex.submit(_cal_day, ds) for ds in wd}
+        while pend and time.time() < deadline:
+            done, pend = wait(pend, timeout=max(0.1, deadline - time.time()), return_when=FIRST_COMPLETED)
+            for f in done:
+                ds, day, good = f.result()
+                if day:
+                    out["days"][ds] = day
+                ok += good
+        for mo in {start.strftime("%Y-%m"), (start.replace(day=28) + timedelta(days=5)).strftime("%Y-%m")}:
+            if time.time() > deadline:
+                break
+            try:
+                j = _get(f"{NQ}/ipo/calendar?date={mo}", timeout=12)
+                data = j.get("data") or {}
+                for kind in ("upcoming", "priced"):
+                    blk = data.get(kind) or {}
+                    rows = (blk.get("upcomingTable") or blk).get("rows") if isinstance(blk, dict) else None
+                    for r in rows or []:
+                        dt = r.get("expectedPriceDate") or r.get("pricedDate")
+                        out["ipos"].append({"s": r.get("proposedTickerSymbol"), "n": (r.get("companyName") or "")[:40], "d": _mdy(dt) if dt else None,
+                                            "px": r.get("proposedSharePrice"), "x": r.get("proposedExchange"), "kind": kind})
+            except Exception:
+                pass
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    # keep a partial pull only if it reaches at least the current week (the first five weekdays)
+    if not ok or not all(ds in out["days"] for ds in wd[:5]):
+        return None
+    out["days"] = dict(sorted(out["days"].items()))
+    out["partial"] = len(out["days"]) < len(wd)
+    return out
 
 
 def _mdy(s):

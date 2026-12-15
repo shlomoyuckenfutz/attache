@@ -821,7 +821,13 @@ def main():
                         if f in dd:
                             dd[f] = clean_rows(dd[f], ("n", "s"))
                 cl["ipos"] = clean_rows(cl["ipos"], ("n", "s"))
-                cl["econ"] = P.get("cal") or []
+                try:
+                    ev = PC.econ(now.date() - timedelta(days=now.weekday()), 12)
+                except Exception:
+                    ev = []
+                have = {(e.get("date"), str(e.get("name") or "").lower()) for e in ev}
+                cl["econ"] = sorted(ev + [c for c in (P.get("cal") or []) if (c.get("date"), str(c.get("name") or "").lower()) not in have],
+                                    key=lambda c: (c.get("date") or "", c.get("pt") or ""))
                 if twrite("v_cal.json", {"gen": gen, **cl}):
                     state["cal"] = gen; built.append("cal")
     except Exception as e:
