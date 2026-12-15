@@ -31,15 +31,16 @@ function __attacheCore(KN,GW,LU){
   var ok={r:null,p:null};
   function ownerKey(){var r=owner();if(!r)return null;if(ok.r!==r){ok.r=r;ok.p=crypto.subtle.importKey("raw",b64d(r),"AES-GCM",false,["encrypt","decrypt"])}return ok.p}
   function imp(raw){return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"])}
-  var pend={};
-  function ask(ds){
+  var pend={},Q=Promise.resolve();
+  function ask(ds){var p=Q.then(function(){return ask1(ds)});Q=p.then(null,function(){});return p}
+  function ask1(ds){
     var g=gs();if(!GW||!g||!g.t)return Promise.reject(new Error("gate"));
     return F(GW+"/key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({t:g.t,d:ds})}).then(function(r){
       if(r.status===401||r.status===403){ss(null);try{localStorage.removeItem("attache.td")}catch(e){}throw new Error("gate")}
       if(!r.ok)throw new Error("busy");
       return r.json();
     }).then(function(j){
-      var g2=gs()||g;g2.k=g2.k||{};for(var d in j.keys||{})g2.k[d]=j.keys[d];g2.tier=j.tier;g2.c=today();ss(g2);
+      var g2=gs()||g;if(j.t)g2.t=j.t;g2.k=g2.k||{};for(var d in j.keys||{})g2.k[d]=j.keys[d];g2.tier=j.tier;g2.c=today();ss(g2);
       if(j.td){try{localStorage.setItem("attache.td",j.td);sessionStorage.setItem("bba",j.td)}catch(e){}}
       return g2;
     });
