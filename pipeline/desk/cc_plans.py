@@ -92,17 +92,24 @@ def pick_plan(dir_: Path, now: datetime):
             continue
         if dd not in files or p.stem == dd.isoformat():
             files[dd] = data
-    past = [d for d in files if d <= tgt]
-    d = max(past) if past else (A.next_td(tgt) if A.next_td(tgt) in files else None)
+    nxt = A.next_td(tgt)
+    past = [d for d in files if d <= tgt]          # the target session, else the newest earlier plan
+    ahead = [d for d in files if d > nxt]          # two or more sessions ahead: shown only as "Last updated"
+    if past: d = max(past)
+    elif nxt in files: d = nxt                    # posted early for the session after the target
+    else: d = min(ahead) if ahead else None
     if d is None:
         return None, None
     return files[d], d
 
 
 def plan_current(plan_day: date, now: datetime) -> bool:
-    """Current only for the target session (today until its close, otherwise the next trading day), and only until
-    that session closes. A plan two or more sessions ahead is shown as "Last updated", never as current."""
-    return plan_day is not None and plan_day == target_session(now) and now < session_close(plan_day)
+    """Current when the plan is for the target session (today until its close, otherwise the next trading day)
+    or for the session after the target session, and only until the plan's own session closes.
+    A plan two or more sessions ahead of the target is shown as "Last updated", never as current."""
+    if plan_day is None: return False
+    tgt = target_session(now)
+    return plan_day in (tgt, A.next_td(tgt)) and now < session_close(plan_day)
 
 
 # ------------------------------------------------------------------ formatting

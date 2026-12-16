@@ -354,6 +354,33 @@ _HANDLE = re.compile(r"(?<![\w@])@[A-Za-z0-9_.]{2,}")
 _CHAT = re.compile(r"\bdiscord\b", re.I)
 
 
+
+_ATTRIB_PAREN = re.compile(r"\s*[\(\[]\s*(?:(?:via|per)\b|@)[^)\]]*[\)\]]", re.I)
+_ATTRIB_PHRASE = re.compile(r"\s*(?:[,\u00b7;\-]\s*)?\b(?:via|per)\s+@?[^\s,;:()\[\]]+", re.I)
+_ORPHAN_ATTRIB = re.compile(r"\s*(?:[,\u00b7;\-]\s*)?\b(?:via|per)\b(?=\s*(?:$|[,;:()\[\]]))", re.I)
+_POSSESSIVE = re.compile(r"(?<![\w'])['\u2019]s\b")
+
+
+def strip_attribution(s: str) -> str:
+    """Drop whole attribution phrases: '(via X)', '[per X]', '(@X on ...)', 'via X', 'per X', 'per X on Y',
+    and any 'via' / 'per' left standing alone once a name was removed."""
+    if not s: return s
+    s = _ATTRIB_PAREN.sub("", s)
+    s = _ATTRIB_PHRASE.sub("", s)
+    return s
+
+
+def tidy(s: str) -> str:
+    s = _ORPHAN_ATTRIB.sub("", s)
+    s = _POSSESSIVE.sub("", s)
+    s = re.sub(r"\s+\b(?:on|from|by)\b\s*(?=$|[,;:.)\]])", "", s, flags=re.I)  # dangling connector after a removed name
+    s = re.sub(r"\(\s*(?:on|from|by|at)?\s*\)|\[\s*\]", "", s)
+    s = re.sub(r"\s+([,;:.])", r"\1", s)
+    s = re.sub(r"([,;:\u00b7])(?:\s*[,;:\u00b7])+", r"\1", s)
+    s = re.sub(r"^[\s,;:\-\u2013\u00b7]+|[\s,;:\-\u2013\u00b7]+$", "", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
 def _guard():
     try:
         sys.path.insert(0, str(HERE))
@@ -367,6 +394,7 @@ def scrub_text(s: str) -> str:
     """Remove @handles, the chat-platform word, and every banned name (plain list when readable, salted hashes
     otherwise, via name_guard). Never logs what was removed."""
     if not s: return s
+    s = strip_attribution(s)
     s = _HANDLE.sub("", s)
     s = _CHAT.sub("", s)
     g = _guard()
@@ -384,10 +412,7 @@ def scrub_text(s: str) -> str:
                         drop.update(words[k] for k in range(a, b + 1))
             toks = [x for i, x in enumerate(toks) if i not in drop]
             s = "".join(toks)
-    s = re.sub(r"\(\s*\)|\[\s*\]", "", s)
-    s = re.sub(r"\s+([,;.])", r"\1", s)
-    s = re.sub(r"^[\s,;:\-\u2013]+|[\s,;:\-\u2013]+$", "", s)
-    return re.sub(r"\s{2,}", " ", s).strip()
+    return tidy(s)
 
 
 def scrub_plan(plan: dict) -> dict:
@@ -417,6 +442,7 @@ def main(argv=None):
         if str(research.get("session_date", d))[:10] != d: research = None
     except Exception:
         research = None
+    text = "\n".join(scrub_text(ln) if ln.strip() else ln for ln in text.splitlines())
     plan = scrub_plan(parse(text, d, research))
     plan["generated_at"] = datetime.fromtimestamp(p.stat().st_mtime, PT).isoformat(timespec="seconds")
     out = Path(a.out) / f"{d}.json"
