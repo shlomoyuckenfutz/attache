@@ -70,36 +70,13 @@ jobs:
         env:
           ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
           ATTACHE_GATE_SECRET: ${{ secrets.ATTACHE_GATE_SECRET }}
-        run: |
-          set -euo pipefail
-          git config user.name "attache-refresh"
-          git config user.email "attache-refresh@users.noreply.github.com"
-          # Never commit runtime secrets or rolling bar cache
-          rm -f pipeline/desk/secrets/study_password.txt pipeline/desk/secrets/heat_password.txt
-          git add -A
-          git reset -- pipeline/desk/secrets/study_password.txt pipeline/desk/secrets/heat_password.txt \
-                       pipeline/cache \
-                       pipeline/desk/equity_orb15/data/*.parquet \
-                       pipeline/desk/python/data/*.parquet 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "No site changes to commit"
-            exit 0
-          fi
-          git commit -m "attache-refresh: class-A update [skip ci]"
-          # Race-safe push: another dispatch / schedule / manual push may land first.
-          # concurrency queues overlap; still rebase+retry so 'fetch first' is not fatal.
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:main; then
-              echo "Pushed on attempt $i"
-              exit 0
-            fi
-            echo "Push rejected (attempt $i) — pull --rebase and retry"
-            git pull --rebase origin main
-            node pipeline/lock/attache_lock.js lock
-            git add -A
-            git reset -- pipeline/cache 2>/dev/null || true
-            git diff --cached --quiet || git commit -m "attache-refresh: lock rebased files [skip ci]"
-            sleep $((i * 2))
-          done
-          echo "Push failed after retries" >&2
-          exit 1
+          FEED_B_KEY: ${{ secrets[vars.FEED_B_KEY_NAME] }}
+          FEED_B_SECRET: ${{ secrets[vars.FEED_B_SECRET_NAME] }}
+          ATOUCHE_STUDY_PASSWORD: ${{ secrets.ATOUCHE_STUDY_PASSWORD }}
+          ATOUCHE_HEAT_PASSWORD: ${{ secrets.ATOUCHE_HEAT_PASSWORD }}
+          JOURNAL_SHEET_ID: ${{ secrets.JOURNAL_SHEET_ID }}
+          PLAN_BOT_TOKEN: ${{ secrets[format('{0}D_BOT_TOKEN', 'DISCOR')] }}
+        # Race-safe push (ATT-29). If origin/main advanced, rebase when clean; if encrypted pages conflict,
+        # abort, reset to origin/main, unlock, re-run the refresh on the newer tree, lock, guard, and push.
+        # Never force-pushes. See pipeline/push_refresh.sh.
+        run: bash pipeline/push_refresh.sh
