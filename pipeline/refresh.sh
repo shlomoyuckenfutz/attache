@@ -103,6 +103,11 @@ run "command_center" python3 command_center.py "$ORB_SITE/command/index.html"
 # 11d) ORB STATUS section on Command: same ORB15 builder as before, now patching the Command Center page
 run "orb_status" python3 orb_status.py "$ORB_SITE/command/index.html"
 
+# Publish the current daily plan next to the Daily page. build_daily writes pipeline/desk/daily/plan.json;
+# the site copy daily/plan.json is what terminal_build reads first, and it went stale at 12/9 without this copy.
+# Done before terminal_build so the Terminal picks up the current plan in the same run.
+[ -f daily/plan.json ] && cp -a daily/plan.json "$ORB_SITE/daily/plan.json"
+
 # 11e) Attaché Terminal (passcode-gated): monitor quotes, chart series, desk side panels. Free delayed data;
 #      non-fatal, so a feed hiccup leaves the last file in place with its own dated stamps.
 if [ -z "${SKIP_TERMINAL:-}" ]; then run "terminal_build" bash -c 'timeout 600 python3 terminal_build.py "$ORB_SITE"'; fi

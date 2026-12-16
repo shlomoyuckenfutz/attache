@@ -57,6 +57,16 @@ def section_html():
     rows = [r for r in rows if r.get("tier") != "minor"]
     tr = trs(rows)
     mn = ""
+    # the line list is carried until a new print replaces it; show its own date so it does not read as current
+    upd = str(d.get("updated") or "")[:10]
+    updated_lbl = ""
+    if upd:
+        try:
+            from datetime import date as _date
+            wd = _date.fromisoformat(upd).strftime("%a")
+            updated_lbl = f" · lines current through {wd} {html.escape(_md(upd))} close"
+        except ValueError:
+            updated_lbl = f" · lines current through {html.escape(upd)}"
     if minors:
         spot = current_spy_spot(d)
         def tbl(ttl, rs):
@@ -64,7 +74,7 @@ def section_html():
                     f'<tbody>{trs(rs)}</tbody></table></div>') if rs else ""
         up = [r for r in minors if spot is None or r["spy"] > spot]
         dn = [r for r in minors if spot is not None and r["spy"] <= spot]
-        mn = f'<details class="mn"><summary>Minor levels ({len(minors)})</summary>{tbl("Resistances", up)}{tbl("Supports", dn)}</details>'
+        mn = f'<details class="mn"><summary>Minor levels ({len(minors)}){updated_lbl}</summary>{tbl("Resistances", up)}{tbl("Supports", dn)}</details>'
     return (
         '<section class="sec" id="spy-dark-pool-levels">'
         '<h2 style="background:#a855f7;color:#fff">SPY Dark Pool levels</h2>'
