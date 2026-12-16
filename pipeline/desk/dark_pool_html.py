@@ -65,6 +65,12 @@ def section_html():
             from datetime import date as _date
             wd = _date.fromisoformat(upd).strftime("%a")
             updated_lbl = f" · lines current through {wd} {html.escape(_md(upd))} close"
+            try:  # older than the last close the refresh has: say "as of", never "current"
+                last = str((json.loads(BOARD.read_text(encoding="utf-8")) or {}).get("asof") or "")[:10]
+            except Exception:
+                last = ""
+            if last and upd < last:
+                updated_lbl = f" · lines as of {wd} {html.escape(_md(upd))} (not confirmed since)"
         except ValueError:
             updated_lbl = f" · lines current through {html.escape(upd)}"
     if minors:

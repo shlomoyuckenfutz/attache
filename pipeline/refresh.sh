@@ -77,6 +77,12 @@ run "exposure_collector" env PUSH=0 python3 scripts/exposure_collector.py
 # 9b) AUTO SESSION: rebuild the plan inputs (daily plan, addenda, command sweep, gamma board, week spec, new weekly plan) from free data.
 #     Replaces the hand-written sweep inputs that went stale after 12/9. Never aborts the refresh; a failure leaves the last inputs.
 run "auto_session" python3 auto_session.py
+# 9c) DARK POOL lines: confirm/add lines from the sweep's post reads (pipeline/inputs/dp_raw.json: text + chart-image OCR),
+#     roll spot and SPX/ES columns to the newest close. Non-fatal, timeout, keeps the last good list. The free OCR
+#     binary is installed on the runner only when a new image is waiting.
+run "dp_lines" bash -c 'if ! command -v tesseract >/dev/null && python3 dp_lines.py needs-ocr && [ "$GITHUB_ACTIONS" = true ]; then
+    timeout -k 5 150 bash -c "sudo -n apt-get update -qq >/dev/null 2>&1; sudo -n apt-get install -y -qq tesseract-ocr >/dev/null 2>&1" || true; fi
+  timeout -k 5 180 python3 dp_lines.py update || true'
 bash "$PIPE/sync_inputs.sh"
 
 # 10) Daily/weekly charts (free feed) — FATAL if any symbol fails (no silent stale PNGs)
