@@ -281,6 +281,25 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
                 inst[k] = {**v, "levels": ML.merge_plan(v["levels"], pday, k, spot, md)}
         except Exception:
             pass
+    if plan:  # Attaché standing levels (manual_levels.json "standing", no expiry): /ES, /NQ exact; QQQ from the live /NQ ratio
+        try:
+            import manual_levels as ML
+            inst = dict(inst)
+            for k in ("ES", "NQ"):
+                v = inst.get(k)
+                if not v:
+                    continue
+                q = quotes.get(k) or {}
+                spot = float(q["last"]) if q.get("last") is not None else v.get("ref_spot")
+                inst[k] = {**v, "levels": ML.merge_standing_plan(v.get("levels") or [], k, spot)}
+            v, r = inst.get("QQQ"), (ML.fut_conv().get("NQ") or {}).get("per_etf")
+            if v and r:
+                q = quotes.get("QQQ") or {}
+                spot = float(q["last"]) if q.get("last") is not None else v.get("ref_spot")
+                qd_ = {"standing": {"QQQ": [{"price": round(x["price"] / float(r), 2), "major": True} for x in ML.standing("NQ")]}}
+                inst["QQQ"] = {**v, "levels": ML.merge_standing_plan(v.get("levels") or [], "QQQ", spot, qd_)}
+        except Exception:
+            pass
     wk = {}
     if plan:  # Attaché weekly ranges (weekly_ranges.json): only for plan sessions inside valid_from..valid_through
         try:

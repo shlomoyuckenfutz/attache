@@ -269,6 +269,27 @@ CSS = """
 """
 
 
+def _standing(sym, c):
+    """Attaché standing levels block for one futures symbol (manual_levels.json "standing"); never breaks the page."""
+    try:
+        import sys
+        sys.path.insert(0, str(R))
+        import manual_levels as ML
+        return ML.standing_block(sym, ML.board_quote(sym), c, ML.fut_conv())
+    except Exception:
+        return ""
+
+
+def _yield_standing(rows, sym):
+    try:
+        import sys
+        sys.path.insert(0, str(R))
+        import manual_levels as ML
+        return ML.drop_yielded(rows, sym)
+    except Exception:
+        return rows
+
+
 def build(now=None):
     sess = session_for(now)
     c = conv()
@@ -310,7 +331,7 @@ def build(now=None):
         for l in lean.get("levels") or []:
             lean_rows.append({"price": float(l["es"]), "hi": _num(l.get("hi")), "side": l.get("side"), "role": l.get("role"),
                               "reaction": l.get("reaction"), "major": bool(l.get("major"))})
-    feed_es = list(((res or {}).get("levels") or {}).get("ES") or [])
+    feed_es = _yield_standing(list(((res or {}).get("levels") or {}).get("ES") or []), "ES")  # standing prices win
     kept, extra = merge(lean_rows, feed_es, TOL["ES"], lean.get("yields") if lean_ok else None)
     dd = {float(x) for x in ((lean.get("dropdown") or []) if lean_ok else [])}
     for r in extra:
@@ -363,10 +384,11 @@ def build(now=None):
                   + (_table(minors, c) if minors else "") + wait_note + '</details>')
     parts.append(minor_html)
     parts.append(far_html)
+    parts.append(_standing("ES", c))  # standing /ES levels sit alongside tonight's path, never replace it
 
     # ---- /NQ
     parts.append('<h3>/NQ LEVELS</h3>')
-    nq = [dict(r) for r in (((res or {}).get("levels") or {}).get("NQ") or [])]
+    nq = _yield_standing([dict(r) for r in (((res or {}).get("levels") or {}).get("NQ") or [])], "NQ")
     nq_note = ((res or {}).get("notes") or {}).get("NQ", "")
     for r in nq:
         if not r.get("reaction"):
@@ -379,6 +401,13 @@ def build(now=None):
             parts.append(f'<details class="minor"><summary>MINOR LEVELS · /NQ ({len(nn)})</summary>' + _table([dict(r, lean=False) for r in nn], c, "NQ") + '</details>')
     else:
         parts.append(f'<div class="wait">Waiting for tonight\'s /NQ overnight levels ({_dl(sess)} session).</div>')
+    parts.append(_standing("NQ", c))
+
+    # ---- /RTY and /CL standing levels
+    for sym, h in (("RTY", "/RTY LEVELS · RUSSELL"), ("CL", "/CL LEVELS · CRUDE")):
+        blk = _standing(sym, c)
+        if blk:
+            parts.append(f'<h3>{h}</h3>' + blk)
 
     # ---- sweep plan
     parts.append(f'<h3>{_dl(sess).upper()} PLAN</h3>')
@@ -407,7 +436,12 @@ def build(now=None):
 
     parts.append(f'<div class="m" style="margin-top:6px">SPX = /ES − {c["es_minus_spx"]:.2f}; SPX = SPY × {c["spx_per_spy"]:.4f} ({e(c.get("label", ""))}). Attaché lean prices are exact.</div>')
     parts.append('</section>')
-    return "".join(parts), CSS
+    try:
+        import manual_levels as ML
+        css = CSS + ML.STANDING_CSS
+    except Exception:
+        css = CSS
+    return "".join(parts), css
 
 
 NQ_REACTIONS = {

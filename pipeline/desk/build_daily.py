@@ -327,6 +327,47 @@ def charts_html(site: Path, plan_date: str, score: dict | None):
             f'{sc_html}<div class="chg">{figs}</div></section>')
 
 
+def add_standing(by: dict) -> dict:
+    """Attaché standing levels (manual_levels.json "standing", no expiry) in the /ES, /NQ and QQQ key-level cards: exact
+    prices, within reach of price as majors, the rest in the minor drop-down. A plan level within tolerance yields to the
+    standing price (a session high/low/close keeps its own line). /ES notes carry SPX and SPY via the live conversion;
+    QQQ prices come from the live /NQ ratio and are left out when there is none."""
+    try:
+        import manual_levels as ML
+        import live_conv
+        c = live_conv.load(save=False)
+        fc = ML.fut_conv()
+    except Exception:
+        return by
+    by = dict(by)
+
+    def put(key, sym, levels, spot, note_fn):
+        near, _ = ML.split_near(levels, spot)
+        nearp = {r["price"] for r in near}
+        tol = ML.STANDING_TOL.get(key, 0.15)
+        rows = [r for r in by.get(key) or []
+                if ML.is_price_action({"label": r[2]}) or not any(abs(r[0] - m["price"]) <= tol + 1e-9 for m in levels)]
+        for m in levels:
+            kind = ("R" if m["price"] >= spot else "S") if spot is not None else "P"
+            rows.append((m["price"], kind, note_fn(m["price"]), m["price"] in nearp))
+        by[key] = rows
+
+    try:
+        q = ML.board_quote("ES")
+        put("ES", "ES", ML.standing("ES"), q and q["last"],
+            lambda p: f"{ML.LABEL} · SPX {live_conv.spx_of_es(p, c):,.2f} · SPY {live_conv.spy_of_es(p, c):.2f}")
+        q = ML.board_quote("NQ")
+        r = (fc.get("NQ") or {}).get("per_etf")
+        put("NQ", "NQ", ML.standing("NQ"), q and q["last"],
+            lambda p: ML.LABEL + (f" · QQQ {p / float(r):.2f}" if r else ""))
+        if r:
+            qq = [{"price": round(m["price"] / float(r), 2)} for m in ML.standing("NQ")]
+            put("QQQ", "QQQ", qq, (q["last"] / float(r)) if q else None, lambda p: f"{ML.LABEL} (/NQ standing level)")
+    except Exception:
+        return by
+    return by
+
+
 def page(plan, site: Path):
     by = group_levels(plan)
     wf = weekly_frame_levels()
@@ -334,6 +375,7 @@ def page(plan, site: Path):
         if not by.get(k):
             by[k] = [(*r, True) for r in rows]
     by = fill_spx(by)
+    by = add_standing(by)
     auction = ""
     sp = HERE / "auction_note.md"
     if not sp.exists():

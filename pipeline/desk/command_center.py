@@ -183,6 +183,56 @@ def manual_ladder_rows(C, rows, sess):
     return out
 
 
+def standing_ladder_rows(C, rows):
+    """Attaché standing /ES levels (manual_levels.json "standing", no expiry) on the ES MAP ladder, exact prices. A PLAN
+    row within 1.5 ES moves to the standing price and keeps its tag and note; price-action rows (session high/low/close)
+    keep their own line. Only levels inside the ladder window are added (pinned, so near neighbours are never merged);
+    the rest live in the STANDING LEVELS drop-down. Levels within reach of price are major, the others minor."""
+    try:
+        import manual_levels as ML
+        st = ML.standing("ES")
+    except Exception:
+        return []
+    px = C.es["last"] if C.es else None
+    near, _ = ML.split_near(st, px)
+    nearp = {r["price"] for r in near}
+    tol = ML.STANDING_TOL["ES"]
+    out = []
+    for m in st:
+        p = m["price"]
+        if px is not None and not (px * 0.955 <= p <= px * 1.045):
+            continue
+        hit = [r for r in rows if r.get("k") == "L" and r.get("t") == "PLAN" and not r.get("standing")
+               and not ML.is_price_action({"label": r.get("note")}) and abs(r["p"] - p) <= tol + 1e-9]
+        lab = f"{p:,.0f}" if float(p).is_integer() else f"{p:.2f}"
+        if hit:
+            r = min(hit, key=lambda r: abs(r["p"] - p))
+            r.update(p=p, lab=lab, pin=True, standing=True, note=f"{ML.LABEL}. " + str(r.get("note") or ""))
+            continue
+        out.append({"p": p, "k": "L", "t": "PLAN", "lab": lab,
+                    "note": f"{ML.LABEL} · SPX {live_conv.spx_of_es(p, C.conv):,.2f} · SPY {C.spy_of_es(p):.2f}.",
+                    "m": p in nearp, "tags": ["standing"], "w": 1, "pin": True, "standing": True})
+    return out
+
+
+def standing_section(C):
+    """STANDING LEVELS: /ES (with SPX, SPY), /NQ (QQQ), /RTY (IWM), /CL, within reach first, the rest folded."""
+    try:
+        import manual_levels as ML
+        fc = ML.fut_conv()
+        blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL")]
+        set_on = ML.load().get("standing_set")
+    except Exception:
+        return ""
+    blocks = [b for b in blocks if b]
+    if not blocks:
+        return ""
+    body = (f'<style>{ML.STANDING_CSS}</style><div class="two"><div class="card">{"".join(blocks[:2])}</div>'
+            f'<div class="card">{"".join(blocks[2:])}</div></div>')
+    return sec("standing", "STANDING LEVELS", "Attaché standing levels · /ES · /NQ · /RTY · /CL · within reach of price first, the rest folded",
+               body, (f"set {dlab(set_on)} · kept until replaced" if set_on else "kept until replaced"))
+
+
 def weekly_ladder_rows(C, sess):
     """Attaché weekly ranges (inputs/research/plans/weekly_ranges.json) on the ES MAP ladder, SPY values converted with the
     page's own SPY -> ES conversion. Only while the ladder's plan session is inside valid_from..valid_through."""
@@ -249,6 +299,7 @@ def ladder_rows(C):
         rows.append({"p": round(p), "k": "N", "t": "DP", "lab": f"{p:.0f}", "note": f"SPY {L['label']} dark pool — {L['note']}.", "tags": ["dark pool"]})
     rows += manual_ladder_rows(C, rows, plan.get("for_session"))
     rows += weekly_ladder_rows(C, plan.get("for_session"))
+    rows += standing_ladder_rows(C, rows)
     return rows, plan_cur
 
 
@@ -440,6 +491,8 @@ def build(S, now=None):
   <button class="ux-more esr-more" type="button" hidden></button></div></div></div>{minor_dd}''',
       (plan.get("asof_label", "") if plan_cur else f"levels as of the {dlab(C.tape_day) if C.tape_day else 'last'} close") + " · ES quote " + es_lab)
 
+    standing = standing_section(C)
+
     # ---- SCENARIOS
     sc = sw.get("scenarios") or {}
     sc_cur = C.current(sc.get("for_session"))
@@ -616,8 +669,8 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <main>
-<div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
-{rail}{hero}{plans}{ladder}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
+<div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#standing">LEVELS</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
+{rail}{hero}{plans}{ladder}{standing}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
 <footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
 </main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}</body></html>'''
     return page

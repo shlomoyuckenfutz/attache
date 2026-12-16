@@ -67,6 +67,8 @@ run "calc_im" bash -c 'cd xnews/implied_move && python3 calc_im.py'
 # 7) Overnight board + details (qlib)
 run "overnight_fetch" bash -c 'cd es_levels && python3 overnight_fetch.py'
 run "overnight_details" bash -c 'cd es_levels && python3 overnight_details.py'
+# /NQ per QQQ and /RTY per IWM (same-minute regular-session median) for the Attaché standing levels; keeps last good on a miss
+run "fut_conv" bash -c 'timeout -k 5 90 python3 fut_conv.py || true'
 
 # 8) Night ledger parse (from ledger md inputs)
 run "ledger_parse" bash -c 'cd xnews/ledger && python3 ledger_parse.py'
