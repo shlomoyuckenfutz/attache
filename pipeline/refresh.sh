@@ -83,6 +83,9 @@ run "auto_session" python3 auto_session.py
 run "dp_lines" bash -c 'if ! command -v tesseract >/dev/null && python3 dp_lines.py needs-ocr && [ "$GITHUB_ACTIONS" = true ]; then
     timeout -k 5 150 bash -c "sudo -n apt-get update -qq >/dev/null 2>&1; sudo -n apt-get install -y -qq tesseract-ocr >/dev/null 2>&1" || true; fi
   timeout -k 5 180 python3 dp_lines.py update || true'
+# 9d) DARK POOL 4H ladder bars: append every completed RTH 4H SPY candle after the last stored one (free 30m bars).
+#     Non-fatal, timeout; a failed or empty pull keeps the last good bars, and bars never move backwards.
+run "dp_bars" bash -c 'timeout -k 5 90 python3 dp_bars.py || true'
 bash "$PIPE/sync_inputs.sh"
 
 # 10) Daily/weekly charts (free feed) — FATAL if any symbol fails (no silent stale PNGs)
