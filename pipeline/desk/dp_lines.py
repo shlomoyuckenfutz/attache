@@ -246,7 +246,30 @@ def update():
     note.append(f"{nmaj} major / {len(dp['levels']) - nmaj} minor. Lines are carried until a new print replaces them.")
     dp["asof_note"] = " ".join(note)
     jsave(DP, dp)
+    sweep_card(dp)
     print(f"dp_lines: updated {upd} · confirmed days {len(days)} · lines seen {len(seen)} · added {len(added)} · pending {len(dp['pending'])} · spot {dp.get('spot')} ({dp.get('spot_asof')})")
+
+
+def sweep_card(dp):
+    """Command Center card + ES ladder lines: the lines nearest the newest close, dated by the list's own date."""
+    p = INP / "command_center" / "sweep.json"
+    sw = jload(p)
+    spot, upd = dp.get("spot"), str(dp.get("updated") or "")
+    if not isinstance(sw, dict) or not spot or not upd:
+        return
+    spot, sa = float(spot), str(dp.get("spot_asof") or "")[:10]
+    lv = [l for l in dp["levels"] if abs(float(l["spy"]) / spot - 1) <= 0.02]
+    up = sorted([l for l in lv if float(l["spy"]) > spot], key=lambda l: float(l["spy"]))[:4]
+    dn = sorted([l for l in lv if float(l["spy"]) <= spot], key=lambda l: -float(l["spy"]))[:4]
+    def note(l):
+        d = float(l["spy"]) - spot
+        seen = f"last confirmed {md(l['last_seen'])}" if l.get("last_seen") else f"listed {md(l['source_date'])}" if l.get("source_date") else "carried line"
+        return f"{l.get('tier') or 'major'} · {abs(d):.2f} {'above' if d > 0 else 'below'} the {md(sa)} close · {seen}" if sa else f"{l.get('tier') or 'major'} · {seen}"
+    lines = [{"spy": float(l["spy"]), "label": f"{float(l['spy']):.2f}", "note": note(l)} for l in sorted(up + dn, key=lambda l: -float(l["spy"]))]
+    low = min(float(l["spy"]) for l in dp["levels"])
+    tail = f" · close is under the lowest line ({low:.2f})" if spot < low else ""
+    sw["darkpool"] = {"asof": upd, "asof_label": f"lines current through {md(upd)} close{tail}", "lines": lines}
+    jsave(p, sw)
 
 
 if __name__ == "__main__":
