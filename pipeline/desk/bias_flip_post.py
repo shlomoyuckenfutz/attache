@@ -21,7 +21,7 @@ PENDING = HERE.parent / "cache" / "bias_flip_pending.json"
 CHANNEL = "1581119835247616051"
 PT = ZoneInfo("America/Los_Angeles")
 HEAD = "ATTACHÉ BIAS →"
-STALE_MIN = 20
+STALE_MIN = 30
 DIRECTIONAL = ("BULLISH", "BEARISH")
 INTERNAL = re.compile(r"(?i)first blade|\bFB\b|riptide|gauntlet|blast radius|iron ladder|\bpaper\b|\berror\b")
 
