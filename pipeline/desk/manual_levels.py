@@ -133,6 +133,7 @@ def dp_entries(data: dict | None = None) -> list:
 
 # ---------------------------------------------------------------- standing levels (no session, no expiry)
 # manual_levels.json "standing": {"ES": [{"price": 7187, "major": true}, ...], "NQ": [...], "RTY": [...], "CL": [...], "BTC": [...]}
+# An entry may carry "tag" ("downside target", "final level"), shown after the label.
 # Kept until replaced by hand. Exact prices, labeled "Attaché level", never a price-action label. Where a feed or plan
 # level sits within STANDING_TOL of one, the standing price wins (the feed row yields to it).
 STANDING_TOL = {"ES": 1.5, "NQ": 6.0, "RTY": 1.0, "CL": 0.10, "QQQ": 0.15, "BTC": 50.0}
@@ -150,7 +151,8 @@ def standing(sym: str, data: dict | None = None) -> list:
     out = []
     for r in ((d.get("standing") or {}).get(sym) or []):
         try:
-            out.append({"price": float(r["price"]), "major": bool(r.get("major", True)), "label": LABEL, "standing": True})
+            out.append({"price": float(r["price"]), "major": bool(r.get("major", True)), "label": LABEL, "standing": True,
+                        "tag": str(r.get("tag") or "")})
         except Exception:
             continue
     out.sort(key=lambda r: -r["price"])
@@ -300,6 +302,7 @@ def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | No
         side = ("resistance" if r["price"] >= spot else "support") if spot is not None else ""
         cls = "up" if side == "resistance" else "dn" if side == "support" else ""
         return (f'<tr><td><b>{_f(r["price"], 2) if sym == "BTC" else _exact(r["price"])}</b></td><td>{_h.escape(LABEL)}'
+                + (f' · <i>{_h.escape(r["tag"])}</i>' if r.get("tag") else "")
                 + (f' · <span class="{cls}">{side}</span>' if side else "") + '</td>'
                 + "".join(f'<td>{_f(fn(r["price"]), dd)}</td>' for _, fn, dd in cols)
                 + (f'<td class="{cls}">{r["price"] - spot:+,.{d}f}</td>' if spot is not None else "") + '</tr>')
