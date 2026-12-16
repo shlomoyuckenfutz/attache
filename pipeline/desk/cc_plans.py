@@ -33,6 +33,11 @@ def session_close(d: date) -> datetime:
     return datetime(d.year, d.month, d.day, tzinfo=PT) + timedelta(minutes=MC.close_minute(d) - 180 + 5)
 
 
+def session_open(d: date) -> datetime:
+    """Regular-session open, 6:30 AM PT, on the session date d."""
+    return datetime(d.year, d.month, d.day, 6, 30, tzinfo=PT)
+
+
 def target_session(now: datetime) -> date:
     d = now.date()
     return d if A.is_td(d) and now < session_close(d) else A.next_td(d)
@@ -112,6 +117,31 @@ def plan_current(plan_day: date, now: datetime) -> bool:
     return plan_day in (tgt, A.next_td(tgt)) and now < session_close(plan_day)
 
 
+def plan_phase(plan_day: date, now: datetime) -> str:
+    """Where the plan's own session stands against now (PT), judged by the plan's session date:
+    'upcoming' before 6:30 AM PT on the plan's session date (tonight's / next plan, not traded yet),
+    'live' from 6:30 AM PT on the plan's session date until that session closes,
+    'traded' after the plan's session closes (or on a later day),
+    'ahead' for a plan two or more sessions ahead that has not traded (shown as "Last updated")."""
+    if plan_day is None:
+        return "none"
+    if now >= session_close(plan_day):
+        return "traded"
+    if not plan_current(plan_day, now):
+        return "ahead"
+    return "upcoming" if now < session_open(plan_day) else "live"
+
+
+def plan_label(plan_day: date, now: datetime) -> str:
+    ph = plan_phase(plan_day, now)
+    if ph == "upcoming":
+        tonight = " (tonight's plan)" if now.astimezone(PT).date() < plan_day else ""
+        return f"Plan for {dlab(plan_day)} · upcoming{tonight}"
+    if ph == "live":
+        return f"Plan for {dlab(plan_day)}"
+    return f"Last updated {dlab(plan_day)}"
+
+
 # ------------------------------------------------------------------ formatting
 def fmt(key, x):
     if x is None:
@@ -168,6 +198,7 @@ def _tbl(key, rs, last, empty):
 
 def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
     cur = plan_current(plan_day, now) if plan else False
+    phase = plan_phase(plan_day, now) if plan else "none"
     # price line
     last = None
     if q and q.get("last") is not None and q.get("t"):
@@ -189,13 +220,21 @@ def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
                 f'<p class="pl-none">awaiting update</p></div>')
     pl_sa = session_close(plan_day)
     pd_old = f"Last updated {dlab(plan_day)}"
-    if cur:
+    if phase == "upcoming":
+        # not traded yet: the browser switches to the live label at 6:30 AM PT on the plan's session date
+        head += (f'<span class="pl-d" data-open="{ms(session_open(plan_day))}" data-live="Plan for {E(dlab(plan_day))}"'
+                 f' data-stale="{ms(pl_sa)}" data-old="{E(pd_old)}">{E(plan_label(plan_day, now))}</span>')
+    elif cur:
         head += f'<span class="pl-d" data-stale="{ms(pl_sa)}" data-old="{E(pd_old)}">Plan for {E(dlab(plan_day))}</span>'
     else:
         head += f'<span class="pl-d old">{E(pd_old)}</span>'
     head += "</div>"
-    oldn = (f'<div class="oldn pl-oldn">{E(pd_old)} · that session has traded and the next plan is not posted yet. '
-            f'Shown for reference, not as the current read.</div>')
+    if phase == "ahead":
+        oldn = (f'<div class="oldn pl-oldn">{E(pd_old)} · this plan is for a later session. '
+                f'Shown for reference, not as the current read.</div>')
+    else:
+        oldn = (f'<div class="oldn pl-oldn">{E(pd_old)} · that session has traded and the next plan is not posted yet. '
+                f'Shown for reference, not as the current read.</div>')
     levels = plan.get("levels") or []
     maj = [r for r in levels if r.get("major", True)]
     mnr = [r for r in levels if not r.get("major", True)]
@@ -251,7 +290,7 @@ JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S)return;con
 const show=k=>{T.forEach(t=>{const on=t.dataset.k===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on?'true':'false')});P.forEach(p=>{p.hidden=p.dataset.k!==k});try{localStorage.setItem('attache.cc.plan',k)}catch(e){}};
 T.forEach(t=>t.addEventListener('click',()=>show(t.dataset.k)));let k0=null;try{k0=localStorage.getItem('attache.cc.plan')}catch(e){}
 const h=location.hash.match(/^#plan-(\w+)$/i);if(h)k0=h[1].toUpperCase();show(k0&&T.some(t=>t.dataset.k===k0)?k0:T[0].dataset.k);
-const age=()=>{const n=Date.now();S.querySelectorAll('[data-stale]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.stale)return;e.classList.add('old');
+const age=()=>{const n=Date.now();S.querySelectorAll('[data-open]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.open||n>=+e.dataset.stale)return;e.textContent=e.dataset.live;e.removeAttribute('data-open')});S.querySelectorAll('[data-stale]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.stale)return;e.classList.add('old');
 const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p class="sm mut"></p>';e.firstChild.textContent=e.dataset.old}else e.textContent=e.dataset.old;
 if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
 
@@ -328,9 +367,18 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
     cur = plan_current(pday, now) if plan else False
     tabs = "".join(f'<button type="button" class="pl-tab" role="tab" data-k="{k}" aria-controls="pl-{k}">{E(n)}</button>' for k, n in ORDER)
     panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now, wk.get(k, "")) for k, n in ORDER)
-    lab = (f"Plan for {dlab(pday)}" if cur else f"Last updated {dlab(pday)}") if plan else "awaiting update"
+    lab = plan_label(pday, now) if plan else "awaiting update"
+    phase = plan_phase(pday, now) if plan else "none"
+    if phase == "upcoming":
+        asof = (f'<span class="asof" data-open="{ms(session_open(pday))}" data-live="{E("Plan for " + dlab(pday))}"'
+                f' data-stale="{ms(session_close(pday))}" data-old="{E("Last updated " + dlab(pday))}">{E(lab)}</span>')
+    elif cur:
+        asof = (f'<span class="asof" data-stale="{ms(session_close(pday))}"'
+                f' data-old="{E("Last updated " + dlab(pday))}">{E(lab)}</span>')
+    else:
+        asof = f'<span class="asof{"" if cur else " old"}">{E(lab)}</span>'
     sub = "/ES · SPX · SPY · /NQ · QQQ · VIX · Gold · BTC · major levels first, minors folded away"
     html_ = (f'<section class="z" id="plans"><div class="zh"><b>PLANS</b><small>{E(sub)}</small>'
-             f'<span class="asof{"" if cur else " old"}">{E(lab)}</span></div>'
+             f'{asof}</div>'
              f'<div class="pl-tabs" role="tablist" aria-label="Instrument plans">{tabs}</div>{panels}</section>')
     return html_, lab, ("ok" if cur else "old")
