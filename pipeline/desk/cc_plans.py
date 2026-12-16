@@ -286,8 +286,123 @@ def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
     if key == "ES":
         body += '<p class="lg"><a href="#ladder">ES MAP ↓</a> full ladder with gamma, expected range and dark pool lines</p>'
     return (f'<div class="pl-p{"" if cur else " old"}" data-k="{key}" id="pl-{key}" role="tabpanel" hidden>{head}{oldn}'
-            f'<div class="pl-body">{body}</div></div>')
+            f'<div class="pl-body">{map_cols(key, body)}</div></div>')
 
+
+
+# ------------------------------------------------------------------ PLANS map (right column of every tab)
+MAP_TITLE = {"ES": "ES MAP", "SPX": "SPX MAP", "SPY": "SPY MAP", "NQ": "NQ MAP", "QQQ": "QQQ MAP", "VIX": "VIX MAP", "GC": "GOLD MAP", "BTC": "BTC MAP"}
+MAP_SYM = {"ES": "ES", "SPX": "SPX", "SPY": "SPY", "NQ": "NQ", "QQQ": "QQQ", "VIX": "VIX", "GC": "GOLD", "BTC": "BTC"}
+MAP_UNIT = {"ES": "ES points", "SPX": "SPX points", "SPY": "SPY dollars", "NQ": "NQ points", "QQQ": "QQQ dollars",
+            "VIX": "VIX points", "GC": "gold dollars", "BTC": "BTC dollars"}
+MAP_WIN = {"VIX": 0.35, "BTC": 0.12, "GC": 0.06}  # share of price kept around the last print; the rest default to 4.5%
+ORB_KEYS = {"ES", "SPX", "SPY", "QQQ"}  # 1-minute regular-session bars already pulled by the ORB step
+ET = ZoneInfo("America/New_York")
+
+
+def map_cols(key, body):
+    """Two columns inside a PLANS tab: the plan info on the left, the instrument's map on the right (stacked on narrow screens)."""
+    return (f'<div class="pl-cols"><div class="pl-info">{body}</div>'
+            f'<div class="card pl-map" data-k="{key}"><h3 class="pl-mt">{E(MAP_TITLE.get(key, key + " MAP"))}</h3>'
+            f'<p class="lg pl-ms">one ladder · plan + standing + walls + expected range + dark pool, all in {E(MAP_UNIT.get(key, "points"))}</p>'
+            f'<label class="esc-tg"><input type="checkbox" class="esc-minor"> Show minor levels</label>'
+            f'<div class="esc" style="aspect-ratio:560/520"><canvas role="img" aria-label="{E(MAP_SYM.get(key, key))} price line with this plan&#39;s levels"></canvas>'
+            f'<button type="button" class="esc-more esc-up" hidden></button><button type="button" class="esc-more esc-dn" hidden></button></div>'
+            f'<div class="lg esc-key pl-key"></div></div></div>')
+
+
+def series(key, orb, pbars):
+    """-> {"bars", "t0", "nb", "stamp"} for the latest free 1-minute session of this instrument, else None (flat line)."""
+    if key in ORB_KEYS:
+        o = ((orb or {}).get("orb") or {}).get(key) or {}
+        if o.get("bars") and o.get("date"):
+            t = datetime.fromisoformat(o["date"]).replace(hour=9, minute=30, tzinfo=ET).astimezone(PT)
+            return {"bars": [[b[0], b[2], b[3], b[4]] for b in o["bars"]], "t0": t.hour * 60 + t.minute, "nb": 390,
+                    "stamp": dlab(date.fromisoformat(o["date"])) + " session · 1-min"}
+        return None
+    v = (pbars or {}).get(key) or {}
+    if not v.get("bars"):
+        return None
+    step = f'{v.get("step", 1)}-min'
+    if key == "BTC":
+        end = datetime.fromtimestamp(int(v.get("last_t") or v["start"]), PT)
+        stamp = f"24 hours to {end:%a} {end.month}/{end.day} {end:%-I:%M %p} · {step}"
+    else:
+        stamp = dlab(date.fromisoformat(v["date"])) + " session · " + step
+    return {"bars": v["bars"], "t0": int(v["t0"]), "nb": int(v["nb"]), "stamp": stamp}
+
+
+def map_data(key, plan, plan_day, now, q, ser, extra=None):
+    """Everything one PLANS chart draws, in the instrument's own units: price line (or a flat line at the last print when no
+    free 1-minute series is on hand), the tab's levels (major and minor), the plan's walls, and the page's extra lines
+    (gamma walls, flip, expected range, dark pool) passed in by the Command Center builder."""
+    extra = extra or {}
+    bars = (ser or {}).get("bars") or []
+    px = None
+    if q and q.get("last") is not None:
+        px = float(q["last"])
+    elif bars:
+        px = float(bars[-1][3])
+    elif plan and plan.get("ref_spot"):
+        px = float(plan["ref_spot"])
+    levels = (plan or {}).get("levels") or []
+    if px is None:
+        ps = sorted(r["price"] for r in levels if r.get("price") is not None)
+        px = ps[len(ps) // 2] if ps else None
+    if px is None:
+        return None
+    w = MAP_WIN.get(key, 0.045)
+    lo, hi = px * (1 - w), px * (1 + w)
+    lv = []
+    for r in levels:
+        if r.get("price") is None:
+            continue
+        lab = str(r.get("label") or "plan level")
+        for p, note in ((r["price"], lab), (r.get("hi"), lab + " (zone top)")):
+            if p is None or not (lo <= float(p) <= hi):
+                continue
+            d = {"p": float(p), "t": "PLAN", "n": note[:140]}
+            if not r.get("major", True):
+                d["m"] = 0
+            lv.append(d)
+    wl = (plan or {}).get("walls") or {}
+    for k, t, nm in (("call", "CALL W", "call wall"), ("put", "PUT W", "put wall"), ("flip", "FLIP", "gamma flip")):
+        if wl.get(k) is not None and lo <= float(wl[k]) <= hi:
+            lv.append({"p": float(wl[k]), "t": t, "n": f"Plan {nm}."})
+    for d in extra.get("lv") or []:
+        if lo <= d["p"] <= hi and not any(x["t"] == d["t"] and abs(x["p"] - d["p"]) < px * 1e-4 for x in lv):
+            lv.append(dict(d))
+    cur = plan_current(plan_day, now) if (plan and plan_day) else True
+    stale_q = ""
+    if q and q.get("t"):
+        tq = datetime.fromtimestamp(int(q["t"]), PT)
+        stale_q = f"last {tq:%a} {tq.month}/{tq.day} {tq:%-I:%M %p} PT (delayed)"
+    out = {"sym": MAP_SYM.get(key, key), "px": round(px, 4), "quote": stale_q, "lv": lv,
+           "mg": round(px * 0.0003, 6), "em": extra.get("em"), "day": None,
+           "plan": "" if cur else ("plan from " + dlab(plan_day) if plan_day else "plan from an earlier session")}
+    if bars:
+        out.update(bars=bars, t0=ser["t0"], nb=ser["nb"], stamp=ser["stamp"])
+    else:
+        out.update(bars=[], t0=0, nb=0, stamp="", flat=1)
+    return out
+
+
+def load_series(inputs_dir: Path, bars_path: Path | None = None):
+    try:
+        orb = json.loads((Path(inputs_dir) / "orb" / "orb_status.json").read_text(encoding="utf-8"))
+    except Exception:
+        orb = {}
+    try:
+        pb = json.loads(Path(bars_path or DESK / "es_levels" / "plan_bars.json").read_text(encoding="utf-8"))
+    except Exception:
+        pb = {}
+    return orb, pb
+
+
+MAP_JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S||!window.attacheMap)return;let M;try{M=JSON.parse(document.getElementById('cc-plmap').textContent)}catch(e){return}const made={};
+const go=()=>{const p=S.querySelector('.pl-p:not([hidden])');if(!p)return;const k=p.dataset.k,b=p.querySelector('.pl-map');if(!b||!M[k])return;if(made[k]){made[k].sync();return}
+made[k]=attacheMap(b.querySelector('.esc'),M[k],b.querySelector('.esc-key'),b.querySelector('.esc-minor'),M[k].sym)};
+S.querySelectorAll('.pl-tab').forEach(t=>t.addEventListener('click',go));go()})()""" + "<" + "/script>"
 
 JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S)return;const T=[...S.querySelectorAll('.pl-tab')],P=[...S.querySelectorAll('.pl-p')];
 const show=k=>{T.forEach(t=>{const on=t.dataset.k===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on?'true':'false')});P.forEach(p=>{p.hidden=p.dataset.k!==k});try{localStorage.setItem('attache.cc.plan',k)}catch(e){}};
@@ -297,6 +412,7 @@ const age=()=>{const n=Date.now();S.querySelectorAll('[data-open]').forEach(e=>{
 const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p class="sm mut"></p>';e.firstChild.textContent=e.dataset.old}else e.textContent=e.dataset.old;
 if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
 
+JS = JS + MAP_JS
 
 # ------------------------------------------------------------------ standing levels on the PLANS tabs
 PLANS_STANDING_TOL = {"BTC": 50.0, "SPX": 1.5, "SPY": 0.15}
@@ -407,7 +523,8 @@ def add_standing_plans(inst, quotes):
     return inst
 
 
-def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | None = None, es_of_spy=None):
+def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | None = None, es_of_spy=None,
+            map_extra=None, bars_path: Path | None = None):
     """es_of_spy: the Command Center page's own SPY -> ES conversion (command_center.Ctx.es_of_spy), for the /ES tab."""
     """-> (section html, freshness label, 'ok'|'old'). The tab script (JS) goes at the end of the page, with the other scripts."""
     now = now or datetime.now(PT)
@@ -484,6 +601,18 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
     cur = plan_current(pday, now) if plan else False
     tabs = "".join(f'<button type="button" class="pl-tab" role="tab" data-k="{k}" aria-controls="pl-{k}">{E(n)}</button>' for k, n in ORDER)
     panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now, wk.get(k, "")) for k, n in ORDER)
+    maps = {}
+    try:  # right-column map per tab: the tab's own levels on its free 1-minute line (flat at the last print without one)
+        orb, pb = load_series(inputs_dir, bars_path)
+        for k, _ in ORDER:
+            if inst.get(k):
+                d = map_data(k, inst.get(k), pday, now, quotes.get(k), series(k, orb, pb), (map_extra or {}).get(k))
+                if d:
+                    maps[k] = d
+    except Exception:
+        maps = {}
+    map_tag = ('<script id="cc-plmap" type="application/json">' + json.dumps(maps, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+               + "<" + "/script>")
     lab = plan_label(pday, now) if plan else "awaiting update"
     phase = plan_phase(pday, now) if plan else "none"
     if phase == "upcoming":
@@ -497,5 +626,5 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
     sub = "/ES · SPX · SPY · /NQ · QQQ · VIX · Gold · BTC · major levels first, minors folded away"
     html_ = (f'<section class="z" id="plans"><div class="zh"><b>PLANS</b><small>{E(sub)}</small>'
              f'{asof}</div>'
-             f'<div class="pl-tabs" role="tablist" aria-label="Instrument plans">{tabs}</div>{panels}</section>')
+             f'<div class="pl-tabs" role="tablist" aria-label="Instrument plans">{tabs}</div>{panels}{map_tag}</section>')
     return html_, lab, ("ok" if cur else "old")

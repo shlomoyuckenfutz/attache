@@ -36,26 +36,27 @@ window.addEventListener('resize',again);window.addEventListener('load',again);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{lastKey='';again()});
 })();
 /* ES MAP chart: today's ES as a navy area chart, every mapped level at its true price with a right-margin tag, same look as the Terminal ES chart. */
-(()=>{
-const box=document.querySelector('.esc');if(!box)return;
-const cv=box.querySelector('canvas'),bUp=box.querySelector('.esc-up'),bDn=box.querySelector('.esc-dn'),keyEl=document.querySelector('.esc-key');
-let ES;try{ES=JSON.parse(document.getElementById('cc-esmap').textContent)}catch(e){return}
+/* One renderer for every map: attacheMap(box, data, key element, minor toggle, symbol). The ES MAP section and each PLANS tab
+   chart call it with their own data; returns {sync} so a chart shown later picks up the remembered minor-levels choice. */
+window.attacheMap=function(box,ES,keyEl,tg,SYM){
+if(!box||!ES)return null;SYM=SYM||'ES';
+const cv=box.querySelector('canvas'),bUp=box.querySelector('.esc-up'),bDn=box.querySelector('.esc-dn');
 const COL={PIVOT:'#ff9f1a',FLIP:'#36c8e8','CALL W':'#21d158','PUT W':'#ff4a4a',MAGNET:'#e0b84a',DP:'#b07cff','EM HI':'#9a9a9a','EM LO':'#9a9a9a','WK HI':'#7d8799','WK LO':'#7d8799',HOD:'#e6e0cc',LOD:'#e6e0cc'};
 const PRI=['PIVOT','PLAN','FLIP','CALL W','PUT W','MAGNET','DP','EM HI','EM LO','WK HI','WK LO','HOD','LOD'];
 const px=ES.px;
 /* majors first: plan levels flagged minor (m:0) draw only when "Show minor levels" is on; the choice is remembered */
-const MK='attache.minorLevels',tg=document.querySelector('.esc-minor');
+const MK='attache.minorLevels',MG=ES.mg||2;
 let showMin=false;try{showMin=localStorage.getItem(MK)==='1'}catch(e){}
 if(tg){if(ES.lv.some(l=>l.m===0)){tg.checked=showMin}else tg.closest('label').hidden=true}
 const colOf=(t,p)=>t==='PLAN'?(p>px?'#ff6b6b':'#4fd67a'):(COL[t]||'#c9d3e6');
 const num=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d==null?(v%1?2:0):d,maximumFractionDigits:d==null?2:d});
-const hlab=m=>{const h=Math.floor(m/60);return (h%12||12)+(h<12?'a':'p')};
-const tlab=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
+const hlab=m=>{const h=Math.floor((m%1440)/60);return (h%12||12)+(h<12?'a':'p')};
+const tlab=m=>{m=m%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
 const niceStep=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p};
 /* merge levels within 2 points into one tag: names joined, the tag sits on the highest-priority member's own price */
 function groups(){
   const L=ES.lv.filter(l=>showMin||l.m!==0).sort((a,b)=>b.p-a.p),out=[];
-  L.forEach(l=>{const g=out[out.length-1];if(g&&g.anchor-l.p<=2&&!l.pin&&!g.m.some(x=>x.pin))g.m.push(l);else out.push({anchor:l.p,m:[l]})});
+  L.forEach(l=>{const g=out[out.length-1];if(g&&g.anchor-l.p<=MG&&!l.pin&&!g.m.some(x=>x.pin))g.m.push(l);else out.push({anchor:l.p,m:[l]})});
   out.forEach(g=>{
     g.m.sort((a,b)=>PRI.indexOf(a.t)-PRI.indexOf(b.t));
     g.names=[];g.m.forEach(l=>{if(!g.names.includes(l.t))g.names.push(l.t)});
@@ -109,7 +110,7 @@ function paint(){
     c.save();c.beginPath();c.rect(PL,PT2,bw,ph);c.clip();
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.lineTo(X(B[n-1][0]),PT2+ph);c.lineTo(X(B[0][0]),PT2+ph);c.closePath();c.fillStyle=gr;c.fill();
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle='#dfe8ff';c.lineWidth=1.3;c.stroke();c.lineWidth=1;c.restore();
-  }
+  }else if(ES.flat){c.strokeStyle='#dfe8ff';c.lineWidth=1.3;c.beginPath();c.moveTo(PL,Y(px));c.lineTo(PL+bw,Y(px));c.stroke();c.lineWidth=1}
   /* last price: dotted guide + white tag in the axis column */
   const yl=Y(px);
   c.strokeStyle='#5a6272';c.setLineDash([2,3]);c.beginPath();c.moveTo(n?X(B[n-1][0])+3:PL,yl);c.lineTo(PL+pw,yl);c.stroke();c.setLineDash([]);
@@ -137,11 +138,11 @@ function paint(){
   /* axis tag for the last price (white) */
   c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle='#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);c.fillStyle='#000';c.fillText(num(px,2),PL+pw+(narrow?2:4),yl);
   /* as-of stamp, top left */
-  c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const lines=[];if(ES.stamp)lines.push('ES · '+ES.stamp+' · PT');else lines.push('ES');if(ES.quote)lines.push(ES.quote);const w1=Math.max(...lines.map(t=>c.measureText(t).width));c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,lines.length>1?(narrow?27:29):15);lines.forEach((t,i)=>{c.fillStyle=i?'#6b7487':'#8a93a6';c.fillText(t,PL+8,PT2+(i?(narrow?22:24):11))})}
+  c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const lines=[];if(ES.stamp)lines.push(SYM+' · '+ES.stamp+' · PT');else lines.push(SYM);if(ES.quote)lines.push(ES.quote);const w1=Math.max(...lines.map(t=>c.measureText(t).width));c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,lines.length>1?(narrow?27:29):15);lines.forEach((t,i)=>{c.fillStyle=i?'#6b7487':'#8a93a6';c.fillText(t,PL+8,PT2+(i?(narrow?22:24):11))})}
   /* Last / High / Average / Low box (bottom left) */
-  if(n&&!narrow){
+  if((n||ES.flat)&&!narrow){
     let hb=B[0],lb=B[0],sum=0;B.forEach(b=>{if(b[1]>hb[1])hb=b;if(b[2]<lb[2])lb=b;sum+=b[3]});
-    const lg=[['Last',num(px,2),'#fff',''],['High',num(hb[1],2),'#c9d3e6',tlab(ES.t0+hb[0])],['Average',num(sum/n,2),'#c9d3e6',''],['Low',num(lb[2],2),'#c9d3e6',tlab(ES.t0+lb[0])]];
+    const lg=n?[['Last',num(px,2),'#fff',''],['High',num(hb[1],2),'#c9d3e6',tlab(ES.t0+hb[0])],['Average',num(sum/n,2),'#c9d3e6',''],['Low',num(lb[2],2),'#c9d3e6',tlab(ES.t0+lb[0])]]:[['Last',num(px,2),'#fff','']];
     c.font='10px '+font;c.textBaseline='middle';
     const kw=Math.max(...lg.map(r=>c.measureText(r[0]).width)),dw=Math.max(...lg.map(r=>r[3]?c.measureText(r[3]).width+8:0)),vw=Math.max(...lg.map(r=>c.measureText(r[1]).width));
     const w2=kw+dw+vw+24,h2=lg.length*14+8,x2=PL+8,y2=PT2+ph-h2-6;
@@ -162,7 +163,7 @@ const HIT=[],expUp={v:false},expDn={v:false};
   if(has('MAGNET'))k.push(sw('#e0b84a','magnet'));
   if(has('DP'))k.push(sw('#b07cff','dark pool'));
   if(ES.em||has('WK HI'))k.push(sw('#9a9a9a','exp. move'));
-  k.push(sw('#f2f2f2','ES last'));
+  k.push(sw('#f2f2f2',SYM+' last'));
   keyEl.innerHTML=k.join('');
 })();
 if(tg)tg.onchange=()=>{showMin=tg.checked;try{localStorage.setItem(MK,showMin?'1':'0')}catch(e){}G=groups();expUp.v=expDn.v=false;paint()};
@@ -173,4 +174,7 @@ paint();const r0=cv.getBoundingClientRect();lw=Math.round(r0.width);lh=Math.roun
 if(window.ResizeObserver)new ResizeObserver(again).observe(box);
 window.addEventListener('resize',again);window.addEventListener('load',again);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>paint());
-})();
+return {sync(){let v=false;try{v=localStorage.getItem(MK)==='1'}catch(e){}if(v!==showMin){showMin=v;if(tg&&!tg.closest('label').hidden)tg.checked=v;G=groups();expUp.v=expDn.v=false}paint()}};
+};
+(()=>{const box=document.querySelector('#ladder .esc');if(!box)return;let ES;try{ES=JSON.parse(document.getElementById('cc-esmap').textContent)}catch(e){return}
+attacheMap(box,ES,document.querySelector('#ladder .esc-key'),document.querySelector('#ladder .esc-minor'),'ES')})();

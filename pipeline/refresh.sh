@@ -117,6 +117,9 @@ run "bias_flip_post" bash -c 'timeout -k 5 45 python3 bias_flip_post.py || true'
 #       Free public feeds via neutral hosts; never steps back, and the page judges every print's age, so a feed hiccup shows
 #       "Last updated", never a stale price as current. Levels come from inputs/research/plans/YYYY-MM-DD.json (plan_parse.py).
 run "plan_quotes" bash -c 'timeout -k 5 45 python3 plan_quotes.py || true'
+# 11b3) PLANS charts: free 1-minute series for /NQ, VIX, /GC, BTC (es_levels/plan_bars.json; /ES SPX SPY QQQ come from the ORB
+#       step). Latest session with enough bars; a miss or an older pull keeps the last good entry with its own date.
+run "plan_bars" bash -c 'timeout -k 5 90 python3 plan_bars.py fetch || true'
 # 11c) COMMAND CENTER: rebuild the whole /command/ page from data every run (layout lives in command_center.py;
 #      the legacy Command patchers no longer touch the page, and their data files stay where they are)
 run "command_center" python3 command_center.py "$ORB_SITE/command/index.html"

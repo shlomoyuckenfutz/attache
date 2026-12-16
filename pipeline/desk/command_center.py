@@ -215,6 +215,53 @@ def standing_ladder_rows(C, rows):
     return out
 
 
+def plan_map_extra(C):
+    """Extra lines for the PLANS tab maps, each in its own instrument's units: next-expiry gamma walls, magnet and flip
+    (SPX, SPY, QQQ; /ES from SPX, /NQ from QQQ), the next-session expected range, and dark pool lines (SPY; SPX and /ES
+    converted). The ES MAP section keeps its own ladder; this only feeds the PLANS charts. Never breaks the page."""
+    out = {k: {"lv": [], "em": None} for k in ("ES", "SPX", "SPY", "NQ", "QQQ")}
+    try:
+        import manual_levels as ML
+        nqr = (ML.fut_conv().get("NQ") or {}).get("per_etf")
+    except Exception:
+        nqr = None
+    conv = {"ES": ("SPX", C.es_of_spx), "SPX": ("SPX", lambda x: x), "SPY": ("SPY", lambda x: x), "QQQ": ("QQQ", lambda x: x)}
+    if nqr:
+        conv["NQ"] = ("QQQ", lambda x, r=float(nqr): x * r)
+    try:
+        bd = (C.S["board"].get("levels") or {})
+        nm = {"call_wall": ("CALL W", "call wall"), "put_wall": ("PUT W", "put wall"), "magnet": ("MAGNET", "biggest strike"), "flip": ("FLIP", "gamma flip")}
+        for k, (src, f) in conv.items():
+            for ex, g in sorted((bd.get(src) or {}).items()):
+                if C.next_session and ex < C.next_session:
+                    continue
+                for key, (t, name) in nm.items():
+                    if g.get(key) is not None:
+                        out[k]["lv"].append({"p": round(f(float(g[key])), 2), "t": t, "n": f"{src} {g[key]:g} · {dlab(ex)} expiry {name}."})
+                break
+    except Exception:
+        pass
+    try:
+        im = C.S["im"].get("symbols") or {}
+        for k, (src, f) in conv.items():
+            d = (im.get(src) or {}).get("daily") or {}
+            if C.im_ok and d.get("upper") and d.get("lower"):
+                lo, hi, ex = round(f(d["lower"]), 2), round(f(d["upper"]), 2), dlab(d["expiry"])
+                out[k]["em"] = [lo, hi, ex]
+                out[k]["lv"] += [{"p": hi, "t": "EM HI", "n": f"Top of the next-session {src} expected range to {ex} ({d['upper']:,.2f})."},
+                                 {"p": lo, "t": "EM LO", "n": f"Bottom of the next-session {src} expected range to {ex} ({d['lower']:,.2f})."}]
+    except Exception:
+        pass
+    try:
+        dpc = {"SPY": lambda x: x, "SPX": lambda x: live_conv.spx_of_spy(x, C.conv), "ES": C.es_of_spy}
+        for L in (C.S["sweep"].get("darkpool") or {}).get("lines") or []:
+            for k, f in dpc.items():
+                out[k]["lv"].append({"p": round(f(float(L["spy"])), 2), "t": "DP", "n": f"SPY {L['label']} dark pool · {L['note']}."[:140]})
+    except Exception:
+        pass
+    return out
+
+
 def standing_section(C):
     """STANDING LEVELS: /ES (with SPX, SPY), /NQ (QQQ), /RTY (IWM), /CL, BTC, within reach first, the rest folded."""
     try:
@@ -421,7 +468,7 @@ def build(S, now=None):
     es_lab = C.es["label"] if C.es else "awaiting update"
     fresh = []
     try:
-        plans, pl_lab, pl_st = cc_plans.section(INP, C.now, es_of_spy=C.es_of_spy)
+        plans, pl_lab, pl_st = cc_plans.section(INP, C.now, es_of_spy=C.es_of_spy, map_extra=plan_map_extra(C))
     except Exception:  # a missing or malformed plans hand-off never breaks the Command Center page
         plans, pl_lab, pl_st = "", "Plan not posted yet", "old"
     fresh.append(("Plans", pl_lab, pl_st))
