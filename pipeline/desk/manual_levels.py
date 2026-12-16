@@ -3,7 +3,9 @@
   {"schema": 1, "sessions": {"YYYY-MM-DD": {"SPY": [{"price": 711.40, "major": false}, ...]}}}
 
 Merged at build time, so regenerating <session>.json from a nightly draft never drops them:
-  cc_plans   - PLANS tab for that symbol and session (dedupe 0.15 SPY; a matching level keeps its own tag)
+  cc_plans   - PLANS tab for that symbol and session (0.15 SPY match: the existing level moves to the manual price and
+               keeps its own tag and label; otherwise the manual level is added)
+  spy_major  - tag a manual SPY level carries on the ES MAP ladder: the matched SPY plan level's tag, else its own
   plan_parse - same merge when it writes <session>.json (render-time merge dedupes again, so no doubles)
   command_center.ladder_rows - ES MAP ladder, SPY prices converted with the page's own SPY -> ES conversion
 A missing or malformed file changes nothing."""
@@ -57,13 +59,22 @@ def match(p: float, levels: list, tol: float):
     return best[1] if best else None
 
 
+def _is_zone(r: dict) -> bool:
+    return r.get("hi") is not None and float(r["hi"]) != float(r["price"])
+
+
 def merge_plan(levels: list, session, sym: str, spot=None, data: dict | None = None) -> list:
     """PLANS-tab levels for one symbol with the session's manual levels folded in. Returns a new list, sorted high to low.
-    Existing levels are never changed; a manual level within tol of one is skipped (the existing tag stays)."""
+    A manual level within tol of an existing single-price level moves that level to the manual price; the existing level
+    keeps its tag, label and side. A manual level inside (or within tol of) a zone leaves the zone as it is. Otherwise the
+    manual level is added with its own tag."""
     out = [dict(r) for r in levels or []]
     tol = TOL.get(sym, 0.15)
     for m in entries(session, sym, data):
-        if match(m["price"], out, tol) is not None:
+        hit = match(m["price"], out, tol)
+        if hit is not None:
+            if not _is_zone(hit):
+                hit["price"] = m["price"]
             continue
         if spot is not None:
             side = "resistance" if m["price"] >= spot else "support"
@@ -74,3 +85,22 @@ def merge_plan(levels: list, session, sym: str, spot=None, data: dict | None = N
                     "major": m["major"], "major_by": "manual"})
     out.sort(key=lambda r: -float(r["price"]))
     return out
+
+
+def spy_plan_levels(session) -> list:
+    """SPY levels from the plans hand-off <session>.json (empty when missing)."""
+    try:
+        d = json.loads((PATH.parent / f"{str(session)[:10]}.json").read_text(encoding="utf-8"))
+        return ((d.get("instruments") or {}).get("SPY") or {}).get("levels") or []
+    except Exception:
+        return []
+
+
+def spy_major(m: dict, session, plan_levels: list | None = None) -> bool:
+    """Major flag for a manual SPY level on the ES ladder: the tag of the SPY plan level it matches within 0.15
+    (kept when that level was moved to the manual price), otherwise the manual level's own tag."""
+    lv = spy_plan_levels(session) if plan_levels is None else plan_levels
+    hit = match(m["price"], [r for r in lv or [] if r.get("major_by") != "manual"], TOL["SPY"])
+    if hit is not None:
+        return bool(hit.get("major", True))
+    return bool(m["major"])

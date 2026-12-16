@@ -160,22 +160,52 @@ def old_msg(for_session, C):
 # ------------------------------------------------------------------ ES map rows
 def manual_ladder_rows(C, rows, sess):
     """Attaché manual SPY levels for the ladder's plan session (inputs/research/plans/manual_levels.json), converted with
-    the page's own SPY -> ES conversion. Skipped when an existing ladder row sits within 0.15 SPY (that row keeps its tag)."""
+    the page's own SPY -> ES conversion. When an existing PLAN row sits within 0.15 SPY, that row moves to the exact
+    converted manual price and keeps its tag and note (pinned, so it is not folded). Otherwise the manual level is added
+    as its own pinned row, tagged like the SPY plan level it matches on the PLANS SPY tab, else with its own tag."""
     if not sess:
         return []
     try:
         import manual_levels as ML
         ms = ML.entries(sess, "SPY")
+        spy_lv = ML.spy_plan_levels(sess)
+    except Exception:
+        return []
+    out, moved = [], set()
+    for m in ms:
+        e = C.es_of_spy(m["price"])
+        near = [r for r in rows if id(r) not in moved and r.get("t") == "PLAN" and r.get("k") == "L"
+                and abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9]
+        if near:
+            r = min(near, key=lambda r: abs(C.spy_of_es(r["p"]) - m["price"]))
+            r["p"] = round(e, 2); r["lab"] = f"{e:.2f}"; r["pin"] = True
+            moved.add(id(r))
+            continue
+        if any(abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9 for r in out):
+            continue
+        major = ML.spy_major(m, sess, spy_lv)
+        out.append({"p": round(e, 2), "k": "L", "t": "PLAN", "lab": f"{e:.2f}", "note": f"{m['label']} SPY {m['price']:.2f}.",
+                    "m": major, "tags": [], "w": 1, "pin": True})
+    return out
+
+
+def weekly_ladder_rows(C, sess):
+    """Attaché weekly ranges (inputs/research/plans/weekly_ranges.json) on the ES MAP ladder, SPY values converted with the
+    page's own SPY -> ES conversion. Only while the ladder's plan session is inside valid_from..valid_through."""
+    if not sess:
+        return []
+    try:
+        import weekly_ranges as WR
+        ent = WR.active(sess, cc_plans.target_session(C.now))
+        ps = WR.pairs(ent, "SPY") if ent else []
     except Exception:
         return []
     out = []
-    for m in ms:
-        e = C.es_of_spy(m["price"])
-        if any(abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9 for r in rows + out):
-            continue
-        lab = f"{e:.2f}"
-        out.append({"p": round(e, 2), "k": "L", "t": "PLAN", "lab": lab, "note": f"{m['label']} SPY {m['price']:.2f}.",
-                    "m": m["major"], "tags": [], "w": 1, "pin": True})
+    for key, lab, lo, hi in ps:
+        for side, v in (("low", lo), ("high", hi)):
+            e = C.es_of_spy(v)
+            out.append({"p": round(e, 2), "k": "B", "t": "WK " + side.upper()[:2], "lab": f"{e:.2f}",
+                        "note": f"{lab} {side}, SPY {v:.2f}.", "tags": [], "w": 1, "pin": True})
     return out
 
 
@@ -224,6 +254,7 @@ def ladder_rows(C):
         p = C.es_of_spy(L["spy"])
         rows.append({"p": round(p), "k": "N", "t": "DP", "lab": f"{p:.0f}", "note": f"SPY {L['label']} dark pool — {L['note']}.", "tags": ["dark pool"]})
     rows += manual_ladder_rows(C, rows, plan.get("for_session"))
+    rows += weekly_ladder_rows(C, plan.get("for_session"))
     return rows, plan_cur
 
 
@@ -339,7 +370,7 @@ def build(S, now=None):
     es_lab = C.es["label"] if C.es else "awaiting update"
     fresh = []
     try:
-        plans, pl_lab, pl_st = cc_plans.section(INP, C.now)
+        plans, pl_lab, pl_st = cc_plans.section(INP, C.now, es_of_spy=C.es_of_spy)
     except Exception:  # a missing or malformed plans hand-off never breaks the Command Center page
         plans, pl_lab, pl_st = "", "Plan not posted yet", "old"
     fresh.append(("Plans", pl_lab, pl_st))
