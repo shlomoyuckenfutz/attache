@@ -174,7 +174,7 @@ def build_message(g, label=None):
     L = levels(g)
     sc = int(round(float(g.get("score") or 0)))
     line1 = f"**{HEAD} {label} ({sc:+d})** · {time_pt(g.get('asof'))}"
-    return "\n".join([line1, "Why: " + why(g, label, L), "Rest of day: " + rest_of_day(g, label, L)])
+    return "\n".join(["@everyone", line1, "Why: " + why(g, label, L), "Rest of day: " + rest_of_day(g, label, L)])
 
 
 def content_ok(msg):
@@ -322,7 +322,7 @@ def run(argv=None, http=_req, now=None):
         save_state(a.state, st_new)
         log(f"skip: {label} is already the latest bias post in the channel; state synced"); return 0
 
-    body = {"content": msg, "allowed_mentions": {"parse": []}, "nonce": nonce_for(label, g), "enforce_nonce": True}
+    body = {"content": msg, "allowed_mentions": {"parse": ["everyone"]}, "nonce": nonce_for(label, g), "enforce_nonce": True}
     st, resp = http("POST", f"{api}/channels/{CHANNEL}/messages", token, body)
     mid = str((resp or {}).get("id", "")) if isinstance(resp, dict) else ""
     if st not in (200, 201) or not mid:
