@@ -152,6 +152,15 @@ def target(now):
 def merge(rows, tol):
     return [(p, d) for p, d, _ in merge_src(rows, tol)]
 
+SESSION_HL = re.compile(r"\b(high|low)\b", re.I)
+NOT_SESSION = re.compile(r"post-close|after-hours|overnight|pre-?market", re.I)
+
+
+def _session_hl(d):
+    d = str(d)
+    return bool(SESSION_HL.search(d)) and not NOT_SESSION.search(d)
+
+
 def merge_src(rows, tol):
     """Like merge(), but each result also says whether any source level merged into it is major (third element of a row;
     a row without one is not major). The major / minor split uses exactly the levels that were merged, never distance."""
@@ -159,7 +168,9 @@ def merge_src(rows, tol):
     for row in sorted(rows, key=lambda r: r[0]):
         p, d = row[0], row[1]
         fl = bool(row[2]) if len(row) > 2 else False
-        if out and abs(p - out[-1][0]) <= tol:
+        if out and abs(p - out[-1][0]) <= tol and not (
+                abs(p - out[-1][0]) > 1e-9 and (_session_hl(d) or any(_session_hl(x) for x in out[-1][1]))):
+            # a real session high/low keeps its own line and its real price next to a nearby hand-set level
             out[-1][2].append(fl)
             if d not in out[-1][1]: out[-1][1].append(d)
             continue

@@ -11,12 +11,20 @@ Merged at build time, so regenerating <session>.json from a nightly draft never 
 A missing or malformed file changes nothing."""
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PATH = HERE.parent / "inputs" / "research" / "plans" / "manual_levels.json"
 TOL = {"SPY": 0.15, "QQQ": 0.15, "ES": 1.5, "SPX": 1.5}
 LABEL = "Attaché level"
+# price-action reference lines (a session / week / overnight high, low or close): a manual level never takes their label
+# and never moves their price; it is listed on its own line next to them.
+PA_RE = re.compile(r"\b(high|low|close|settle)\b", re.I)
+
+
+def is_price_action(r: dict) -> bool:
+    return bool(PA_RE.search(str(r.get("label") or "")))
 DP_LABEL = "Attaché dark pool line"
 
 
@@ -74,10 +82,12 @@ def merge_plan(levels: list, session, sym: str, spot=None, data: dict | None = N
     out = [dict(r) for r in levels or []]
     tol = TOL.get(sym, 0.15)
     for m in entries(session, sym, data):
-        hit = match(m["price"], out, tol)
+        hit = match(m["price"], [r for r in out if not is_price_action(r) and r.get("major_by") != "manual"], tol)
         if hit is not None:
             if not _is_zone(hit):
                 hit["price"] = m["price"]
+            continue
+        if any(r.get("major_by") == "manual" and abs(float(r["price"]) - m["price"]) <= tol + 1e-9 for r in out):
             continue
         if spot is not None:
             side = "resistance" if m["price"] >= spot else "support"

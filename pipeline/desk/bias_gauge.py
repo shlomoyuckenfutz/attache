@@ -44,6 +44,24 @@ def _base_bars():
     best = best.copy(); best["ts"] = pd.to_datetime(best.ts, utc=True).dt.tz_convert(ET)
     return best
 
+def _free_session_vwap(day, rth):
+    """Session VWAP from one consistent free 1m source with consolidated-style volume (regular session of day, or that
+    day's pre-market before the open). The cached bar files can mix consolidated and single-exchange volume within a
+    session, which pulls the VWAP off. Returns None when the pull fails or has no bars, and the caller keeps its own."""
+    try:
+        f = _free_1m()
+    except Exception as e:
+        print("free VWAP pull failed:", str(e)[:120], file=sys.stderr); return None
+    if f is None or not len(f): return None
+    f = f.copy(); f["ts"] = pd.to_datetime(f.ts, utc=True).dt.tz_convert(ET)
+    tm = f.ts.dt.time; T = lambda s: pd.Timestamp(s).time()
+    same = f.ts.dt.date == day
+    s = f[same & (tm >= T("09:30")) & (tm < T("16:00"))] if rth else f[same & (tm >= T("04:00")) & (tm < T("09:30"))]
+    s = s[s.volume > 0]
+    if len(s) < 5: return None
+    return float((s.vwap * s.volume).sum() / s.volume.sum())
+
+
 def bars(live):
     d = _base_bars()
     d = d[d.ts >= d.ts.max() - pd.Timedelta(days=5)]
@@ -71,6 +89,8 @@ def price_parts(d):
     v = []
     # 1 VWAP
     vw = float((sess.vwap * sess.volume).sum() / max(sess.volume.sum(), 1)) if len(sess) else None
+    fv = _free_session_vwap(day, bool(len(rth_today)))
+    if fv: vw = fv
     v.append(("VWAP", "price vs session VWAP", (1 if px > vw * 1.0002 else -1 if px < vw * 0.9998 else 0) if vw else 0, f"{px:.2f} vs {vw:.2f}" if vw else "n/a", 1.5))
     # 2 EMA 9/21 on 5m (last 3 days, all sessions)
     c5 = d.set_index("ts").close.resample("5min").last().dropna()

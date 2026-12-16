@@ -167,6 +167,7 @@ def manual_ladder_rows(C, rows, sess):
         dp = bool(m.get("dp"))
         near = [r for r in rows if id(r) not in moved and r.get("k") == "L"
                 and (r.get("t") == "DP" if dp else r.get("t") == "PLAN")
+                and not ML.is_price_action({"label": r.get("note")})  # session high/low/close rows keep their real price
                 and abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9]
         if near:
             r = min(near, key=lambda r: abs(C.spy_of_es(r["p"]) - m["price"]))
@@ -268,7 +269,13 @@ def ladder_window(C, rows):
     for r in keep:  # merge near-duplicates (within 3 ES points) into one row
         if out and abs(out[-1]["p"] - r["p"]) <= 3 and r["k"] not in ("T",) and out[-1]["k"] not in ("T",) \
                 and not (r.get("pin") or out[-1].get("pin")):  # manual levels stay their own row (dedupe is 0.15 SPY)
-            o = out[-1]; o["note"] += " " + r["note"]; o["tags"] += [t for t in r["tags"] if t not in o["tags"]]
+            o = out[-1]
+            if abs(o["p"] - r["p"]) > 1e-9 and any(re.search(r"\b(high|low)\b", str(x.get("note") or ""), re.I)
+                                                   and not re.search(r"post-close|after-hours|overnight|pre-?market", str(x.get("note") or ""), re.I)
+                                                   for x in (o, r)):
+                out.append(dict(r))  # a real session high/low keeps its own row and its real price
+                continue
+            o["note"] += " " + r["note"]; o["tags"] += [t for t in r["tags"] if t not in o["tags"]]
             o["m"] = o.get("m", True) or r.get("m", True)
             if r["k"] == "L": o["k"], o["lab"] = "L", r["lab"]
             continue
