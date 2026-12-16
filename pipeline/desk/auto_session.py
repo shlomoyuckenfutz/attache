@@ -92,8 +92,6 @@ def research_major(it):
     return bool(it.get("zone")) or "minor" not in str(it.get("label") or "").lower()
 def special_desc(desc):
     return any(_SPECIAL.match(x.strip()) for x in clean(desc).split(", "))
-def near_any(p, xs, tol):
-    return any(abs(p - x) <= tol + 1e-9 for x in xs)
 
 
 def chart(sym, interval, rng, pre):
@@ -151,13 +149,21 @@ def target(now):
 
 
 def merge(rows, tol):
+    return [(p, d) for p, d, _ in merge_src(rows, tol)]
+
+def merge_src(rows, tol):
+    """Like merge(), but each result also says whether any source level merged into it is major (third element of a row;
+    a row without one is not major). The major / minor split uses exactly the levels that were merged, never distance."""
     out = []
-    for p, d in sorted(rows):
+    for row in sorted(rows, key=lambda r: r[0]):
+        p, d = row[0], row[1]
+        fl = bool(row[2]) if len(row) > 2 else False
         if out and abs(p - out[-1][0]) <= tol:
+            out[-1][2].append(fl)
             if d not in out[-1][1]: out[-1][1].append(d)
             continue
-        out.append((p, [d]))
-    return [(p, ", ".join(ds)) for p, ds in out]
+        out.append((p, [d], [fl]))
+    return [(p, ", ".join(ds), any(fs)) for p, ds, fs in out]
 
 
 def main():
@@ -214,19 +220,19 @@ def main():
         wh, wl = ext[k]
         ab, bl = [], []
         pdesc = f"{refname} post-close high" if k in ("ES", "NQ") else f"{refname} after-hours high"
-        if pa and pa > c: ab.append((pa, pdesc))
-        ab.append((r["h"], f"{refname} high"))
-        if wh and wh > r["h"] + TOL[k]: ab.append((wh, "week high"))
-        bl.append((c, f"{refname} close" + (" (1:00 PM PT regular session)" if k in ("ES", "NQ") else "")))
-        bl.append((r["l"], f"{refname} low" + (", week low" if (wl and abs(wl - r["l"]) <= 1e-6) else "")))
+        if pa and pa > c: ab.append((pa, pdesc, False))
+        ab.append((r["h"], f"{refname} high", True))
+        if wh and wh > r["h"] + TOL[k]: ab.append((wh, "week high", True))
+        bl.append((c, f"{refname} close" + (" (1:00 PM PT regular session)" if k in ("ES", "NQ") else ""), True))
+        bl.append((r["l"], f"{refname} low" + (", week low" if (wl and abs(wl - r["l"]) <= 1e-6) else ""), True))
         if on_l is not None and on_l < r["l"] - TOL[k]:
-            bl.append((on_l, "overnight flush low" + (", week low" if (wl and abs(wl - on_l) < 1e-6) else "")))
+            bl.append((on_l, "overnight flush low" + (", week low" if (wl and abs(wl - on_l) < 1e-6) else ""), bool(wl and abs(wl - on_l) < 1e-6)))
         if on_h is not None and on_h > r["h"] + TOL[k]:
-            ab.append((on_h, "overnight spike high"))
+            ab.append((on_h, "overnight spike high", False))
         above[k], below[k] = ab, bl
 
     if settle is not None and abs(settle - cl["ES"]) > TOL["ES"]:
-        (above if settle > cl["ES"] else below)["ES"].append((settle, f"{refname} 2:00 PM PT futures settle"))
+        (above if settle > cl["ES"] else below)["ES"].append((settle, f"{refname} 2:00 PM PT futures settle", False))
     ex = jload(INP / "levels_extra.json", {}) or {}
     exok = bool(ex.get("valid_until")) and date.fromisoformat(ex["valid_until"]) >= sess
     extras = {"above": [], "below": []}
@@ -234,17 +240,16 @@ def main():
         for e in ex.get("es", []):
             extras[e["side"]].append(e)
     conv = {"ES": lambda x: x, "SPX": lambda x: x - basis, "SPY": lambda x: (x - basis) * spy_per_spx}
-    MAJ = {"ES": [], "SPX": [], "SPY": []}  # prices flagged major by the hand-offs, in each instrument's own units
     for side, tgt in (("above", above), ("below", below)):
         for e in extras[side]:
             for k in ("ES", "SPX", "SPY"):
                 lo = conv[k](e["lo"]); label = e["label"]
-                if research_major({"major": e.get("major"), "zone": e.get("hi"), "label": label}): MAJ[k].append(lo)
+                mj = research_major({"major": e.get("major"), "zone": e.get("hi"), "label": label})
                 if e.get("hi"):
                     hi = conv[k](e["hi"])
                     rng = f"{fp(lo)}-{str(int(e['hi']))[-2:]}" if k == "ES" else f"{fmtpx(k, lo)}-{fmtpx(k, hi)}"
                     label = f"@@{rng}@@{label}"
-                tgt[k].append((lo, label))
+                tgt[k].append((lo, label, mj))
     # optional research hand-off (inputs/research/YYYY-MM-DD.json, used only when dated for this session)
     rpaths = {"bull": [], "bear": []}
     vres = {"up": [], "dn": []}
@@ -259,11 +264,11 @@ def main():
         if not lab: continue
         for k in ("ES", "SPX", "SPY"):
             plo = conv[k](lo); l2 = lab
-            if research_major(it): MAJ[k].append(plo)
+            mj = research_major(it)
             if hi:
                 rng = f"{fp(plo)}-{str(int(hi))[-2:]}" if k == "ES" else f"{fmtpx(k, plo)}-{fmtpx(k, conv[k](hi))}"
                 l2 = f"@@{rng}@@{lab}"
-            (above if plo > cl[k] else below)[k].append((plo, l2))
+            (above if plo > cl[k] else below)[k].append((plo, l2, mj))
 
     gx = jload(HERE / "es_levels" / "free_gex" / "latest.json", {}) or {}
     ov = jload(INP / "gex_override.json", {}) or {}
@@ -284,8 +289,11 @@ def main():
         return w
     wls = {k: wl_of(k) for k in ("ES", "SPX", "SPY", "NQ", "QQQ")}
 
-    LV = {k: {"above": merge(above[k], TOL[k]), "below": merge(below[k], TOL[k])} for k in above}
-
+    LVS = {k: {"above": merge_src(above[k], TOL[k]), "below": merge_src(below[k], TOL[k])} for k in above}
+    LV = {k: {s: [(p, d) for p, d, _ in LVS[k][s]] for s in ("above", "below")} for k in above}
+    # major flag of each merged row, keyed by (instrument, side, row price): major when any source level merged into it is major.
+    # NQ / QQQ / VIX carry only the session's own reference lines and stay major.
+    ROWM = {(k, s, p): (m if k in ("ES", "SPX", "SPY") else True) for k in LVS for s in ("above", "below") for p, d, m in LVS[k][s]}
     v = rd["VIX"]; vc = S["VIX"].dclose.get(ref, v["c"]); vp = S["VIX"].dclose.get(prev)
     von_h, von_l = S["VIX"].overnight(ref)
     vwh, vwl = ext["VIX"]
@@ -296,9 +304,8 @@ def main():
     if vwl and vwl < v["l"] - 0.05: vdn.append((vwl, "week low"))
     vup = merge(vup + vres["up"], TOL["VIX"]); vdn = merge(vdn + vres["dn"], TOL["VIX"])
 
-    def is_major(k, p, desc):
-        if k not in MAJ: return True  # NQ / QQQ / VIX carry only the session's own reference lines
-        return special_desc(desc) or near_any(p, MAJ[k], TOL[k])
+    def is_major(k, side, p):
+        return ROWM.get((k, side, p), True)  # no entry = major: never hide a level we cannot classify
 
     def key_rows(k):
         rows = []
@@ -311,7 +318,7 @@ def main():
                 cs = ""
                 if k == "ES": cs = f" (SPX {p - basis:.2f} · SPY {(p - basis) * spy_per_spx:.2f})"
                 elif k == "NQ": cs = f" (QQQ {p / nq_per_qqq:.2f})"
-                rows.append({"price": round(p, 2), "major": is_major(k, p, d), "note": f"{k} {m.group(1) if m else fmtpx(k, p)} {word} — {desc}{cs}."})
+                rows.append({"price": round(p, 2), "major": is_major(k, side, p), "note": f"{k} {m.group(1) if m else fmtpx(k, p)} {word} — {desc}{cs}."})
         w = wls.get(k)
         if w:
             for key, nm in (("cw", "call wall"), ("pw", "put wall")):
@@ -422,7 +429,7 @@ def main():
     for side in ("above", "below"):
         for p, d in LV["ES"][side]:
             desc = clean(d)
-            lv_es.append({"es": round(p, 2), "kind": "T" if ("close" in desc and side == "below") else "L", "label": fp(p), "major": is_major("ES", p, d), "note": desc[0].upper() + desc[1:] + ".", "tags": []})
+            lv_es.append({"es": round(p, 2), "kind": "T" if ("close" in desc and side == "below") else "L", "label": fp(p), "major": is_major("ES", side, p), "note": desc[0].upper() + desc[1:] + ".", "tags": []})
     w = wls["ES"]
     if w:
         for key, nm in (("cw", "Call wall."), ("pw", "Put wall."), ("flip", "GEX flip.")):

@@ -19,6 +19,22 @@ def load():
     return {"label": "Dark Pool", "levels": levels, "rows": rows,
             "convert": {"spy_per_spx": SPY_PER_SPX, "es_minus_spx": ES_MINUS_SPX}}
 
+BOARD = Path(__file__).resolve().parent.parent / "inputs" / "positioning" / "board.json"  # current closes, rebuilt every refresh
+
+def current_spy_spot(d):
+    """SPY price used to split minor lines into resistances (above) and supports (below).
+    spy_dark_pool.json's own spot can be days old, so prefer the positioning board's latest SPY close when that board
+    is at least as new as the dark-pool file. Falls back to the file's spot only when no newer close exists."""
+    try:
+        b = json.loads(BOARD.read_text(encoding="utf-8"))
+        spy = (b.get("close") or {}).get("SPY")
+        if isinstance(spy, (int, float)) and str(b.get("asof") or "")[:10] >= str(d.get("updated") or "")[:10]:
+            return float(spy)
+    except Exception:
+        pass
+    return d.get("spot")
+
+
 def section_html():
     d = load()
     rows = d.get("rows") or []
@@ -42,7 +58,7 @@ def section_html():
     tr = trs(rows)
     mn = ""
     if minors:
-        spot = d.get("spot")
+        spot = current_spy_spot(d)
         def tbl(ttl, rs):
             return (f'<div><h4>{ttl} ({len(rs)})</h4><table class="dp-tbl"><thead><tr><th>SPY</th><th>SPX</th><th>ES</th></tr></thead>'
                     f'<tbody>{trs(rs)}</tbody></table></div>') if rs else ""
