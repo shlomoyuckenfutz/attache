@@ -32,9 +32,12 @@ def on_levels(sym, df):
     prior = [s for s in S if len(s["rth"]) and s["d"] < st][-1]
     hist = [s for s in S if len(s["on"]) > 100 and s["d"] <= prior["d"]][-10:]
     rth = prior["rth"]; pc = float(rth.Close.iloc[-1]); ph, pl = float(rth.High.max()), float(rth.Low.min())
-    oh, ol = float(cur.High.max()), float(cur.Low.min()); last = float(cur.Close.iloc[-1]); vol = float(cur.Volume.sum())
+    # ON high / low / volume stop at the 09:30 ET cash open: once the regular session trades, its prints are not overnight
+    rth_open = st + timedelta(hours=15, minutes=30); onw = cur[cur.index < rth_open]
+    onw = onw if len(onw) else cur
+    oh, ol = float(onw.High.max()), float(onw.Low.min()); last = float(cur.Close.iloc[-1]); vol = float(onw.Volume.sum())
     # comparable volume: same elapsed window of each prior ON session
-    el = last_t - st; hv = [float(s["on"][s["on"].index < s["d"] - timedelta(hours=6) + el].Volume.sum()) for s in hist]
+    el = min(last_t, rth_open) - st; hv = [float(s["on"][s["on"].index < s["d"] - timedelta(hours=6) + el].Volume.sum()) for s in hist]
     hr = [float(s["on"].High.max() - s["on"].Low.min()) for s in hist]
     rng = oh - ol; avgv = sum(hv) / len(hv) if hv else None; avgr = sum(hr) / len(hr) if hr else None
     pos = "INSIDE" if oh <= ph and ol >= pl else "ABOVE" if ol > ph else "BELOW" if oh < pl else "OUTSIDE (H)" if oh > ph and ol >= pl else "OUTSIDE (L)" if ol < pl and oh <= ph else "OUTSIDE (BOTH)"

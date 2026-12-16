@@ -34,6 +34,7 @@ import terminal_calc as C  # noqa: E402
 SYMS = CATALOG
 
 import name_guard as NG  # private vendor list
+import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
 SCRUB = re.compile(r"(?i)" + NG.extra("terminal_scrub") + r"|fred\b|\biex\b|free[ _]?feed|free read|paper|\berror\b|orb ?(5|30)\b")
 
 
@@ -153,7 +154,8 @@ def panels(quotes):
     ond = jload(desk / "es_levels" / "overnight_details.json") or {}
 
     basis = (board.get("basis") or {})
-    es_spx = basis.get("ES_minus_SPX") if isinstance(basis.get("ES_minus_SPX"), (int, float)) else gex.get("spx_basis")
+    LC = live_conv.load(save=False)  # same live basis / ratio as the Command Center
+    es_spx = LC["es_minus_spx"]
     nq_ndx = basis.get("NQ_minus_NDX") if isinstance(basis.get("NQ_minus_NDX"), (int, float)) else None
     spy_per_es = gex.get("spy_per_es")
     qqq_per_nq = None
@@ -166,13 +168,13 @@ def panels(quotes):
             return None
         if sym == "ES":
             return px
-        if sym == "SPX" and es_spx is not None:
-            return rnd(px - es_spx, 2)
-        if sym == "SPY" and spy_per_es:
-            return rnd(px * spy_per_es, 2)
+        if sym == "SPX":
+            return rnd(live_conv.spx_of_es(px, LC), 2)
+        if sym == "SPY":
+            return rnd(live_conv.spy_of_es(px, LC), 2)
         return None
 
-    out = {"basis": {"es_spx": es_spx, "nq_ndx": nq_ndx, "spy_per_es": rnd(spy_per_es, 6)}, "fam": {}}
+    out = {"basis": {"es_spx": es_spx, "nq_ndx": nq_ndx, "spy_per_es": rnd(spy_per_es, 6), "spx_per_spy": LC["spx_per_spy"]}, "fam": {}}
 
     # plan
     bias = (plan.get("bias") or {})

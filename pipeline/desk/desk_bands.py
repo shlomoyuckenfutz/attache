@@ -1,8 +1,10 @@
 """DESK BANDS loader: reads es_levels/magnet/{gex_SPY,gex_QQQ,gex_SPX,expected_moves,flow_pressure}.json
 (future refreshes: just overwrite those JSONs and run publish_dashboard.sh). Normalizes to source-neutral data and renders
 static HTML for: GAMMA GRID (command), UNDERTOW (command), DESK BANDS + gamma line (main). All visible text is scrubbed."""
-import json, re, html
+import json, re, html, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
 RES = Path(__file__).resolve().parent; DIR = RES / "es_levels" / "magnet"; ES = RES / "es_levels"
 TK = ("SPY", "QQQ", "SPX")
 def J(p):
@@ -33,11 +35,12 @@ def load_shot():
     D = {"gex": {}, "em": {}, "flow": {}, "press": {}}
     f, esc = factors(); spx_spot = (J(DIR / "gex_SPX.json") or {}).get("spot")
     basis = round(esc - spx_spot, 2) if esc and spx_spot else None
-    D["conv"] = {"spy_per_es": f, "spx_basis": basis}
+    LC = live_conv.load(save=False)
+    D["conv"] = {"spx_per_spy": LC["spx_per_spy"], "spx_basis": LC["es_minus_spx"], "label": LC["label"]}
     def to_es(t, p):
         if p is None: return None
-        if t == "SPY": return round(p / f, 1)
-        if t == "SPX" and basis is not None: return round(p + basis, 1)
+        if t == "SPY": return round(live_conv.es_of_spy(p, LC), 1)
+        if t == "SPX": return round(live_conv.es_of_spx(p, LC), 1)
         return None
     for t in TK:
         g = J(DIR / f"gex_{t}.json")
@@ -95,13 +98,13 @@ def load():
     F = J(FG)
     if not F or not F.get("tick"):
         D = load_shot(); D["meta"] = {"stamp": "SCREEN CAPTURE", "stale": True, "free": False}; return D
-    f = F.get("spy_per_es") or factors()[0]; basis = F.get("spx_basis")
+    LC = live_conv.load(save=False)
     def to_es(t, p):
         if p is None: return None
-        if t == "SPY": return round(p / f, 1)
-        if t == "SPX" and basis is not None: return round(p + basis, 1)
+        if t == "SPY": return round(live_conv.es_of_spy(p, LC), 1)
+        if t == "SPX": return round(live_conv.es_of_spx(p, LC), 1)
         return None
-    D = {"gex": {}, "em": {}, "flow": {}, "press": {}, "conv": {"spy_per_es": f, "spx_basis": basis}}
+    D = {"gex": {}, "em": {}, "flow": {}, "press": {}, "conv": {"spx_per_spy": LC["spx_per_spy"], "spx_basis": LC["es_minus_spx"], "label": LC["label"]}}
     for t in TK:
         x = (F["tick"] or {}).get(t)
         if not x: continue
@@ -188,7 +191,7 @@ def gamma_grid(D):
     c = D["conv"]
     return (f'<section class="zone" id="z-gg"><div class="dk" id="dkGG"><div class="dkh"><b>GAMMA GRID</b><small>dealer gamma by strike · 0DTE vs near-term expirations (thru next monthly) · {stamp(D)} · SRC DESK</small></div>'
             f'<div class="dkg">{"".join(cols)}</div><div class="nt">MAGNET = largest-pull strike · FRONT MAGNET = nearest-expiry magnet · flip = net-gamma zero line (above = dealers dampen, below = dealers chase). '
-            f'<span class="es">≈ES</span> from SPY ÷ {c["spy_per_es"]:.6f} (ES-to-SPY factor) and SPX + basis {fx(c["spx_basis"])} (ES − SPX, live). QQQ has no ES equivalent. GEX = gamma × OI × 100 × spot² × 1% (calls +, puts −); flip solved on a re-priced gamma profile.</div>{compare(D)}</div></section>')
+            f'<span class="es">≈ES</span> = SPY × {c["spx_per_spy"]:.4f} + {fx(c["spx_basis"])} and SPX + {fx(c["spx_basis"])} (ES − SPX, {html.escape(c.get("label") or "live")}; same conversion as the Command Center). QQQ has no ES equivalent. GEX = gamma × OI × 100 × spot² × 1% (calls +, puts −); flip solved on a re-priced gamma profile.</div>{compare(D)}</div></section>')
 
 def gauge(v):
     v = max(-1, min(1, v or 0)); w = abs(v) * 50

@@ -19,6 +19,8 @@ import json, re, sys, os, io, shutil, subprocess, tempfile, urllib.request
 from pathlib import Path
 from datetime import datetime, date, timezone
 from zoneinfo import ZoneInfo
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
 
 DESK = Path(__file__).resolve().parent
 INP = Path(os.environ.get("ORB_INPUTS") or DESK.parent / "inputs")
@@ -159,6 +161,12 @@ def near(v, xs, tol=TOL):
     return best if best is not None and abs(best - v) <= tol else None
 
 
+def _cv(conv):
+    """The stored convert block as a live_conv dict (multiplier form, so SPY levels convert exactly like the Command Center)."""
+    r = conv.get("spx_per_spy") or (1 / conv["spy_per_spx"])
+    return {"spx_per_spy": float(r), "es_minus_spx": float(conv["es_minus_spx"])}
+
+
 def update():
     ocr()
     dp = jload(DP)
@@ -222,9 +230,9 @@ def update():
     if k and basis is not None:
         rows_by = {round(float(r["spy"]), 2): r for r in dp.get("rows") or []}
         rows = []
+        cv = _cv(conv)
         for l in dp["levels"]:
-            spx = round(float(l["spy"]) / k, 2)
-            l["spx"], l["es"] = spx, round(spx + basis, 2)
+            l["spx"], l["es"] = round(live_conv.spx_of_spy(float(l["spy"]), cv), 2), round(live_conv.es_of_spy(float(l["spy"]), cv), 2)
             r = dict(rows_by.get(round(float(l["spy"]), 2)) or {})
             r.update({kk: l[kk] for kk in ("spy", "status", "color", "source_date", "note", "tier") if kk in l})
             r.update({"spx": l["spx"], "es": l["es"]})
@@ -239,7 +247,7 @@ def update():
     if dp.get("spot_asof") and k:
         sp = float(dp["spot"])
         spx_c = float(bc["SPX"]) if bc.get("SPX") and ba == dp["spot_asof"][:10] else sp / k
-        note.append(f"Spot is the {md(dp['spot_asof'][:10])} close (SPY {sp:.2f}, SPX {spx_c:.2f}). Conversion ES = SPX + {basis:.2f} ({conv.get('asof', '')} regular session).")
+        note.append(f"Spot is the {md(dp['spot_asof'][:10])} close (SPY {sp:.2f}, SPX {spx_c:.2f}). Conversion SPX = SPY × {_cv(conv)['spx_per_spy']:.4f}, ES = SPX + {basis:.2f} ({conv.get('label') or conv.get('asof', '')}).")
     if days:
         note.append(f"Lines confirmed through {md(upd)} close: {len(seen)} lines referenced in desk reads {md(days[0])}–{md(days[-1])}"
                     + (f"; new lines {', '.join(f'{v:.2f}' for v in added)}." if added else "; no new lines."))
@@ -311,8 +319,9 @@ def merge_manual(dp):
     rows = []
     for l in lv:
         if k and basis is not None:
-            l["spx"] = round(float(l["spy"]) / k, 2)
-            l["es"] = round(l["spx"] + basis, 2)
+            cv = _cv(conv)
+            l["spx"] = round(live_conv.spx_of_spy(float(l["spy"]), cv), 2)
+            l["es"] = round(live_conv.es_of_spy(float(l["spy"]), cv), 2)
         r = dict(rows_by.get(round(float(l["spy"]), 2)) or {})
         r.update({kk: l[kk] for kk in ("spy", "status", "color", "source_date", "note", "tier", "spx", "es", "last_seen") if kk in l})
         r.setdefault("type", l.get("status", "current"))

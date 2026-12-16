@@ -66,6 +66,7 @@ def fp(x, nd=2):
     return s.rstrip("0").rstrip(".") if "." in s else s
 def fmtpx(inst, p):
     return f"{p:.2f}" if inst in ("SPX", "SPY", "QQQ", "VIX", "NQ") else fp(p)
+import live_conv  # one SPY/SPX/ES converter for every page (same as the Command Center)
 import name_guard as NG  # private banned list (pipeline/private/names.json once the lock is open)
 _BAD0 = re.compile(r"ticker|paywall|@\w|https?:", re.I)
 class _Bad:
@@ -205,6 +206,9 @@ def main():
                 rd["ES"]["c"] = _c
     except (KeyError, TypeError, ValueError):
         pass
+    # conversions (ES <-> SPX <-> SPY) use the one live converter the Command Center uses; closes stay closes
+    LC = live_conv.load()
+    basis, spy_per_spx = LC["es_minus_spx"], LC["spy_per_spx"]
     rb = research.get("bias")
     rbias = _safe((rb.get("summary") if isinstance(rb, dict) else rb) or "") if research else ""
 
@@ -482,12 +486,13 @@ def main():
     jsave(INP / "positioning" / "board.json", board)
 
     dp = jload(INP / "spy_dark_pool.json", None)
-    if isinstance(dp, dict) and isinstance(dp.get("convert"), dict) and dp["convert"].get("asof") != ref.isoformat():
+    if isinstance(dp, dict) and isinstance(dp.get("convert"), dict):  # every run: same live conversion as the Command Center
         oc = dp["convert"]
-        dp["convert"] = {"spy_per_spx": round(spy_per_spx, 6), "es_minus_spx": round(basis, 2), "asof": ref.isoformat(),
-                         "closes": {"SPY": round(cl["SPY"], 2), "SPX": round(cl["SPX"], 2), "asof": f"{ref.isoformat()} close"},
-                         "prior": {k: oc[k] for k in ("spy_per_spx", "es_minus_spx", "asof", "closes", "note") if k in oc},
-                         "note": f"SPX = SPY ÷ {spy_per_spx:.6f}; ES = SPX + {basis:.2f} ({ref.isoformat()} regular-session). Closes: SPY {cl['SPY']:.2f}, SPX {cl['SPX']:.2f}, ES {fp(c_es)}."}
+        same_day = str(oc.get("asof") or "")[:10] == str(LC.get("date") or "")
+        prior = oc.get("prior") if same_day else {k: oc[k] for k in ("spy_per_spx", "es_minus_spx", "asof", "label", "note") if k in oc}
+        dp["convert"] = live_conv.convert_block(LC, closes={"SPY": round(cl["SPY"], 2), "SPX": round(cl["SPX"], 2), "ES": round(c_es, 2),
+                                                             "asof": f"{ref.isoformat()} close"}, prior=prior)
+        live_conv.apply_dp(dp, LC)
         jsave(INP / "spy_dark_pool.json", dp)
 
     weekly_auto(S, sess, ref, now, cl, rd, LV, wk_em, vc, vp, v, wls, basis, spy_per_spx, nq_per_qqq, evl, ad, walls, refname, {d: evs(d) for d in [monday(sess) + timedelta(i) for i in range(5)]}, rbias)

@@ -25,6 +25,7 @@ ORB_JS = (DESK / "command_center_orb.js").read_text(encoding="utf-8")
 ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
 sys.path.insert(0, str(DESK))
 import cc_plans  # noqa: E402  PLANS view (one tab per instrument)
+import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
 
 
 def jload(p, default=None):
@@ -101,33 +102,22 @@ class Ctx:
             self.next_session = d.isoformat() if not self.tape_live else self.tape_day
         self.es = quote(S["on"], "ES")
         self.vix = quote(S["on"], "VIX")
-        self.basis, self.basis_note = self._basis()
-        spx, spy = self.im_spot("SPX"), self.im_spot("SPY")
-        self.ratio = (spx / spy) if spx and spy else 1 / 0.099761
+        self.conv = live_conv.compute(S["orb"], S["im"] if self.im_ok else None, S["board"], live_conv.cached())  # one converter for every page
+        self.basis, self.basis_note = self.conv["es_minus_spx"], self.conv["basis_src"]
+        self.ratio = self.conv["spx_per_spy"]
 
     def im_spot(self, s):
         v = (self.S["im"].get("symbols") or {}).get(s) or {}
         return v.get("spot") if self.im_ok else None
 
-    def _basis(self):
-        o = self.S["orb"].get("orb") or {}
-        es, spx = (o.get("ES") or {}), (o.get("SPX") or {})
-        if es.get("bars") and spx.get("bars") and es.get("date") == spx.get("date"):
-            m = {b[0]: b[4] for b in spx["bars"]}
-            d = [b[4] - m[b[0]] for b in es["bars"] if b[0] in m]
-            if len(d) > 30:
-                return round(statistics.median(d), 1), f"{dlab(es['date'])} regular-session median"
-        b = (self.S["board"].get("basis") or {}).get("ES_minus_SPX")
-        return (b or 19.1), f"{self.S['board'].get('asof_label', 'last posted')} basis"
-
     def es_of_spx(self, x):
-        return x + self.basis
+        return live_conv.es_of_spx(x, self.conv)
 
     def es_of_spy(self, s):
-        return s * self.ratio + self.basis
+        return live_conv.es_of_spy(s, self.conv)
 
     def spy_of_es(self, e):
-        return (e - self.basis) / self.ratio
+        return live_conv.spy_of_es(e, self.conv)
 
     def current(self, for_session):
         """A sweep block is current while its session has not finished trading."""

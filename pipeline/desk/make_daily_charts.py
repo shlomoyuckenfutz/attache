@@ -59,6 +59,8 @@ def _load_dp_convert():
     from pathlib import Path as _P
     f = _P(__file__).resolve().parent.parent.parent / "data" / "spy_dark_pool.json"
     c = json.loads(f.read_text()).get("convert", {}) if f.exists() else {}
+    if c.get("spx_per_spy"):  # live converter block (live_conv.py): same numbers as the Command Center
+        return 1 / float(c["spx_per_spy"]), float(c.get("es_minus_spx", 34.5))
     return float(c.get("spy_per_spx", 0.0997)), float(c.get("es_minus_spx", 34.5))
 SPY_PER_SPX, ES_MINUS_SPX = _load_dp_convert()
 

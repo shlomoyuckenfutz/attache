@@ -131,6 +131,15 @@ def weekly_frame_levels():
 def conversion_ratios():
     """SPY↔SPX↔ES ratios from site dark-pool convert block (Fri closes), else current defaults.
     Prefer closes when present so the ratio matches the latest session prints already on disk."""
+    try:  # the one live converter the Command Center and Dark Pool use
+        import sys as _s
+        _s.path.insert(0, str(Path(__file__).resolve().parent))
+        import live_conv
+        c = live_conv.load(save=False)
+        if c.get("basis_src") != "default" and c.get("ratio_src") != "default":
+            return c["spy_per_spx"], c["es_minus_spx"]
+    except Exception:
+        pass
     spy_per, es_minus = 0.099698, 33.93  # Fri 2026-10-30 closes (SPY 755.72 / SPX 7580.07; ES−SPX)
     root = Path(__file__).resolve().parent
     cands = [
