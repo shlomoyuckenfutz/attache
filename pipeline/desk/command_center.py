@@ -174,7 +174,9 @@ def manual_ladder_rows(C, rows, sess):
     out, moved = [], set()
     for m in ms:
         e = C.es_of_spy(m["price"])
-        near = [r for r in rows if id(r) not in moved and r.get("t") == "PLAN" and r.get("k") == "L"
+        dp = bool(m.get("dp"))
+        near = [r for r in rows if id(r) not in moved and r.get("k") == "L"
+                and (r.get("t") == "DP" if dp else r.get("t") == "PLAN")
                 and abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9]
         if near:
             r = min(near, key=lambda r: abs(C.spy_of_es(r["p"]) - m["price"]))
@@ -183,9 +185,10 @@ def manual_ladder_rows(C, rows, sess):
             continue
         if any(abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9 for r in out):
             continue
-        major = ML.spy_major(m, sess, spy_lv)
-        out.append({"p": round(e, 2), "k": "L", "t": "PLAN", "lab": f"{e:.2f}", "note": f"{m['label']} SPY {m['price']:.2f}.",
-                    "m": major, "tags": [], "w": 1, "pin": True})
+        major = bool(m["major"]) if dp else ML.spy_major(m, sess, spy_lv)
+        out.append({"p": round(e, 2), "k": "N" if dp else "L", "t": "DP" if dp else "PLAN", "lab": f"{e:.2f}",
+                    "note": f"{m['label']} SPY {m['price']:.2f}.", "m": major,
+                    "tags": ["dark pool"] if dp else [], "w": 1, "pin": True})
     return out
 
 
@@ -269,7 +272,7 @@ def ladder_window(C, rows):
         ps = [r["p"] for r in rows]
         px = statistics.median(ps) if ps else 0
     lo, hi = px * 0.955, px * 1.045
-    keep = [r for r in rows if lo <= r["p"] <= hi]
+    keep = [r for r in rows if lo <= r["p"] <= hi or r.get("pin")]  # manual levels stay listed even outside the window
     keep.sort(key=lambda r: -r["p"])
     out = []
     for r in keep:  # merge near-duplicates (within 3 ES points) into one row
@@ -290,7 +293,7 @@ def ladder_h(rows):
 def esmap_data(C, rows, px, plan_cur):
     """Everything the ES MAP chart draws: today's ES 1-minute bars, every mapped level at its true ES price, the expected-range band."""
     lo, hi = px * 0.955, px * 1.045
-    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140], **({"m": 0} if not r.get("m", True) else {}), **({"pin": 1} if r.get("pin") else {})} for r in rows if r.get("t") and lo <= r["p"] <= hi]
+    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140], **({"m": 0} if not r.get("m", True) else {}), **({"pin": 1} if r.get("pin") else {})} for r in rows if r.get("t") and (lo <= r["p"] <= hi or r.get("pin"))]
     nxt = C.next_session
     for ex, g in sorted((((C.S["board"].get("levels") or {}).get("SPX")) or {}).items()):
         if nxt and ex < nxt:

@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 PATH = HERE.parent / "inputs" / "research" / "plans" / "manual_levels.json"
 TOL = {"SPY": 0.15, "QQQ": 0.15, "ES": 1.5, "SPX": 1.5}
 LABEL = "Attaché level"
+DP_LABEL = "Attaché dark pool line"
 
 
 def load(path: Path | None = None) -> dict:
@@ -33,7 +34,9 @@ def entries(session, sym: str, data: dict | None = None) -> list:
     out = []
     for r in rows:
         try:
-            out.append({"price": float(r["price"]), "major": bool(r.get("major", False)), "label": str(r.get("label") or LABEL)})
+            dp = bool(r.get("dp", False))
+            out.append({"price": float(r["price"]), "major": bool(r.get("major", False)),
+                        "label": str(r.get("label") or (DP_LABEL if dp else LABEL)), "dp": dp})
         except Exception:
             continue
     return out
@@ -104,3 +107,14 @@ def spy_major(m: dict, session, plan_levels: list | None = None) -> bool:
     if hit is not None:
         return bool(hit.get("major", True))
     return bool(m["major"])
+
+
+def dp_entries(data: dict | None = None) -> list:
+    """All manual dark pool lines (entries flagged "dp": true, symbol SPY) across sessions, one per price."""
+    d = load() if data is None else data
+    out = {}
+    for sess in (d.get("sessions") or {}):
+        for e in entries(sess, "SPY", d):
+            if e["dp"]:
+                out.setdefault(round(e["price"], 2), e)
+    return [out[k] for k in sorted(out, reverse=True)]

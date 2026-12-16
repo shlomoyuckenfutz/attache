@@ -272,6 +272,76 @@ def sweep_card(dp):
     jsave(p, sw)
 
 
+
+# ---------------------------------------------------------------- manual dark pool lines
+def merge_manual(dp):
+    """Attaché manual dark pool lines (inputs/research/plans/manual_levels.json, SPY entries flagged "dp": true).
+    Merged on every run so neither the nightly rebuild nor this step can drop them. A manual line within 0.15 of an
+    existing line moves that line to the manual price and keeps its tier; otherwise it is added with its own tier.
+    Returns True when the list changed."""
+    try:
+        sys.path.insert(0, str(DESK))
+        import manual_levels as ML
+        ms = ML.dp_entries()
+    except Exception:
+        return False
+    if not ms or not isinstance(dp, dict) or not isinstance(dp.get("levels"), list):
+        return False
+    changed = False
+    for m in ms:
+        px = round(float(m["price"]), 2)
+        lv = dp["levels"]
+        near = [l for l in lv if abs(float(l["spy"]) - px) <= 0.15 + 1e-9]
+        if near:
+            l = min(near, key=lambda l: abs(float(l["spy"]) - px))
+            if round(float(l["spy"]), 2) != px:
+                l["spy"] = px
+                changed = True
+            continue
+        lv.append({"spy": px, "status": "current", "color": "purple", "note": m["label"],
+                   "tier": "major" if m["major"] else "minor", "manual": True})
+        changed = True
+    if not changed:
+        return False
+    lv = dp["levels"]
+    lv.sort(key=lambda l: -float(l["spy"]))
+    conv = dp.get("convert") or {}
+    k, basis = conv.get("spy_per_spx"), conv.get("es_minus_spx")
+    rows_by = {round(float(r["spy"]), 2): r for r in dp.get("rows") or [] if r.get("spy") is not None}
+    rows = []
+    for l in lv:
+        if k and basis is not None:
+            l["spx"] = round(float(l["spy"]) / k, 2)
+            l["es"] = round(l["spx"] + basis, 2)
+        r = dict(rows_by.get(round(float(l["spy"]), 2)) or {})
+        r.update({kk: l[kk] for kk in ("spy", "status", "color", "source_date", "note", "tier", "spx", "es", "last_seen") if kk in l})
+        r.setdefault("type", l.get("status", "current"))
+        rows.append(r)
+    if dp.get("rows") is not None or rows:
+        dp["rows"] = rows
+    dp["level_prices"] = [float(l["spy"]) for l in lv]
+    cl = dp.get("clusters")
+    if isinstance(cl, dict) and isinstance(cl.get("zones"), list):
+        have = [float(x) for z in cl["zones"] for x in z]
+        for m in ms:
+            if not any(abs(h - float(m["price"])) <= 0.15 + 1e-9 for h in have):
+                cl["zones"].append([round(float(m["price"]), 2)])
+                have.append(float(m["price"]))
+    return True
+
+
+def apply_manual():
+    """Merge the manual dark pool lines into the stored list (and the Command Center card) even when update() kept the last good list."""
+    dp = jload(DP)
+    if merge_manual(dp):
+        jsave(DP, dp)
+        try:
+            sweep_card(dp)
+        except Exception:
+            pass
+        print(f"dp_lines: manual dark pool lines merged ({len(dp['levels'])} lines)")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "update"
     if cmd == "ingest":
@@ -285,3 +355,7 @@ if __name__ == "__main__":
             update()
         except Exception as e:  # keep the last good list
             print(f"dp_lines: kept last good list ({type(e).__name__}: {e})")
+        try:
+            apply_manual()
+        except Exception as e:
+            print(f"dp_lines: manual dark pool lines not merged ({type(e).__name__})")
