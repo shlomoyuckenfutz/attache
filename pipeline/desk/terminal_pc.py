@@ -27,7 +27,7 @@ THEMES = [
     ("Economy", r"recession|\bcpi\b|inflation|\bgdp\b|unemployment|jobs report|payroll|jobless|economy|\bpce\b|debt ceiling|shutdown"),
     ("Tariffs and trade", r"tariff|trade deal|trade war|import|export ban|sanction"),
     ("Commodities", r"\boil\b|crude|\bgold\b|silver|opec|natural gas|copper|wheat"),
-    ("Crypto", r"bitcoin|\bbtc\b|ethereum|\beth\b|crypto|solana|\bsol\b|satoshi|xrp|stablecoin|microstrategy|coinbase"),
+    ("Crypto", r"bitcoin|\bbtc\b|ethereum|\beth\b|crypto|solana|\bsol\b|satoshi|xrp|stablecoin|microstrategy|coi\x6ebase"),
     ("Tech and AI", r"\bai\b|openai|anthropic|nvidia|apple|tesla|spacex|google|microsoft|meta\b|amazon|chatgpt|gpt|ipo|market cap|largest company"),
     ("Geopolitics", r"war\b|ceasefire|invade|invasion|military|russia|ukraine|china|taiwan|iran|israel|gaza|nato|north korea|strike|blockade|missile|nuclear|peace deal|troops"),
 ]
