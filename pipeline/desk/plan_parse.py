@@ -7,16 +7,18 @@ Writes <out>/<session_date>.json next to the research hand-off (inputs/research/
 Plans view reads the newest file dated for the current or next session; older files render as "Last updated".
 
 Instruments: ES, SPX, SPY, NQ, QQQ, VIX, GC (gold), BTC. A dual line "NQ 26,138.00 (QQQ 629.77)" feeds both NQ and QQQ.
-Major / minor, first match wins (same rule family as auto_session.research_major):
-  1. the draft's own words ("major" / "minor" in the level text)
-  2. a session reference line (day high / low / close, week high / low) is major
-  3. the research hand-off flag for the same level (ES / SPY / QQQ), when one sits within a tick tolerance
-  4. zones are major
-  5. anything still unknown counts as major, so a view never hides a level it cannot classify
+Major / minor, first match wins:
+  1. the draft's own words: "major" or "key" -> major, "minor" -> minor
+  2. zones; prior-day and week highs, lows and closes; the call wall, put wall and gamma flip; and any level named in
+     the bull path, the bear path or the gameplan -> major (this also keeps every path level out of the drop-down)
+  3. everything else -> minor
+  A level the research hand-off flags minor stays minor unless rule 1 or 2 makes it major.
+  "Unknown counts as major" applies only where the draft gives no structure at all for that instrument (no words,
+  zones, reference lines, walls or paths).
 The draft's title line, emoji and any author text are dropped; only levels, paths, walls and notes are kept."""
 from __future__ import annotations
 import argparse, json, re, sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -60,7 +62,7 @@ def span(txt: str):
 
 def word_flag(label: str):
     l = label.lower()
-    if re.search(r"\bmajor\b", l): return True
+    if re.search(r"\b(major|key)\b", l): return True
     if re.search(r"\bminor\b", l): return False
     return None
 
@@ -85,13 +87,12 @@ def research_flag(key: str, lo: float, hi, research: dict):
 
 
 def classify(key, lo, hi, label, research):
+    """Provisional tag from the draft's words, zones and reference lines; retag() finishes the job."""
     w = word_flag(label)
     if w is not None: return w, "plan"
-    if is_special(label): return True, "reference line"
-    r = research_flag(key, lo, hi, research)
-    if r is not None: return r, "research"
     if hi is not None: return True, "zone"
-    return True, "default"
+    if is_special(label): return True, "reference line"
+    return None, "later"
 
 
 def clean_label(label: str) -> str:
@@ -159,10 +160,12 @@ def split_bias(text: str):
 def parse(text: str, session_date: str, research: dict | None = None) -> dict:
     inst = {k: {"name": NAMES[k], "levels": [], "bull": "", "bear": "", "walls": {}, "ref_spot": None, "notes": []} for k in ORDER}
     seen = set()
-    cur, side, bias = [], None, ""
+    cur, side, bias, gameplan = [], None, "", ""
     for raw in text.splitlines():
         line = raw.strip()
         if not line: continue
+        if re.match(r"^\W*gameplan\b", re.sub(r"^[^A-Za-z]+", "", line), re.I):
+            gameplan = line.split(":", 1)[1] if ":" in line else ""
         if line.startswith("=====") or re.match(r"^\W*(events|gameplan)\b", re.sub(r"^[^A-Za-z]+", "", line), re.I) and not line.startswith("\u2022"):
             if re.match(r"^\W*(events|gameplan)", re.sub(r"^[^A-Za-z]+", "", line), re.I): cur = []
             side = None
@@ -206,6 +209,8 @@ def parse(text: str, session_date: str, research: dict | None = None) -> dict:
         inst["QQQ"]["bear"] = qqq_path(inst["QQQ"]["bear"], inst["NQ"]["levels"], inst["QQQ"]["levels"])
     for k in ("ES", "SPY", "QQQ"):
         if k in seen: merge_research(inst[k], k, research)
+    for k in ORDER:
+        if k in seen or inst[k]["levels"]: retag(k, inst[k], research, gameplan, prior_weekday(session_date))
     bsplit = split_bias(bias) if bias else {}
     out = {}
     for k in ORDER:
@@ -231,6 +236,87 @@ def qqq_path(path: str, nq_levels, qqq_levels) -> str:
         return m.group(0)
     out = re.sub(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", sub, path)
     return out if ok else "/NQ: " + path
+
+
+_DAYN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+_HL = r"(?:high|low)s?\b"
+PATH_NUM = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+
+
+
+def prior_weekday(session_date):
+    """Weekday name of the session before the plan's session (weekends skipped)."""
+    try:
+        d = date.fromisoformat(str(session_date)[:10]) - timedelta(days=1)
+    except Exception:
+        return None
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return _DAYN[d.weekday()]
+
+
+def is_reference(label: str, prior_day) -> bool:
+    """Prior-day high or low, or a week high or low. 'Tuesday post-close high' counts as Tuesday's high."""
+    l = label.lower()
+    if re.search(r"\bweek(?:ly)?\b[^,;]*\b" + _HL, l): return True
+    if re.search(r"\b(?:prior[- ]day|previous[- ]day|yesterday'?s?)\b[^,;]*\b" + _HL, l): return True
+    if prior_day:
+        for part in re.split(r",\s*", l):
+            if re.search(r"\b" + prior_day + r"\b", part) and re.search(r"\b" + _HL, part): return True
+            if re.search(r"\b" + prior_day + r"\b", l) and re.search(r"\b" + _HL, part) and not re.search(r"\b(?:" + "|".join(_DAYN) + r")\b", part):
+                return True
+    return False
+
+
+def path_numbers(text: str):
+    """Numbers (and zone ends) named in a path or the gameplan. Shorthand zones '6849-54' give both ends."""
+    out = []
+    s = str(text or "")
+    for m in re.finditer(PATH_NUM + r"(?:\s*[-\u2013\u2014]\s*(\d+(?:\.\d+)?))?", s):
+        a = num(m.group(0).split("-")[0].split("\u2013")[0].split("\u2014")[0].strip())
+        out.append(a)
+        if m.group(1):
+            z = m.group(1)
+            head = m.group(0).split("-")[0].split("\u2013")[0].split("\u2014")[0].strip().replace(",", "")
+            if "." not in z and "." not in head and len(z) < len(head):
+                z = head[:len(head) - len(z)] + z
+            out.append(float(z))
+    return out
+
+
+def near_level(r, xs, tol):
+    lo, hi = r["price"], r.get("hi") if r.get("hi") is not None else r["price"]
+    return any(lo - tol <= x <= hi + tol for x in xs)
+
+
+def retag(key, v, research, gameplan="", prior_day=None):
+    """Final major / minor tags for one instrument (see the module doc for the rule)."""
+    levels = v["levels"]
+    tol = TOL.get(key, 0)
+    walls = [float(v["walls"][w]) for w in ("call", "put", "flip") if isinstance((v.get("walls") or {}).get(w), (int, float))]
+    named = path_numbers(v.get("bull")) + path_numbers(v.get("bear")) + path_numbers(gameplan)
+    structured = bool(walls or v.get("bull") or v.get("bear")) or any(
+        word_flag(r["label"]) is not None or r.get("hi") is not None or is_reference(r["label"], prior_day) for r in levels)
+    for r in levels:
+        if r.get("major_by") == "research" and r.get("major") is False and word_flag(r["label"]) is None:
+            r["major"], r["major_by"] = False, "research"   # the hand-off's own minor flag
+            if near_level(r, named, tol): r["major"], r["major_by"] = True, "path"
+            continue
+        w = word_flag(r["label"])
+        if w is not None:
+            r["major"], r["major_by"] = w, "plan"
+            if not w and near_level(r, named, tol): r["major"], r["major_by"] = True, "path"  # never hide a path level
+            continue
+        if r.get("hi") is not None:
+            r["major"], r["major_by"] = True, "zone"; continue
+        if is_reference(r["label"], prior_day):
+            r["major"], r["major_by"] = True, "reference line"; continue
+        if near_level(r, walls, tol):
+            r["major"], r["major_by"] = True, "wall"; continue
+        if near_level(r, named, tol):
+            r["major"], r["major_by"] = True, "path"; continue
+        if not structured:
+            r["major"], r["major_by"] = True, "default"; continue
+        r["major"], r["major_by"] = False, "other"
 
 
 def merge_research(v, key, research):

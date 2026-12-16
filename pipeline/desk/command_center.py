@@ -315,7 +315,10 @@ def build(S, now=None):
     lrows = [r for r in lrows if r.get("m", True)]
     es_lab = C.es["label"] if C.es else "awaiting update"
     fresh = []
-    plans, pl_lab, pl_st = cc_plans.section(INP, C.now)
+    try:
+        plans, pl_lab, pl_st = cc_plans.section(INP, C.now)
+    except Exception:  # a missing or malformed plans hand-off never breaks the Command Center page
+        plans, pl_lab, pl_st = "", "Plan not posted yet", "old"
     fresh.append(("Plans", pl_lab, pl_st))
 
     # ---- NOW
