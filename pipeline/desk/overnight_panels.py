@@ -120,6 +120,14 @@ def _ledger_stale_tag(issue_date, today=None):
     prev = t - _dt.timedelta(days=1)
     while prev.weekday() >= 5:
         prev -= _dt.timedelta(days=1)
+    try:  # from 1:00 PM PT the Overnight page carries the next session, so the ledger must be from that session's prior day
+        import overnight_night as _N
+        _sess = _N.session_for()
+        _need = _N._prev_wd(_sess)
+        if today is None and _need > prev:
+            prev = _need
+    except Exception:
+        pass
     return f" · awaiting update (last issue {d.isoformat()})" if d < prev else ""
 
 

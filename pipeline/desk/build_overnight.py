@@ -48,6 +48,9 @@ def strip(k):
             f'<div><i>GLOBEX H</i> {f(s["on_hi"],2)} vs RTH H {f(s["rth_hi"],2)}{vs(s["on_hi"], s["rth_hi"], True)}</div>'
             f'<div><i>GLOBEX L</i> {f(s["on_lo"],2)} vs RTH L {f(s["rth_lo"],2)}{vs(s["on_lo"], s["rth_lo"], False)}</div>{extra}'
             f'<div class="m">session from {e(s["sess_start"])} ET · prior RTH {e(s["rth_date"] or "—")} 09:30-16:00</div></div>')
+import overnight_night  # TONIGHT'S OVERNIGHT PLAN panel (bias, major levels + reactions, minor drop-down)
+try: nighthtml, nightcss = overnight_night.build()
+except Exception as ex: nighthtml, nightcss = '', ''
 import overnight_panels  # OVERNIGHT DETAIL panels (levels, curve & risk, pulse, calendar, night ledger)
 _existing = (R / "overnight/index.html").read_text(encoding="utf-8", errors="replace") if (R / "overnight/index.html").exists() else ""
 try: dethtml, detcss = overnight_panels.build(D, existing_html=_existing)
@@ -73,11 +76,12 @@ tr:hover td{{background:#0c0c0c}}.px{{color:#000;background:var(--amb2);font-siz
 .fh{{color:#000;background:var(--up);font-size:10px;padding:0 4px;font-weight:700}}.fl2{{color:#000;background:var(--dn);font-size:10px;padding:0 4px;font-weight:700}}
 .wrap{{overflow-x:auto}}.nwp{{border:1px solid var(--ln2);background:#070707;margin-bottom:8px;max-width:760px}}h2{{font-size:12px;letter-spacing:2px;margin:6px 0;color:var(--amb)}}
 {detcss}
+{nightcss}
 </style></head><body>
 <div class="top"><div class="tb"><span class="brand">ATTACHÉ</span><small class="m">OVERNIGHT · cross-asset futures board</small>
 <nav class="zl"><a href="../">◄ DESK</a><a href="../command/">COMMAND</a><a href="./" style="color:#000;background:var(--amb)">OVERNIGHT</a></nav>
 <small class="m">DELAYED ~10-20 MIN · built {e(D["generated_et"])} · continuous front month</small></div></div>
-<main><h2>ES / NQ OVERNIGHT vs PRIOR RTH</h2><div class="dp sec"><div class="strip">{strip("ES")}{strip("NQ")}</div>{charthtml}{nwhtml}</div>
+<main>{nighthtml}<h2>ES / NQ OVERNIGHT vs PRIOR RTH</h2><div class="dp sec"><div class="strip">{strip("ES")}{strip("NQ")}</div>{charthtml}{nwhtml}</div>
 {dethtml}
 <h2>CROSS-ASSET BOARD</h2><div class="dp sec wrap"><table><thead><tr><th>SYM</th><th>CONTRACT</th><th class="n">LAST</th><th class="n">CHG</th><th class="n">%CHG</th><th class="n">SESS HI</th><th class="n">SESS LO</th><th>FLAG</th><th>AS OF ET</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
