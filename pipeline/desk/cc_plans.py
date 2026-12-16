@@ -153,6 +153,9 @@ def fmt(key, x):
 
 
 def lvl_txt(key, r):
+    if key == "BTC":  # whole BTC levels stay whole; a standing price like 47,613.26 keeps its cents
+        b = lambda x: f"{float(x):,.0f}" if float(x).is_integer() else f"{float(x):,.2f}"
+        return b(r["price"]) + (f"–{b(r['hi'])}" if r.get("hi") else "")
     return fmt(key, r["price"]) + (f"–{fmt(key, r['hi'])}" if r.get("hi") else "")
 
 
@@ -295,6 +298,115 @@ const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p cla
 if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
 
 
+# ------------------------------------------------------------------ standing levels on the PLANS tabs
+PLANS_STANDING_TOL = {"BTC": 50.0, "SPX": 1.5, "SPY": 0.15}
+FAR_BELOW = 0.25  # BTC bear path: standing downside levels more than 25% under spot are far targets, left folded
+
+
+def _standing_label(m):
+    return "Attaché level" + (f" · {m['tag']}" if m.get("tag") else "")
+
+
+def merge_plans_standing(levels, st, sym, spot, near_below=1, tol=None):
+    """PLANS-tab merge of standing levels for BTC / SPX / SPY (same rules as the /ES and /NQ merge):
+    a single-price plan level within tol moves to the standing price and keeps its own label; a session high/low keeps
+    its own line and the standing level is listed next to it. Otherwise the standing level is added, major when within
+    reach of price (nearest above, nearest near_below below, or within 2.5%), else folded as minor."""
+    import manual_levels as ML
+    out = [dict(r) for r in levels or []]
+    if not st:
+        return out
+    near, _ = ML.split_near(st, spot)
+    nid = {r["price"] for r in near}
+    if spot is not None and near_below > 1:
+        dn = sorted([r["price"] for r in st if r["price"] < float(spot)], reverse=True)
+        nid |= set(dn[:near_below])
+    tol = PLANS_STANDING_TOL.get(sym, 0.0) if tol is None else tol
+    for m in st:
+        hit = ML.match(m["price"], [r for r in out if not ML.is_price_action(r)
+                                    and r.get("major_by") not in ("manual", "standing")], tol)
+        if hit is not None:
+            if not ML._is_zone(hit):
+                hit["price"] = m["price"]
+            continue
+        if any(r.get("major_by") == "standing" and abs(float(r["price"]) - m["price"]) <= tol + 1e-9 for r in out):
+            continue
+        side = ("resistance" if m["price"] >= float(spot) else "support") if spot is not None else "resistance"
+        out.append({"price": m["price"], "hi": None, "label": _standing_label(m), "side": side,
+                    "major": m["price"] in nid, "major_by": "standing"})
+    # standing levels that moved an existing plan level still carry their tag
+    tags = {m["price"]: m.get("tag") for m in st if m.get("tag")}
+    for r in out:
+        t = tags.get(float(r["price"]))
+        if t and r.get("label") == "Attaché level":
+            r["label"] = f"Attaché level · {t}"
+    out.sort(key=lambda r: -float(r["price"]))
+    return out
+
+
+def btc_bear_path(levels, spot):
+    """BTC bear path from the supports under spot, in price order downward: standing downside levels plus the plan's
+    own supports. Standing levels more than FAR_BELOW under spot (far downside / final targets) stay folded."""
+    if spot is None:
+        return ""
+    spot = float(spot)
+    pts = []
+    for r in levels or []:
+        if r.get("side") == "resistance":
+            continue
+        p = float(r["price"])
+        if p >= spot:
+            continue
+        if r.get("major_by") == "standing" and (spot - p) > spot * FAR_BELOW:
+            continue
+        if p not in pts:
+            pts.append(p)
+    pts.sort(reverse=True)
+    if not pts:
+        return ""
+    f = [fmt("BTC", p) for p in pts]
+    if len(f) == 1:
+        return f"lose {f[0]}"
+    return f"lose {f[0]}, then " + (", ".join(f[1:-1]) + " and " + f[-1] if len(f) > 2 else f[1])
+
+
+def add_standing_plans(inst, quotes):
+    """Standing levels (manual_levels.json "standing", no expiry) onto the matching PLANS tabs:
+    BTC exact; SPX and SPY from the standing /ES set through the live /ES -> SPX -> SPY conversion."""
+    import manual_levels as ML
+    inst = dict(inst)
+
+    def spot_of(k, v):
+        q = quotes.get(k) or {}
+        return float(q["last"]) if q.get("last") is not None else v.get("ref_spot")
+
+    v = inst.get("BTC")
+    if v and ML.standing("BTC"):
+        sp = spot_of("BTC", v)
+        lv = merge_plans_standing(v.get("levels") or [], ML.standing("BTC"), "BTC", sp, near_below=2)
+        nv = {**v, "levels": lv}
+        if "no marked support below" in str(v.get("bear") or "").lower() or not v.get("bear"):
+            bp = btc_bear_path(lv, sp)
+            if bp:
+                nv["bear"] = bp
+        inst["BTC"] = nv
+    es = ML.standing("ES")
+    if es:
+        try:
+            import live_conv as LC
+            c = LC.load(save=False)
+        except Exception:
+            c = None
+        if c and c.get("es_minus_spx") is not None and c.get("spx_per_spy"):
+            for k, fn in (("SPX", LC.spx_of_es), ("SPY", LC.spy_of_es)):
+                v = inst.get(k)
+                if not v:
+                    continue
+                st = [{**m, "price": round(fn(m["price"], c), 2)} for m in es]
+                inst[k] = {**v, "levels": merge_plans_standing(v.get("levels") or [], st, k, spot_of(k, v))}
+    return inst
+
+
 def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | None = None, es_of_spy=None):
     """es_of_spy: the Command Center page's own SPY -> ES conversion (command_center.Ctx.es_of_spy), for the /ES tab."""
     """-> (section html, freshness label, 'ok'|'old'). The tab script (JS) goes at the end of the page, with the other scripts."""
@@ -337,6 +449,11 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
                 spot = float(q["last"]) if q.get("last") is not None else v.get("ref_spot")
                 qd_ = {"standing": {"QQQ": [{"price": round(x["price"] / float(r), 2), "major": True} for x in ML.standing("NQ")]}}
                 inst["QQQ"] = {**v, "levels": ML.merge_standing_plan(v.get("levels") or [], "QQQ", spot, qd_)}
+        except Exception:
+            pass
+    if plan:  # standing BTC levels on the BTC tab; standing /ES levels converted onto the SPX and SPY tabs
+        try:
+            inst = add_standing_plans(inst, quotes)
         except Exception:
             pass
     wk = {}
