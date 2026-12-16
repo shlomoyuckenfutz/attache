@@ -70,7 +70,7 @@ def section_html():
             except Exception:
                 last = ""
             if last and upd < last:
-                updated_lbl = f" · lines as of {wd} {html.escape(_md(upd))} (not confirmed since)"
+                updated_lbl = f" · awaiting update · lines as of {wd} {html.escape(_md(upd))} (not confirmed since)"
         except ValueError:
             updated_lbl = f" · lines current through {html.escape(upd)}"
     if minors:
@@ -83,7 +83,7 @@ def section_html():
         mn = f'<details class="mn"><summary>Minor levels ({len(minors)}){updated_lbl}</summary>{tbl("Resistances", up)}{tbl("Supports", dn)}</details>'
     return (
         '<section class="sec" id="spy-dark-pool-levels">'
-        '<h2 style="background:#a855f7;color:#fff">SPY Dark Pool levels</h2>'
+        '<h2 style="background:#a855f7;color:#fff">SPY Dark Pool levels' + (html.escape(updated_lbl) if "awaiting update" in updated_lbl else "") + '</h2>'
         '<p>Purple <b style="color:#c084fc">Dark Pool</b> set on SPY. '
         + (f'SPX = SPY × <b>{conv["spx_per_spy"]:.4f}</b>' if conv.get("spx_per_spy") else f'SPX = SPY ÷ <b>{_g(conv.get("spy_per_spx", SPY_PER_SPX))}</b>') +
         f' · ES = SPX + <b>{_g(conv.get("es_minus_spx", ES_MINUS_SPX))}</b>{basis_lbl}. '

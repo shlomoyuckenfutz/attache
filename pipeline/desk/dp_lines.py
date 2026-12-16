@@ -276,7 +276,12 @@ def sweep_card(dp):
     lines = [{"spy": float(l["spy"]), "label": f"{float(l['spy']):.2f}", "note": note(l)} for l in sorted(up + dn, key=lambda l: -float(l["spy"]))]
     low = min(float(l["spy"]) for l in dp["levels"])
     tail = f" · close is under the lowest line ({low:.2f})" if spot < low else ""
-    sw["darkpool"] = {"asof": upd, "asof_label": f"lines current through {md(upd)} close{tail}", "lines": lines}
+    # a list last confirmed before the newest close is not current: say it is waiting, with its own date
+    if sa and upd[:10] < sa:
+        lab = f"awaiting update · lines as of {md(upd)} (not confirmed since){tail}"
+    else:
+        lab = f"lines current through {md(upd)} close{tail}"
+    sw["darkpool"] = {"asof": upd, "asof_label": lab, "lines": lines}
     jsave(p, sw)
 
 
