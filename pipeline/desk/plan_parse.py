@@ -348,6 +348,58 @@ def _add(inst, k, lo, hi, label, side, research):
     inst[k]["levels"].append({"price": lo, "hi": hi, "label": label, "side": side, "major": major, "major_by": why})
 
 
+
+# ------------------------------------------------------------------ name scrub
+_HANDLE = re.compile(r"(?<![\w@])@[A-Za-z0-9_.]{2,}")
+_CHAT = re.compile(r"\bdiscord\b", re.I)
+
+
+def _guard():
+    try:
+        sys.path.insert(0, str(HERE))
+        import name_guard
+        return name_guard
+    except Exception:
+        return None
+
+
+def scrub_text(s: str) -> str:
+    """Remove @handles, the chat-platform word, and every banned name (plain list when readable, salted hashes
+    otherwise, via name_guard). Never logs what was removed."""
+    if not s: return s
+    s = _HANDLE.sub("", s)
+    s = _CHAT.sub("", s)
+    g = _guard()
+    if g is not None and g.hit(s):
+        if g.CFG:
+            s = g.strip(s, "")
+        else:  # hashed mode: drop the token windows whose hash is banned
+            toks = re.split(r"([^A-Za-z0-9]+)", s)
+            words = [i for i, x in enumerate(toks) if x and re.match(r"[A-Za-z0-9]+$", x)]
+            drop = set()
+            for a in range(len(words)):
+                for b in range(a, min(a + 3, len(words))):
+                    acc = "".join(toks[words[k]].lower() for k in range(a, b + 1))
+                    if len(acc) >= 4 and g._h(acc) in (g.HSET or set()):
+                        drop.update(words[k] for k in range(a, b + 1))
+            toks = [x for i, x in enumerate(toks) if i not in drop]
+            s = "".join(toks)
+    s = re.sub(r"\(\s*\)|\[\s*\]", "", s)
+    s = re.sub(r"\s+([,;.])", r"\1", s)
+    s = re.sub(r"^[\s,;:\-\u2013]+|[\s,;:\-\u2013]+$", "", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+def scrub_plan(plan: dict) -> dict:
+    for v in (plan.get("instruments") or {}).values():
+        for r in v.get("levels") or []:
+            r["label"] = scrub_text(r.get("label") or "")
+        for f in ("bull", "bear", "bias"):
+            if v.get(f): v[f] = scrub_text(v[f])
+        v["notes"] = [x for x in (scrub_text(n) for n in v.get("notes") or []) if x]
+    return plan
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("md")
@@ -365,7 +417,7 @@ def main(argv=None):
         if str(research.get("session_date", d))[:10] != d: research = None
     except Exception:
         research = None
-    plan = parse(text, d, research)
+    plan = scrub_plan(parse(text, d, research))
     plan["generated_at"] = datetime.fromtimestamp(p.stat().st_mtime, PT).isoformat(timespec="seconds")
     out = Path(a.out) / f"{d}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

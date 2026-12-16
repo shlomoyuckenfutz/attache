@@ -7,7 +7,7 @@ Staleness, decided here and re-checked in the browser every minute (data-stale =
   - a plan is current only for its own session, until that session's close (+5 min); after that it reads "Last updated <date>"
   - a price is current until it is more than GRACE minutes old *while its market is open*; a closed market keeps its
     last print current until GRACE minutes after the next open. Older prints read "Last updated <time>", muted.
-  - an instrument with no plan reads "Plan not posted yet"."""
+  - an instrument with no plan reads "awaiting update"."""
 from __future__ import annotations
 import html, json, os
 from datetime import date, datetime, timedelta
@@ -64,27 +64,45 @@ def price_stale_at(key: str, t_quote: datetime) -> datetime:
     return t
 
 
+def _file_day(p: Path):
+    """(session date, parsed json or None). The session date inside the JSON wins; the file name is only a fallback."""
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        d = None
+    if isinstance(d, dict):
+        try:
+            return date.fromisoformat(str(d.get("session_date"))[:10]), d
+        except Exception:
+            pass
+    try:
+        return date.fromisoformat(p.stem), (d if isinstance(d, dict) else None)
+    except ValueError:
+        return None, None
+
+
 def pick_plan(dir_: Path, now: datetime):
-    """Newest hand-off dated on or before the target session; else one posted early for the session after it."""
+    """Newest hand-off whose session is on or before the target session; else one posted early for the session after it.
+    The session comes from the JSON's session_date (file name only when that is missing)."""
     tgt = target_session(now)
     files = {}
     for p in sorted(Path(dir_).glob("????-??-??.json")):
-        try:
-            files[date.fromisoformat(p.stem)] = p
-        except ValueError:
+        dd, data = _file_day(p)
+        if dd is None or data is None:
             continue
+        if dd not in files or p.stem == dd.isoformat():
+            files[dd] = data
     past = [d for d in files if d <= tgt]
     d = max(past) if past else (A.next_td(tgt) if A.next_td(tgt) in files else None)
     if d is None:
         return None, None
-    try:
-        return json.loads(files[d].read_text(encoding="utf-8")), d
-    except Exception:
-        return None, None
+    return files[d], d
 
 
 def plan_current(plan_day: date, now: datetime) -> bool:
-    return plan_day is not None and now < session_close(plan_day) and plan_day <= A.next_td(target_session(now))
+    """Current only for the target session (today until its close, otherwise the next trading day), and only until
+    that session closes. A plan two or more sessions ahead is shown as "Last updated", never as current."""
+    return plan_day is not None and plan_day == target_session(now) and now < session_close(plan_day)
 
 
 # ------------------------------------------------------------------ formatting
@@ -161,7 +179,7 @@ def panel(key, name, plan, plan_day, q, walls_live, now):
     head = f'<div class="pl-h"><b class="pl-n">{E(name)}</b>{px}'
     if not plan:
         return (f'<div class="pl-p" data-k="{key}" id="pl-{key}" role="tabpanel" hidden>{head}</div>'
-                f'<p class="pl-none">Plan not posted yet</p></div>')
+                f'<p class="pl-none">awaiting update</p></div>')
     pl_sa = session_close(plan_day)
     pd_old = f"Last updated {dlab(plan_day)}"
     if cur:
@@ -242,7 +260,7 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
     cur = plan_current(pday, now) if plan else False
     tabs = "".join(f'<button type="button" class="pl-tab" role="tab" data-k="{k}" aria-controls="pl-{k}">{E(n)}</button>' for k, n in ORDER)
     panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now) for k, n in ORDER)
-    lab = (f"Plan for {dlab(pday)}" if cur else f"Last updated {dlab(pday)}") if plan else "Plan not posted yet"
+    lab = (f"Plan for {dlab(pday)}" if cur else f"Last updated {dlab(pday)}") if plan else "awaiting update"
     sub = "/ES · SPX · SPY · /NQ · QQQ · VIX · Gold · BTC · major levels first, minors folded away"
     html_ = (f'<section class="z" id="plans"><div class="zh"><b>PLANS</b><small>{E(sub)}</small>'
              f'<span class="asof{"" if cur else " old"}">{E(lab)}</span></div>'
