@@ -409,6 +409,11 @@ def build(now=None):
         if blk:
             parts.append(f'<h3>{h}</h3>' + blk)
 
+    # ---- BTC standing levels
+    blk = _standing("BTC", c)
+    if blk:
+        parts.append('<h3>BTC LEVELS</h3>' + blk)
+
     # ---- sweep plan
     parts.append(f'<h3>{_dl(sess).upper()} PLAN</h3>')
     if res:

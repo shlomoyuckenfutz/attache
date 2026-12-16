@@ -132,15 +132,15 @@ def dp_entries(data: dict | None = None) -> list:
 
 
 # ---------------------------------------------------------------- standing levels (no session, no expiry)
-# manual_levels.json "standing": {"ES": [{"price": 7187, "major": true}, ...], "NQ": [...], "RTY": [...], "CL": [...]}
+# manual_levels.json "standing": {"ES": [{"price": 7187, "major": true}, ...], "NQ": [...], "RTY": [...], "CL": [...], "BTC": [...]}
 # Kept until replaced by hand. Exact prices, labeled "Attaché level", never a price-action label. Where a feed or plan
 # level sits within STANDING_TOL of one, the standing price wins (the feed row yields to it).
-STANDING_TOL = {"ES": 1.5, "NQ": 6.0, "RTY": 1.0, "CL": 0.10, "QQQ": 0.15}
+STANDING_TOL = {"ES": 1.5, "NQ": 6.0, "RTY": 1.0, "CL": 0.10, "QQQ": 0.15, "BTC": 50.0}
 STANDING_BAND = 0.025  # "within reach": within 2.5% of price, plus always the nearest level above and below
 ETF = {"NQ": "QQQ", "RTY": "IWM"}
 BOARD = HERE / "es_levels" / "overnight.json"
 FUT_CONV = HERE.parent / "inputs" / "conv_fut_live.json"
-NAMES = {"ES": "/ES", "NQ": "/NQ", "RTY": "/RTY (Russell)", "CL": "/CL (crude)"}
+NAMES = {"ES": "/ES", "NQ": "/NQ", "RTY": "/RTY (Russell)", "CL": "/CL (crude)", "BTC": "BTC"}
 DEC = {"ES": 2, "NQ": 2, "RTY": 1, "CL": 2}
 
 
@@ -299,7 +299,7 @@ def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | No
     def tr(r):
         side = ("resistance" if r["price"] >= spot else "support") if spot is not None else ""
         cls = "up" if side == "resistance" else "dn" if side == "support" else ""
-        return (f'<tr><td><b>{_exact(r["price"])}</b></td><td>{_h.escape(LABEL)}'
+        return (f'<tr><td><b>{_f(r["price"], 2) if sym == "BTC" else _exact(r["price"])}</b></td><td>{_h.escape(LABEL)}'
                 + (f' · <span class="{cls}">{side}</span>' if side else "") + '</td>'
                 + "".join(f'<td>{_f(fn(r["price"]), dd)}</td>' for _, fn, dd in cols)
                 + (f'<td class="{cls}">{r["price"] - spot:+,.{d}f}</td>' if spot is not None else "") + '</tr>')

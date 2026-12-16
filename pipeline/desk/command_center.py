@@ -216,11 +216,11 @@ def standing_ladder_rows(C, rows):
 
 
 def standing_section(C):
-    """STANDING LEVELS: /ES (with SPX, SPY), /NQ (QQQ), /RTY (IWM), /CL, within reach first, the rest folded."""
+    """STANDING LEVELS: /ES (with SPX, SPY), /NQ (QQQ), /RTY (IWM), /CL, BTC, within reach first, the rest folded."""
     try:
         import manual_levels as ML
         fc = ML.fut_conv()
-        blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL")]
+        blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL", "BTC")]
         set_on = ML.load().get("standing_set")
     except Exception:
         return ""
@@ -229,7 +229,7 @@ def standing_section(C):
         return ""
     body = (f'<style>{ML.STANDING_CSS}</style><div class="two"><div class="card">{"".join(blocks[:2])}</div>'
             f'<div class="card">{"".join(blocks[2:])}</div></div>')
-    return sec("standing", "STANDING LEVELS", "Attaché standing levels · /ES · /NQ · /RTY · /CL · within reach of price first, the rest folded",
+    return sec("standing", "STANDING LEVELS", "Attaché standing levels · /ES · /NQ · /RTY · /CL · BTC · within reach of price first, the rest folded",
                body, (f"set {dlab(set_on)} · kept until replaced" if set_on else "kept until replaced"))
 
 
