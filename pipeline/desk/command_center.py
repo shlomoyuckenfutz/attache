@@ -23,6 +23,8 @@ E = html.escape
 CSS = (DESK / "command_center.css").read_text(encoding="utf-8")
 ORB_JS = (DESK / "command_center_orb.js").read_text(encoding="utf-8")
 ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
+sys.path.insert(0, str(DESK))
+import cc_plans  # noqa: E402  PLANS view (one tab per instrument)
 
 
 def jload(p, default=None):
@@ -313,6 +315,8 @@ def build(S, now=None):
     lrows = [r for r in lrows if r.get("m", True)]
     es_lab = C.es["label"] if C.es else "awaiting update"
     fresh = []
+    plans, pl_lab, pl_st = cc_plans.section(INP, C.now)
+    fresh.append(("Plans", pl_lab, pl_st))
 
     # ---- NOW
     bias = S["bias"]
@@ -548,10 +552,10 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <main>
-<div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#ladder">ES MAP</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
-{rail}{hero}{ladder}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
+<div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
+{rail}{hero}{plans}{ladder}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
 <footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
-</main>{js}{em_tag}{orb_js}{im_tag}</body></html>'''
+</main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}</body></html>'''
     return page
 
 

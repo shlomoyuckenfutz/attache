@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""plan_parse.py - turn the desk's nightly multi-instrument plan draft (markdown) into the Command Center plans hand-off.
+
+    plan_parse.py <plan.md> [--date YYYY-MM-DD] [--out pipeline/inputs/research/plans]
+
+Writes <out>/<session_date>.json next to the research hand-off (inputs/research/YYYY-MM-DD.json). The Command Center
+Plans view reads the newest file dated for the current or next session; older files render as "Last updated".
+
+Instruments: ES, SPX, SPY, NQ, QQQ, VIX, GC (gold), BTC. A dual line "NQ 26,138.00 (QQQ 629.77)" feeds both NQ and QQQ.
+Major / minor, first match wins (same rule family as auto_session.research_major):
+  1. the draft's own words ("major" / "minor" in the level text)
+  2. a session reference line (day high / low / close, week high / low) is major
+  3. the research hand-off flag for the same level (ES / SPY / QQQ), when one sits within a tick tolerance
+  4. zones are major
+  5. anything still unknown counts as major, so a view never hides a level it cannot classify
+The draft's title line, emoji and any author text are dropped; only levels, paths, walls and notes are kept."""
+from __future__ import annotations
+import argparse, json, re, sys
+from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+PT = ZoneInfo("America/Los_Angeles")
+HERE = Path(__file__).resolve().parent
+INP = HERE.parent / "inputs"
+ORDER = ["ES", "SPX", "SPY", "NQ", "QQQ", "VIX", "GC", "BTC"]
+NAMES = {"ES": "/ES", "SPX": "SPX", "SPY": "SPY", "NQ": "/NQ", "QQQ": "QQQ", "VIX": "VIX", "GC": "Gold (/GC)", "BTC": "BTC"}
+TOL = {"ES": 1.5, "SPX": 1.5, "SPY": 0.15, "NQ": 6.0, "QQQ": 0.15, "VIX": 0.05, "GC": 1.0, "BTC": 25.0}
+_SPECIAL = re.compile(r"^(?:(?:mon|tues|wednes|thurs|fri)day (?:high|low|close)|week (?:high|low)|(?:monday|tuesday|wednesday|thursday|friday) high, week high)$", re.I)
+NUM = r"\d[\d,]*(?:\.\d+)?"
+DASH = r"\s*[\u2013\u2014-]\s*"
+
+
+def section_keys(head: str):
+    h = re.sub(r"[^A-Za-z/ ]", " ", head).upper()
+    toks = set(h.replace("/", " ").split())
+    if "NQ" in toks and "QQQ" in toks: return ["NQ", "QQQ"]
+    for k, words in (("ES", {"ES"}), ("SPX", {"SPX"}), ("SPY", {"SPY"}), ("NQ", {"NQ"}), ("QQQ", {"QQQ"}), ("VIX", {"VIX"}),
+                     ("GC", {"GC", "GOLD"}), ("BTC", {"BTC", "BITCOIN"})):
+        if toks & words: return [k]
+    return []
+
+
+def num(s: str) -> float:
+    return float(s.replace(",", ""))
+
+
+def span(txt: str):
+    """'6958-6960' -> (6958, 6960); '6849-54' -> (6849, 6854); '7010' -> (7010, None)."""
+    m = re.fullmatch(rf"\s*({NUM}){DASH}({NUM})\s*", txt)
+    if not m: return num(txt.strip()), None
+    a, z = m.group(1).replace(",", ""), m.group(2).replace(",", "")
+    lo = float(a)
+    if "." not in z and "." not in a and len(z) < len(a):  # shorthand: 6849-54
+        z = a[:len(a) - len(z)] + z
+    hi = float(z)
+    if hi < lo: lo, hi = hi, lo
+    return lo, (hi if hi != lo else None)
+
+
+def word_flag(label: str):
+    l = label.lower()
+    if re.search(r"\bmajor\b", l): return True
+    if re.search(r"\bminor\b", l): return False
+    return None
+
+
+def is_special(label: str) -> bool:
+    return any(_SPECIAL.match(x.strip()) for x in re.split(r",\s*", label) if x.strip()) or bool(re.search(r"\bweek (?:high|low)\b", label, re.I))
+
+
+def research_flag(key: str, lo: float, hi, research: dict):
+    rows = ((research or {}).get("levels") or {}).get(key) or []
+    best = None
+    for it in rows:
+        if it.get("stale") or it.get("derived") or it.get("major") is None: continue
+        try: p = float(it.get("price"))
+        except Exception: continue
+        z = it.get("zone") or []
+        zlo, zhi = (min(map(float, z)), max(map(float, z))) if len(z) == 2 else (p, p)
+        mid = lo if hi is None else (lo + hi) / 2
+        d = 0.0 if zlo - 1e-9 <= mid <= zhi + 1e-9 else min(abs(mid - zlo), abs(mid - zhi))
+        if d <= TOL.get(key, 0) and (best is None or d < best[0]): best = (d, bool(it["major"]))
+    return None if best is None else best[1]
+
+
+def classify(key, lo, hi, label, research):
+    w = word_flag(label)
+    if w is not None: return w, "plan"
+    if is_special(label): return True, "reference line"
+    r = research_flag(key, lo, hi, research)
+    if r is not None: return r, "research"
+    if hi is not None: return True, "zone"
+    return True, "default"
+
+
+def clean_label(label: str) -> str:
+    return re.sub(r"\s+", " ", label).strip(" .;")
+
+
+def parse_walls(line: str):
+    """'Call wall 700 · Put wall 680 · GEX flip 719.23 (- gamma)' (and the dual NQ (QQQ) form) -> {key: {...}}."""
+    out = {}
+    for part in re.split(r"\s*\u00b7\s*", line):
+        m = re.search(r"(call wall|put wall|gex flip|flip)\s+(?:NQ\s+)?(" + NUM + r")(?:\s*\(QQQ\s+(" + NUM + r")\))?", part, re.I)
+        if not m: continue
+        kind = {"call wall": "call", "put wall": "put"}.get(m.group(1).lower(), "flip")
+        g = re.search(r"\(([+\-\u2212])\s*gamma\)", part)
+        primary = num(m.group(2))
+        out.setdefault("_main", {})[kind] = primary
+        if m.group(3): out.setdefault("QQQ", {})[kind] = num(m.group(3))
+        if g and kind == "flip":
+            sign = "negative" if g.group(1) in "-\u2212" else "positive"
+            out.setdefault("_main", {})["gamma"] = sign
+            if m.group(3): out.setdefault("QQQ", {})["gamma"] = sign
+    return out
+
+
+def parse_items(body: str):
+    """Bullet body '6975 · 6988 – lost supports' or 'NQ 26,138.00 (QQQ 629.77) – label' -> [(key_or_None, lo, hi, label)]."""
+    m = re.match(r"^(.*?[\d)])\s*[\u2013\u2014]\s*(.+)$", body) or re.match(r"^(.*?[\d)])\s+-\s+(.+)$", body)
+    if not m: return []
+    nums, label = m.group(1).strip(), clean_label(m.group(2))
+    d = re.fullmatch(rf"NQ\s+({NUM})(?:{DASH}({NUM}))?\s*\(QQQ\s+({NUM})(?:{DASH}({NUM}))?\)", nums)
+    if d:
+        nlo, nhi = span(d.group(1) + ("-" + d.group(2) if d.group(2) else ""))
+        qlo, qhi = span(d.group(3) + ("-" + d.group(4) if d.group(4) else ""))
+        return [("NQ", nlo, nhi, label), ("QQQ", qlo, qhi, label)]
+    out = []
+    for piece in re.split(r"\s*\u00b7\s*", nums):
+        if re.fullmatch(rf"{NUM}(?:{DASH}{NUM})?", piece.strip()):
+            lo, hi = span(piece)
+            out.append((None, lo, hi, label))
+    return out
+
+
+def parse_inline(body: str):
+    """VIX style '25.57 Tuesday high · 26.53 Thursday high' -> [(None, lo, hi, label)]."""
+    out = []
+    for piece in re.split(r"\s*\u00b7\s*", body):
+        m = re.match(rf"^\s*({NUM}(?:{DASH}{NUM})?)\s+(.+)$", piece)
+        if m:
+            lo, hi = span(m.group(1))
+            out.append((None, lo, hi, clean_label(m.group(2))))
+    return out
+
+
+def split_bias(text: str):
+    """Sentences that name an instrument go to it; the rest go to ES (the desk's anchor)."""
+    out = {}
+    for s in [x.strip() for x in re.split(r"(?<=[.;])\s+", text) if x.strip()]:
+        s2 = s.rstrip(";").strip()
+        hit = [k for k in ("BTC", "GC", "VIX", "NQ", "QQQ", "SPY", "SPX") if re.search(rf"(?<![A-Za-z]){k}(?![A-Za-z])", s2) or (k == "GC" and re.search(r"\bgold\b", s2, re.I))]
+        for k in (hit or ["ES"]):
+            out.setdefault(k, []).append(s2[0].upper() + s2[1:].rstrip("."))
+    return {k: ". ".join(v) + "." for k, v in out.items()}
+
+
+def parse(text: str, session_date: str, research: dict | None = None) -> dict:
+    inst = {k: {"name": NAMES[k], "levels": [], "bull": "", "bear": "", "walls": {}, "ref_spot": None, "notes": []} for k in ORDER}
+    seen = set()
+    cur, side, bias = [], None, ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line: continue
+        if line.startswith("=====") or re.match(r"^\W*(events|gameplan)\b", re.sub(r"^[^A-Za-z]+", "", line), re.I) and not line.startswith("\u2022"):
+            if re.match(r"^\W*(events|gameplan)", re.sub(r"^[^A-Za-z]+", "", line), re.I): cur = []
+            side = None
+            continue
+        m = re.match(r"^\*\*(.+?)\*\*$", line)
+        if m:
+            cur, side = section_keys(m.group(1)), None
+            seen.update(cur)
+            continue
+        if re.match(r"^bias\s*:", line, re.I):
+            bias = line.split(":", 1)[1].strip(); continue
+        if not cur: continue
+        plain = re.sub(r"^[^\w\u2022/]+", "", line)
+        ma = re.match(r"^(above|below)\b\s*:?\s*(.*)$", plain, re.I)
+        if ma:
+            side = "resistance" if ma.group(1).lower() == "above" else "support"
+            if ma.group(2).strip():
+                for _, lo, hi, lab in parse_inline(ma.group(2)):
+                    for k in cur: _add(inst, k, lo, hi, lab, side, research)
+            continue
+        mp = re.match(r"^(bull|bear) path\s*:\s*(.+)$", plain, re.I)
+        if mp:
+            for k in cur: inst[k][mp.group(1).lower()] = clean_label(mp.group(2))
+            continue
+        if re.search(r"\b(call wall|put wall|gex flip)\b", plain, re.I):
+            w = parse_walls(plain)
+            for k in cur: inst[k]["walls"].update(w.get(k) or w.get("_main") or {})
+            continue
+        ms = re.match(rf"^spot\s+({NUM})\b", plain, re.I)
+        if ms:
+            for k in cur: inst[k]["ref_spot"] = num(ms.group(1))
+            continue
+        if line.startswith("\u2022") and side:
+            for key, lo, hi, lab in parse_items(line.lstrip("\u2022 ").strip()):
+                for k in ([key] if key else cur):
+                    if k in cur: _add(inst, k, lo, hi, lab, side, research)
+            continue
+        for k in cur: inst[k]["notes"].append(clean_label(plain))
+    if inst["QQQ"]["levels"] and inst["NQ"]["levels"]:
+        inst["QQQ"]["bull"] = qqq_path(inst["QQQ"]["bull"], inst["NQ"]["levels"], inst["QQQ"]["levels"])
+        inst["QQQ"]["bear"] = qqq_path(inst["QQQ"]["bear"], inst["NQ"]["levels"], inst["QQQ"]["levels"])
+    for k in ("ES", "SPY", "QQQ"):
+        if k in seen: merge_research(inst[k], k, research)
+    bsplit = split_bias(bias) if bias else {}
+    out = {}
+    for k in ORDER:
+        v = inst[k]
+        if k not in seen and not v["levels"]: continue
+        v["bias"] = bsplit.get(k, "")
+        v["levels"].sort(key=lambda r: -r["price"])
+        out[k] = v
+    return {"schema": 1, "session_date": session_date, "kind": "desk plan", "instruments": out}
+
+
+def qqq_path(path: str, nq_levels, qqq_levels) -> str:
+    """A shared /NQ · QQQ path is written in NQ points; restate it in QQQ prices using the draft's own dual lines.
+    If any number has no QQQ twin, keep the NQ numbers and say so."""
+    if not path: return path
+    pairs = {round(a["price"], 2): b["price"] for a, b in zip(nq_levels, qqq_levels)}  # appended in draft order, pairwise
+    ok = True
+    def sub(m):
+        nonlocal ok
+        x = round(num(m.group(0)), 2)
+        if x in pairs: return f"{pairs[x]:.2f}"
+        ok = False
+        return m.group(0)
+    out = re.sub(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", sub, path)
+    return out if ok else "/NQ: " + path
+
+
+def merge_research(v, key, research):
+    """Fold the research hand-off's other flagged levels for the same session into the tab, keeping their own major flag.
+    The draft lists the levels the desk leads with; the hand-off carries the finer ladder, so this is where most minors come from."""
+    have = [(r["price"], r["hi"]) for r in v["levels"]]
+    if not have: return
+    span_lo, span_hi = min(a for a, _ in have), max((b or a) for a, b in have)
+    tol = TOL.get(key, 0)
+    for it in ((research or {}).get("levels") or {}).get(key) or []:
+        if it.get("stale") or it.get("derived") or not str(it.get("type", "")).startswith(("resistance", "support")): continue
+        try: p = float(it["price"])
+        except Exception: continue
+        z = it.get("zone") or []
+        lo, hi = (min(map(float, z)), max(map(float, z))) if len(z) == 2 else (p, None)
+        if any((a - tol <= lo <= (b if b is not None else a) + tol) or (hi is not None and lo - tol <= a <= hi + tol) for a, b in have): continue
+        lab = clean_label(re.split(r"[;(]", str(it.get("label") or ""))[0]) or it["type"]
+        m = it.get("major")
+        if m is None: continue  # only flagged rows; an unflagged hand-off row would land as major and crowd the tab
+        major = bool(m)
+        if not (span_lo - tol <= lo <= span_hi + tol): continue  # rows far outside the plan's range stay on the full ES map
+        v["levels"].append({"price": lo, "hi": hi if hi != lo else None, "label": lab, "side": "resistance" if it["type"].startswith("resistance") else "support",
+                            "major": major, "major_by": "research"})
+        have.append((lo, hi))
+
+
+def _add(inst, k, lo, hi, label, side, research):
+    major, why = classify(k, lo, hi, label, research)
+    inst[k]["levels"].append({"price": lo, "hi": hi, "label": label, "side": side, "major": major, "major_by": why})
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("md")
+    ap.add_argument("--date")
+    ap.add_argument("--out", default=str(INP / "research" / "plans"))
+    a = ap.parse_args(argv)
+    p = Path(a.md)
+    text = p.read_text(encoding="utf-8")
+    d = a.date or (re.search(r"(\d{4}-\d{2}-\d{2})", p.name) or [None, None])[1]
+    if not d: sys.exit("plan_parse: no session date (pass --date)")
+    date.fromisoformat(d)
+    research = None
+    try:
+        research = json.loads((INP / "research" / f"{d}.json").read_text(encoding="utf-8"))
+        if str(research.get("session_date", d))[:10] != d: research = None
+    except Exception:
+        research = None
+    plan = parse(text, d, research)
+    plan["generated_at"] = datetime.fromtimestamp(p.stat().st_mtime, PT).isoformat(timespec="seconds")
+    out = Path(a.out) / f"{d}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    n = {k: (sum(r["major"] for r in v["levels"]), sum(not r["major"] for r in v["levels"])) for k, v in plan["instruments"].items()}
+    print("plan_parse:", out, " ".join(f"{k} {a}/{b}" for k, (a, b) in n.items()))
+
+
+if __name__ == "__main__":
+    main()
