@@ -590,7 +590,14 @@ def build(S, now=None):
 <p class="lg">{E(se_asof)}. Not a forecast.</p></div>
 <div class="card"><h3>GO DEEPER</h3><div class="lk"><a href="../daily/">Daily plan</a><a href="../weekly/">Weekly plan</a><a href="../overnight/">Overnight</a><a href="../gammamap/">Gamma Map</a><a href="../darkpool/">Dark Pool</a><a href="../live-trades/">Live Trades</a></div>
 <p class="lg">Archive: October desk cards, bot fills, legacy ladders and confluence boards moved off this page.</p></div></div>''', se_asof)
-    fresh.append(("Seasonality", se_asof, "old"))
+    # current only when every seasonality line is for the ISO week of the session being planned (never show last week's as current)
+    try:
+        se_wk_now = cc_plans.target_session(C.now).isocalendar()[1]
+    except Exception:
+        se_wk_now = C.now.date().isocalendar()[1]
+    se_wks = [int(m.group(1)) for v in se.values() if isinstance(v, dict) for m in [re.search(r"Week (\d+)", str(v.get("week") or ""))] if m]
+    se_cur = bool(se) and len(se_wks) == len(se) and all(w == se_wk_now for w in se_wks)
+    fresh.append(("Seasonality", f"Week {se_wks[0]} · {se_asof}" if se_wks else se_asof, "ok" if se_cur else "old"))
 
     n_ok = sum(1 for f in fresh if f[2] == "ok")
     rail = (f'<details class="railw" id="railw"><summary>DATA FRESHNESS · {n_ok} current · {len(fresh) - n_ok} older or awaiting</summary><div class="rail">'
