@@ -69,6 +69,8 @@ run "overnight_fetch" bash -c 'cd es_levels && python3 overnight_fetch.py'
 run "overnight_details" bash -c 'cd es_levels && python3 overnight_details.py'
 # /NQ per QQQ and /RTY per IWM (same-minute regular-session median) for the Attaché standing levels; keeps last good on a miss
 run "fut_conv" bash -c 'timeout -k 5 90 python3 fut_conv.py || true'
+# BTC weekly bars for the Attaché BTC chart (broadening formation + standing levels); merge by week, keeps last good on a miss
+run "btc_weekly" bash -c 'timeout -k 5 60 python3 btc_chart.py fetch || true'
 
 # 8) Night ledger parse (from ledger md inputs)
 run "ledger_parse" bash -c 'cd xnews/ledger && python3 ledger_parse.py'

@@ -268,7 +268,7 @@ STANDING_CSS = (".stl{margin:8px 0;border:1px solid var(--ln2,#333);padding:6px 
                 ".stl h4 small{color:var(--mut,#999);font-weight:400;letter-spacing:0;margin-left:6px}.stl table{border-collapse:collapse;width:100%;font-size:12px}"
                 ".stl th,.stl td{padding:2px 6px;text-align:right;border-bottom:1px solid var(--ln2,#2a2a2a)}.stl th:nth-child(2),.stl td:nth-child(2){text-align:left}"
                 ".stl tr.px td{color:var(--txt,#fff);font-weight:700;background:rgba(255,255,255,.05)}.stl .up{color:#e5534b}.stl .dn{color:#3fb950}"
-                ".stl details{margin-top:4px}.stl summary{cursor:pointer;color:var(--amb,#f5a623);font-size:11px}.stl .nt{color:var(--mut,#999);font-size:11px;margin-top:3px}")
+                ".stl .btcchart{margin:4px 0 6px}.stl details{margin-top:4px}.stl summary{cursor:pointer;color:var(--amb,#f5a623);font-size:11px}.stl .nt{color:var(--mut,#999);font-size:11px;margin-top:3px}")
 
 
 def _f(v, d):
@@ -277,6 +277,15 @@ def _f(v, d):
 
 def _exact(v):
     return f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
+
+
+def _btc_chart(levels, spot) -> str:
+    """BTC weekly chart (broadening formation + these standing levels) above the BTC table; never breaks the block."""
+    try:
+        import btc_chart
+        return btc_chart.chart_html(levels, spot)
+    except Exception:
+        return ""
 
 
 def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | None = None, data: dict | None = None,
@@ -331,7 +340,7 @@ def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | No
     elif sym in ETF:
         notes.append(f'{ETF[sym]} equivalents awaiting a live ratio.')
     out = [f'<div class="stl" id="stl-{sym.lower()}"><h4>ATTACHÉ STANDING LEVELS · {_h.escape(NAMES.get(sym, sym))}<small>{_h.escape(sub)}</small></h4>',
-           tbl(near, spot is not None)]
+           _btc_chart(st, spot) if sym == "BTC" else "", tbl(near, spot is not None)]
     if far:
         out.append(f'<details><summary>Farther from price ({len(far)})</summary>{tbl(far, False)}</details>')
     out.append('<div class="nt">Standing levels: exact prices, kept until replaced.' + (" " + _h.escape(" ".join(notes)) if notes else "") + '</div></div>')
