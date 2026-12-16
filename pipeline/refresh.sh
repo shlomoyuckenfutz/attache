@@ -106,6 +106,9 @@ run "live_trades" python3 live_trades.py "$ORB_SITE/live-trades/index.html"
 
 # 11b) Bias gauge data (feeds the Command Center bias chip)
 run "bias_gauge" python3 bias_gauge.py
+# 11b1) Bias-gauge flip posts to the desk plan channel (Everett 12/16): only flips INTO BULLISH or BEARISH, weekdays
+#       6:30 AM-1:00 PM PT. State in inputs/bias_flip_state.json (committed, locked). Non-fatal, timeout.
+run "bias_flip_post" bash -c 'timeout -k 5 45 python3 bias_flip_post.py || true'
 # 11b2) PLANS view prices (Command Center): last prints for /ES SPX SPY /NQ QQQ VIX /GC BTC and live BTC options walls.
 #       Free public feeds via neutral hosts; never steps back, and the page judges every print's age, so a feed hiccup shows
 #       "Last updated", never a stale price as current. Levels come from inputs/research/plans/YYYY-MM-DD.json (plan_parse.py).
