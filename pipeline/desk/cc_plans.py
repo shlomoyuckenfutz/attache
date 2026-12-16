@@ -166,7 +166,7 @@ def _tbl(key, rs, last, empty):
     return f'<div class="ux-tw"><table class="t pl-t"><tbody>{_rows(key, rs, last)}</tbody></table></div>'
 
 
-def panel(key, name, plan, plan_day, q, walls_live, now):
+def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
     cur = plan_current(plan_day, now) if plan else False
     # price line
     last = None
@@ -204,6 +204,8 @@ def panel(key, name, plan, plan_day, q, walls_live, now):
     body = ""
     if plan.get("bias"):
         body += f'<p class="pl-b">{E(plan["bias"])}</p>'
+    if weekly:
+        body += weekly
     body += (f'<div class="two pl-lv"><div class="card"><h3>RESISTANCES · MAJOR ({len(mres)})</h3>{_tbl(key, mres, last, "No major resistance in this plan.")}</div>'
              f'<div class="card"><h3>SUPPORTS · MAJOR ({len(msup)})</h3>{_tbl(key, msup, last, "No major support in this plan.")}</div></div>')
     if mnr:
@@ -251,10 +253,11 @@ T.forEach(t=>t.addEventListener('click',()=>show(t.dataset.k)));let k0=null;try{
 const h=location.hash.match(/^#plan-(\w+)$/i);if(h)k0=h[1].toUpperCase();show(k0&&T.some(t=>t.dataset.k===k0)?k0:T[0].dataset.k);
 const age=()=>{const n=Date.now();S.querySelectorAll('[data-stale]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.stale)return;e.classList.add('old');
 const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p class="sm mut"></p>';e.firstChild.textContent=e.dataset.old}else e.textContent=e.dataset.old;
-if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
+if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
 
 
-def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | None = None):
+def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | None = None, es_of_spy=None):
+    """es_of_spy: the Command Center page's own SPY -> ES conversion (command_center.Ctx.es_of_spy), for the /ES tab."""
     """-> (section html, freshness label, 'ok'|'old'). The tab script (JS) goes at the end of the page, with the other scripts."""
     now = now or datetime.now(PT)
     plan, pday = pick_plan(Path(inputs_dir) / "research" / "plans", now)
@@ -278,9 +281,34 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
                 inst[k] = {**v, "levels": ML.merge_plan(v["levels"], pday, k, spot, md)}
         except Exception:
             pass
+    wk = {}
+    if plan:  # Attaché weekly ranges (weekly_ranges.json): only for plan sessions inside valid_from..valid_through
+        try:
+            import weekly_ranges as WR
+            ent = WR.active(pday, target_session(now))
+            if ent:
+                vt = date.fromisoformat(str(ent["valid_through"])[:10])
+                until, sms = f"through {dlab(vt)}", ms(session_close(vt))
+                base = {"SPY": "SPY", "QQQ": "QQQ", "ES": "SPY", "NQ": "QQQ"}
+                nqk = WR.nq_per_qqq(inst)
+                for k, src in base.items():
+                    conv, note = (lambda x: x), ""
+                    if k == "ES":
+                        if es_of_spy is None:
+                            continue
+                        conv, note = es_of_spy, "SPY "
+                    elif k == "NQ":
+                        if not nqk:
+                            continue
+                        conv, note = (lambda x, r=nqk: x * r), "QQQ "
+                    rows = [(lab, conv(lo), conv(hi), f"{note}{lo:.2f}–{hi:.2f}" if note else "")
+                            for _, lab, lo, hi in WR.pairs(ent, src)]
+                    wk[k] = WR.card(rows, lambda x, kk=k: fmt(kk, round(x, 2)), until, sms)
+        except Exception:
+            wk = {}
     cur = plan_current(pday, now) if plan else False
     tabs = "".join(f'<button type="button" class="pl-tab" role="tab" data-k="{k}" aria-controls="pl-{k}">{E(n)}</button>' for k, n in ORDER)
-    panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now) for k, n in ORDER)
+    panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now, wk.get(k, "")) for k, n in ORDER)
     lab = (f"Plan for {dlab(pday)}" if cur else f"Last updated {dlab(pday)}") if plan else "awaiting update"
     sub = "/ES · SPX · SPY · /NQ · QQQ · VIX · Gold · BTC · major levels first, minors folded away"
     html_ = (f'<section class="z" id="plans"><div class="zh"><b>PLANS</b><small>{E(sub)}</small>'
