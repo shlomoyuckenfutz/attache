@@ -55,7 +55,7 @@ const niceStep=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (
 /* merge levels within 2 points into one tag: names joined, the tag sits on the highest-priority member's own price */
 function groups(){
   const L=ES.lv.filter(l=>showMin||l.m!==0).sort((a,b)=>b.p-a.p),out=[];
-  L.forEach(l=>{const g=out[out.length-1];if(g&&g.anchor-l.p<=2)g.m.push(l);else out.push({anchor:l.p,m:[l]})});
+  L.forEach(l=>{const g=out[out.length-1];if(g&&g.anchor-l.p<=2&&!l.pin&&!g.m.some(x=>x.pin))g.m.push(l);else out.push({anchor:l.p,m:[l]})});
   out.forEach(g=>{
     g.m.sort((a,b)=>PRI.indexOf(a.t)-PRI.indexOf(b.t));
     g.names=[];g.m.forEach(l=>{if(!g.names.includes(l.t))g.names.push(l.t)});

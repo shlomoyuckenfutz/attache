@@ -264,6 +264,20 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
         qd = {}
     quotes = qd.get("quotes") or {}
     inst = (plan or {}).get("instruments") or {}
+    if plan:  # Attaché manual levels for this plan's session (manual_levels.json), deduped; never breaks the page
+        try:
+            import manual_levels as ML
+            md = ML.load()
+            inst = dict(inst)
+            for k in list(((md.get("sessions") or {}).get(pday.isoformat()) or {})):
+                v = inst.get(k)
+                if not v or not v.get("levels"):
+                    continue
+                q = quotes.get(k) or {}
+                spot = float(q["last"]) if q.get("last") is not None else v.get("ref_spot")
+                inst[k] = {**v, "levels": ML.merge_plan(v["levels"], pday, k, spot, md)}
+        except Exception:
+            pass
     cur = plan_current(pday, now) if plan else False
     tabs = "".join(f'<button type="button" class="pl-tab" role="tab" data-k="{k}" aria-controls="pl-{k}">{E(n)}</button>' for k, n in ORDER)
     panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now) for k, n in ORDER)

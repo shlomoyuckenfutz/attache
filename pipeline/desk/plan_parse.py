@@ -444,6 +444,14 @@ def main(argv=None):
         research = None
     text = "\n".join(scrub_text(ln) if ln.strip() else ln for ln in text.splitlines())
     plan = scrub_plan(parse(text, d, research))
+    try:  # Attaché manual levels for this session (manual_levels.json); cc_plans merges again at render, deduped
+        import manual_levels as ML
+        md = ML.load()
+        for k, v in plan["instruments"].items():
+            if v.get("levels") and ML.entries(d, k, md):
+                v["levels"] = ML.merge_plan(v["levels"], d, k, v.get("ref_spot"), md)
+    except Exception:
+        pass
     plan["generated_at"] = datetime.fromtimestamp(p.stat().st_mtime, PT).isoformat(timespec="seconds")
     out = Path(a.out) / f"{d}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

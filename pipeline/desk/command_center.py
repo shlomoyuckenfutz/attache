@@ -158,6 +158,27 @@ def old_msg(for_session, C):
 
 
 # ------------------------------------------------------------------ ES map rows
+def manual_ladder_rows(C, rows, sess):
+    """Attaché manual SPY levels for the ladder's plan session (inputs/research/plans/manual_levels.json), converted with
+    the page's own SPY -> ES conversion. Skipped when an existing ladder row sits within 0.15 SPY (that row keeps its tag)."""
+    if not sess:
+        return []
+    try:
+        import manual_levels as ML
+        ms = ML.entries(sess, "SPY")
+    except Exception:
+        return []
+    out = []
+    for m in ms:
+        e = C.es_of_spy(m["price"])
+        if any(abs(C.spy_of_es(r["p"]) - m["price"]) <= 0.15 + 1e-9 for r in rows + out):
+            continue
+        lab = f"{e:.2f}"
+        out.append({"p": round(e, 2), "k": "L", "t": "PLAN", "lab": lab, "note": f"{m['label']} SPY {m['price']:.2f}.",
+                    "m": m["major"], "tags": [], "w": 1, "pin": True})
+    return out
+
+
 def ladder_rows(C):
     sw, rows = C.S["sweep"], []
     plan = sw.get("plan") or {}
@@ -202,6 +223,7 @@ def ladder_rows(C):
     for L in (sw.get("darkpool") or {}).get("lines") or []:
         p = C.es_of_spy(L["spy"])
         rows.append({"p": round(p), "k": "N", "t": "DP", "lab": f"{p:.0f}", "note": f"SPY {L['label']} dark pool — {L['note']}.", "tags": ["dark pool"]})
+    rows += manual_ladder_rows(C, rows, plan.get("for_session"))
     return rows, plan_cur
 
 
@@ -220,7 +242,8 @@ def ladder_window(C, rows):
     keep.sort(key=lambda r: -r["p"])
     out = []
     for r in keep:  # merge near-duplicates (within 3 ES points) into one row
-        if out and abs(out[-1]["p"] - r["p"]) <= 3 and r["k"] not in ("T",) and out[-1]["k"] not in ("T",):
+        if out and abs(out[-1]["p"] - r["p"]) <= 3 and r["k"] not in ("T",) and out[-1]["k"] not in ("T",) \
+                and not (r.get("pin") or out[-1].get("pin")):  # manual levels stay their own row (dedupe is 0.15 SPY)
             o = out[-1]; o["note"] += " " + r["note"]; o["tags"] += [t for t in r["tags"] if t not in o["tags"]]
             o["m"] = o.get("m", True) or r.get("m", True)
             if r["k"] == "L": o["k"], o["lab"] = "L", r["lab"]
@@ -236,7 +259,7 @@ def ladder_h(rows):
 def esmap_data(C, rows, px, plan_cur):
     """Everything the ES MAP chart draws: today's ES 1-minute bars, every mapped level at its true ES price, the expected-range band."""
     lo, hi = px * 0.955, px * 1.045
-    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140], **({"m": 0} if not r.get("m", True) else {})} for r in rows if r.get("t") and lo <= r["p"] <= hi]
+    lv = [{"p": r["p"], "t": r["t"], "n": r["note"][:140], **({"m": 0} if not r.get("m", True) else {}), **({"pin": 1} if r.get("pin") else {})} for r in rows if r.get("t") and lo <= r["p"] <= hi]
     nxt = C.next_session
     for ex, g in sorted((((C.S["board"].get("levels") or {}).get("SPX")) or {}).items()):
         if nxt and ex < nxt:
