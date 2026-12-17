@@ -11,7 +11,7 @@ Sweep inputs (written by the nightly sweep, read-only here):
   inputs/positioning/board.json        options positioning board, calendar, flow, seasonality
 Every block carries an as-of. A sweep block whose session has already traded is dimmed and labelled, never shown as current.
 usage: command_center.py <command/index.html>"""
-import html, json, os, re, statistics, sys
+import hashlib, html, json, os, re, statistics, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -26,6 +26,16 @@ ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
 sys.path.insert(0, str(DESK))
 import cc_plans  # noqa: E402  PLANS view (one tab per instrument)
 import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
+
+
+
+# Fresh-code check (ATT-27): the host lets browsers reuse a cached copy of this page for up to 10 minutes, so a fix can be
+# live while a browser still runs the old build. After load, re-fetch this page past the cache (which also refreshes the
+# cached copy); if its build id differs, reload once per new build. Unlocked pages only; any failure does nothing.
+FRESH_JS = ("<script>(()=>{const m=document.querySelector('meta[name=\"attache-build\"]');if(!m||!/^https?:$/.test(location.protocol)||!window.fetch)return;"
+            "const id=m.content;setTimeout(()=>{fetch(location.pathname+location.search,{cache:'reload'}).then(r=>r.ok?r.text():'').then(t=>{"
+            "const x=t.match(/<meta name=\"attache-build\" content=\"([0-9a-f]{6,})\"/);if(!x||x[1]===id)return;const K='attache.build.'+x[1];"
+            "try{if(sessionStorage.getItem(K))return;sessionStorage.setItem(K,'1')}catch(e){return}location.reload()}).catch(()=>{})},1500)})()<"+"/script>")
 
 
 def jload(p, default=None):
@@ -716,13 +726,14 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
     im_tag = ('<script id="cc-im" type="application/json">' + json.dumps(imx, ensure_ascii=False).replace("</", "<\\/") + "</script>") if imx.get("symbols") else ""
     orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>"
 
+    build_id = hashlib.sha256((CSS + ORB_JS + ESMAP_JS + cc_plans.JS + FRESH_JS + str(built)).encode("utf-8")).hexdigest()[:12]
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
+<meta name="attache-build" content="{build_id}"><title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <main>
 <div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#standing">LEVELS</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
 {rail}{hero}{plans}{ladder}{standing}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
 <footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
-</main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}</body></html>'''
+</main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}{FRESH_JS}</body></html>'''
     return page
 
 

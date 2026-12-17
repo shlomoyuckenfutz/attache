@@ -298,7 +298,7 @@ MAP_UNIT = {"ES": "ES points", "SPX": "SPX points", "SPY": "SPY dollars", "NQ": 
 MAP_WIN = {"VIX": 0.35, "BTC": 0.12, "GC": 0.06}  # share of price kept around the last print; the rest default to 4.5%
 # Right-column PLANS chart switch (ATT-30 hotfix, Everett 12/16): off = each PLANS tab shows its plan info only, one
 # column, no chart, no map data, no map script. ES MAP below is separate and unaffected. Set True to bring the chart back.
-PLANS_MAP_ENABLED = False
+PLANS_MAP_ENABLED = True
 ORB_KEYS = {"ES", "SPX", "SPY", "QQQ"}  # 1-minute regular-session bars already pulled by the ORB step
 ET = ZoneInfo("America/New_York")
 
@@ -404,10 +404,13 @@ def load_series(inputs_dir: Path, bars_path: Path | None = None):
     return orb, pb
 
 
-MAP_JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S||!window.attacheMap)return;let M;try{M=JSON.parse(document.getElementById('cc-plmap').textContent)}catch(e){return}const made={};
-const go=()=>{const p=S.querySelector('.pl-p:not([hidden])');if(!p)return;const k=p.dataset.k,b=p.querySelector('.pl-map');if(!b||!M[k])return;if(made[k]){made[k].sync();return}
+MAP_JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S||!window.attacheMap||S.dataset.mapWired)return;S.dataset.mapWired='1';let M=null;const made={};let raf=0;
+/* the tab swap (button highlight + panel) happens synchronously in the tab script; the chart draws in the next frame, only for the visible tab */
+const draw=()=>{raf=0;const p=S.querySelector('.pl-p:not([hidden])');if(!p)return;const k=p.dataset.k,b=p.querySelector('.pl-map');if(!b)return;
+if(made[k]){made[k].sync();return}if(!M){try{M=JSON.parse(document.getElementById('cc-plmap').textContent)}catch(e){M={}}}if(!M[k])return;
 made[k]=attacheMap(b.querySelector('.esc'),M[k],b.querySelector('.esc-key'),b.querySelector('.esc-minor'),M[k].sym)};
-S.querySelectorAll('.pl-tab').forEach(t=>t.addEventListener('click',go));go()})()""" + "<" + "/script>"
+const go=()=>{if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+S.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.pl-tab'))go()});go()})()""" + "<" + "/script>"
 
 JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S)return;const T=[...S.querySelectorAll('.pl-tab')],P=[...S.querySelectorAll('.pl-p')];
 const show=k=>{T.forEach(t=>{const on=t.dataset.k===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on?'true':'false')});P.forEach(p=>{p.hidden=p.dataset.k!==k});try{localStorage.setItem('attache.cc.plan',k)}catch(e){}};

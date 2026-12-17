@@ -14,7 +14,7 @@ function fit(){
   if(ph){shown=Math.min(8,rows.length)}
   else{
     rows.forEach(r=>r.classList.add('esr-h'));shown=0;
-    for(let i=0;i<rows.length;i++){
+    for(let i=0;i<rows.length&&i<2000;i++){
       rows[i].classList.remove('esr-h');
       if(tb.getBoundingClientRect().height>wrap.clientHeight+0.5){rows[i].classList.add('esr-h');break}
       shown=i+1;
@@ -52,7 +52,7 @@ const colOf=(t,p)=>t==='PLAN'?(p>px?'#ff6b6b':'#4fd67a'):(COL[t]||'#c9d3e6');
 const num=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d==null?(v%1?2:0):d,maximumFractionDigits:d==null?2:d});
 const hlab=m=>{const h=Math.floor((m%1440)/60);return (h%12||12)+(h<12?'a':'p')};
 const tlab=m=>{m=m%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
-const niceStep=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p};
+const niceStep=r=>{if(!(r>0)||!isFinite(r))return 0;const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p};
 /* merge levels within 2 points into one tag: names joined, the tag sits on the highest-priority member's own price */
 function groups(){
   const L=ES.lv.filter(l=>showMin||l.m!==0).sort((a,b)=>b.p-a.p),out=[];
@@ -98,11 +98,12 @@ function paint(){
   /* grid + right axis */
   c.font='10px '+font;c.textBaseline='middle';c.setLineDash([1,3]);
   const step=niceStep((hi-lo)/6);
-  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=Y(v);c.strokeStyle='#1c2230';c.beginPath();c.moveTo(PL,y);c.lineTo(PL+pw,y);c.stroke();c.fillStyle='#7d8799';c.fillText(num(v,step<1?2:0),PL+pw+5,y)}
+  /* hard limits on every geometry-driven loop: a zero, NaN or vanishing step can never spin */
+  if(step>0&&isFinite(step))for(let v=Math.ceil(lo/step)*step,_it=0;v<=hi&&_it<200;v+=step,_it++){const y=Y(v);c.strokeStyle='#1c2230';c.beginPath();c.moveTo(PL,y);c.lineTo(PL+pw,y);c.stroke();c.fillStyle='#7d8799';c.fillText(num(v,step<1?2:0),PL+pw+5,y)}
   c.setLineDash([]);
   /* hour grid + labels (PT) */
   c.textBaseline='alphabetic';c.fillStyle='#7d8799';let lastX=-99;
-  for(let i=0;i<Math.max(ES.nb,n);i++){const m=ES.t0+i;if(m%60===0){const x=X(i);if(x-lastX>(narrow?26:34)){c.fillText(hlab(m),Math.max(PL,x-6),H-6);lastX=x}c.strokeStyle='#12161f';c.beginPath();c.moveTo(x,PT2);c.lineTo(x,PT2+ph);c.stroke()}}
+  for(let i=0,iN=Math.min(Math.max(ES.nb|0,n),5000);i<iN;i++){const m=ES.t0+i;if(m%60===0){const x=X(i);if(x-lastX>(narrow?26:34)){c.fillText(hlab(m),Math.max(PL,x-6),H-6);lastX=x}c.strokeStyle='#12161f';c.beginPath();c.moveTo(x,PT2);c.lineTo(x,PT2+ph);c.stroke()}}
   /* daily expected range band */
   if(ES.em){const y1=Math.max(PT2,Y(ES.em[1])),y2=Math.min(PT2+ph,Y(ES.em[0]));if(y2>y1){c.fillStyle='rgba(120,160,230,.09)';c.fillRect(PL,y1,bw,y2-y1)}}
   /* faint level lines at true price */
@@ -125,7 +126,7 @@ function paint(){
   /* crowded zoom: tighten the tag spacing first, then drop the least important tags (their lines stay) */
   if(gl.length>1&&(gl.length-1)*GH>gbot-gtop)GH=Math.max(narrow?8.6:10,(gbot-gtop)/(gl.length-1));
   const cap=Math.floor((gbot-gtop)/GH)+1;
-  while(gl.length>Math.max(cap,0)&&gl.length>0){let k=0,w=-1;gl.forEach((o,i)=>{const q=PRI.indexOf(o.g.names[0]);if(q>=w){w=q;k=i}});gl.splice(k,1)}
+  for(let _it=0;gl.length>Math.max(cap,0)&&gl.length>0&&_it<2000;_it++){let k=0,w=-1;gl.forEach((o,i)=>{const q=PRI.indexOf(o.g.names[0]);if(q>=w){w=q;k=i}});gl.splice(k,1)}
   for(let k=0;k<3;k++){
     for(let i=0;i<gl.length;i++){const mn=i?gl[i-1].y+GH:gtop;if(gl[i].y<mn)gl[i].y=mn}
     for(let i=gl.length-1;i>=0;i--){const mx=i<gl.length-1?gl[i+1].y-GH:gbot;if(gl[i].y>mx)gl[i].y=mx}
@@ -134,7 +135,7 @@ function paint(){
   HIT.length=0;
   gl.forEach(({g,y0,y})=>{
     let nm=g.names.slice(),t=nm.join('·')+' '+num(g.p);
-    while(nm.length>1&&c.measureText(t).width>GUT-12){nm.pop();t=nm.join('·')+'+'+(g.names.length-nm.length)+' '+num(g.p)}
+    for(let _it=0;nm.length>1&&c.measureText(t).width>GUT-12&&_it<50;_it++){nm.pop();t=nm.join('·')+'+'+(g.names.length-nm.length)+' '+num(g.p)}
     c.strokeStyle=g.c;c.globalAlpha=.75;c.beginPath();c.moveTo(gx0-3,y0);c.lineTo(gx0+2,y0);c.lineTo(tx-1,y);c.stroke();c.globalAlpha=1;
     c.fillStyle='#000';c.fillRect(tx-1,y-(narrow?5:6),GUT-9,narrow?10:12);c.fillStyle=g.c;c.fillText(t,tx,y);
     HIT.push({y,x0:tx-1,x1:tx+GUT-9,note:g.note});
