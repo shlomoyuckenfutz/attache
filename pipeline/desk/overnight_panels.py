@@ -189,6 +189,20 @@ def build(B, existing_html=""):
     return (f'<h2>OVERNIGHT DETAIL <span class="m" style="letter-spacing:0;font-weight:400">· built {gen}</span></h2><div class="dgrid">{on_panel(D)}{curve_panel(D, B)}'
             f'{pulse_panel(D)}{cal_panel(D)}{ledger}</div>'), CSS
 
+def label_ys(ys, top, bot, gap):
+    """Right-margin label rows for sorted line ys: each label as close to its own line as it can sit, at least gap
+    apart and inside [top, bot], so two nearby levels (prior close 2 points above the overnight low) never print on
+    top of each other. Lines stay at their true price."""
+    out = []
+    for y in ys:
+        out.append(max(y, top, out[-1] + gap) if out else max(y, top))
+    for i in range(len(out) - 1, -1, -1):
+        lim = bot if i == len(out) - 1 else out[i + 1] - gap
+        if out[i] > lim:
+            out[i] = lim
+    return out
+
+
 def chart(k, s):
     if not s or not s.get("bars"): return f'<div class="sc"><div class="st">/{k} OVERNIGHT</div><div class="m">N/A</div></div>'
     B = s["bars"]; W, H, pl, pr, pt, pb = 640, 220, 6, 118, 8, 18
@@ -200,9 +214,9 @@ def chart(k, s):
     g = [f'<rect x="{pl}" y="{pt}" width="{108*xw:.1f}" height="{H-pt-pb}" fill="#22c7e8" opacity=".05"/>',
          f'<rect x="{pl+108*xw:.1f}" y="{pt}" width="{78*xw:.1f}" height="{H-pt-pb}" fill="#ffb000" opacity=".05"/>',
          f'<text x="{pl+3}" y="{H-5}" fill="#22c7e8" font-size="9">ASIA 15:00-00:00 PT</text>', f'<text x="{pl+108*xw+3:.1f}" y="{H-5}" fill="#ffb000" font-size="9">LONDON 00:00-06:30 PT</text>']
-    for lab, v, c in lv:
-        if v is None: continue
-        y = Y(v); g.append(f'<line x1="{pl}" x2="{W-pr}" y1="{y:.1f}" y2="{y:.1f}" stroke="{c}" stroke-dasharray="3 3" stroke-width="1"/><text x="{W-pr+3}" y="{y+3:.1f}" fill="{c}" font-size="9">{lab} {v:,.2f}</text>')
+    marks = sorted((Y(v), lab, v, c) for lab, v, c in lv if v is not None)
+    for (y, lab, v, c), ty in zip(marks, label_ys([m[0] for m in marks], pt + 4, H - pb, 10)):
+        g.append(f'<line x1="{pl}" x2="{W-pr}" y1="{y:.1f}" y2="{y:.1f}" stroke="{c}" stroke-dasharray="3 3" stroke-width="1"/><text x="{W-pr+3}" y="{ty+3:.1f}" fill="{c}" font-size="9">{lab} {v:,.2f}</text>')
     for i, (t, o, h, l, c) in enumerate(B):
         col = "#3ddc5c" if c >= o else "#ff4d4d"; x = X(i)
         g.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{Y(h):.1f}" y2="{Y(l):.1f}" stroke="{col}" stroke-width="1"/><rect x="{x-xw*.35:.1f}" y="{Y(max(o,c)):.1f}" width="{xw*.7:.1f}" height="{max(.8,abs(Y(o)-Y(c))):.1f}" fill="{col}"/>')
