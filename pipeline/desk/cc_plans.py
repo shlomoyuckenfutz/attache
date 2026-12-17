@@ -296,12 +296,17 @@ MAP_SYM = {"ES": "ES", "SPX": "SPX", "SPY": "SPY", "NQ": "NQ", "QQQ": "QQQ", "VI
 MAP_UNIT = {"ES": "ES points", "SPX": "SPX points", "SPY": "SPY dollars", "NQ": "NQ points", "QQQ": "QQQ dollars",
             "VIX": "VIX points", "GC": "gold dollars", "BTC": "BTC dollars"}
 MAP_WIN = {"VIX": 0.35, "BTC": 0.12, "GC": 0.06}  # share of price kept around the last print; the rest default to 4.5%
+# Right-column PLANS chart switch (ATT-30 hotfix, Everett 12/16): off = each PLANS tab shows its plan info only, one
+# column, no chart, no map data, no map script. ES MAP below is separate and unaffected. Set True to bring the chart back.
+PLANS_MAP_ENABLED = False
 ORB_KEYS = {"ES", "SPX", "SPY", "QQQ"}  # 1-minute regular-session bars already pulled by the ORB step
 ET = ZoneInfo("America/New_York")
 
 
 def map_cols(key, body):
     """Two columns inside a PLANS tab: the plan info on the left, the instrument's map on the right (stacked on narrow screens)."""
+    if not PLANS_MAP_ENABLED:
+        return f'<div class="pl-info">{body}</div>'
     return (f'<div class="pl-cols"><div class="pl-info">{body}</div>'
             f'<div class="card pl-map" data-k="{key}"><h3 class="pl-mt">{E(MAP_TITLE.get(key, key + " MAP"))}</h3>'
             f'<p class="lg pl-ms">one ladder · plan + standing + walls + expected range + dark pool, all in {E(MAP_UNIT.get(key, "points"))}</p>'
@@ -412,7 +417,8 @@ const age=()=>{const n=Date.now();S.querySelectorAll('[data-open]').forEach(e=>{
 const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p class="sm mut"></p>';e.firstChild.textContent=e.dataset.old}else e.textContent=e.dataset.old;
 if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
 
-JS = JS + MAP_JS
+if PLANS_MAP_ENABLED:
+    JS = JS + MAP_JS
 
 # ------------------------------------------------------------------ standing levels on the PLANS tabs
 PLANS_STANDING_TOL = {"BTC": 50.0, "SPX": 1.5, "SPY": 0.15}
@@ -603,8 +609,8 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
     panels = "".join(panel(k, n, inst.get(k), pday, quotes.get(k), qd.get("btc_walls"), now, wk.get(k, "")) for k, n in ORDER)
     maps = {}
     try:  # right-column map per tab: the tab's own levels on its free 1-minute line (flat at the last print without one)
-        orb, pb = load_series(inputs_dir, bars_path)
-        for k, _ in ORDER:
+        orb, pb = load_series(inputs_dir, bars_path) if PLANS_MAP_ENABLED else ({}, {})
+        for k, _ in (ORDER if PLANS_MAP_ENABLED else ()):
             if inst.get(k):
                 d = map_data(k, inst.get(k), pday, now, quotes.get(k), series(k, orb, pb), (map_extra or {}).get(k))
                 if d:
@@ -613,6 +619,8 @@ def section(inputs_dir: Path, now: datetime | None = None, quotes_path: Path | N
         maps = {}
     map_tag = ('<script id="cc-plmap" type="application/json">' + json.dumps(maps, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
                + "<" + "/script>")
+    if not PLANS_MAP_ENABLED:
+        map_tag = ""
     lab = plan_label(pday, now) if plan else "awaiting update"
     phase = plan_phase(pday, now) if plan else "none"
     if phase == "upcoming":
