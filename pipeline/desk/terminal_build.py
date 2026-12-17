@@ -677,6 +677,32 @@ def main():
             prev_cy = jload(OUT / "v_cry.json") or {}
             if prev_cy.get("btc"):
                 cy["btc"] = prev_cy["btc"]
+        try:  # BTC weekly broadening-formation chart data for the Terminal CRYPTO tab (Everett 12/16). Data only:
+            # the page draws it lazily, the first time the CRYPTO tab is opened.
+            import btc_chart as BC
+            import manual_levels as ML
+            bars = [b[:5] for b in BC.load_bars() if b[0] >= BC.START]
+            form = BC.load_formation()
+            if bars and form:
+                bq = ML.board_quote("BTC")
+                stored = BC.load_bars()
+                cy["btc_chart"] = {
+                    "bars": bars,
+                    "form": {k: form.get(k) for k in ("upper", "lower", "set", "label")},
+                    "levels": [{"p": r["price"], "t": r.get("tag") or ""} for r in ML.standing("BTC")],
+                    "spot": bq["last"] if bq else None,
+                    "bars_asof": (json.loads(BC.BARS.read_text(encoding="utf-8")) or {}).get("asof"),
+                    "through": stored[-1][0] if stored else bars[-1][0],
+                }
+            else:
+                prev_c = (jload(OUT / "v_cry.json") or {}).get("btc_chart")
+                if prev_c:
+                    cy["btc_chart"] = prev_c
+        except Exception as e:
+            print(f"WARN btc chart data: {type(e).__name__}: {e}", file=sys.stderr)
+            prev_c = (jload(OUT / "v_cry.json") or {}).get("btc_chart")
+            if prev_c:
+                cy["btc_chart"] = prev_c
         if cy.get("rows") and twrite("v_cry.json", {"gen": gen, **cy}):
             state["cry"] = gen; built.append("cry")
     except Exception as e:
