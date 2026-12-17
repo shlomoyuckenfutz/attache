@@ -267,20 +267,18 @@ def standing_section(C):
     try:
         import manual_levels as ML
         fc = ML.fut_conv()
+        # BTC broadening-formation chart removed from STANDING LEVELS (Everett 12/16): BTC is a compact table again,
+        # back in its normal card under /RTY and /CL in the two-column layout.
         blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL")]
-        btc = ML.standing_block("BTC", ML.board_quote("BTC"), C.conv, fc)
+        blocks.append(ML.standing_block("BTC", ML.board_quote("BTC"), C.conv, fc, show_chart=False))
         set_on = ML.load().get("standing_set")
     except Exception:
         return ""
     blocks = [b for b in blocks if b]
-    if not blocks and not btc:
+    if not blocks:
         return ""
-    body = f'<style>{ML.STANDING_CSS}</style>'
-    if blocks:
-        body += (f'<div class="two"><div class="card">{"".join(blocks[:2])}</div>'
-                 f'<div class="card">{"".join(blocks[2:])}</div></div>')
-    if btc:  # BTC carries the weekly chart: full width so its right-edge labels stay legible
-        body += f'<div class="card stl-full">{btc}</div>'
+    body = (f'<style>{ML.STANDING_CSS}</style><div class="two"><div class="card">{"".join(blocks[:2])}</div>'
+            f'<div class="card">{"".join(blocks[2:])}</div></div>')
     return sec("standing", "STANDING LEVELS", "Attaché standing levels · /ES · /NQ · /RTY · /CL · BTC · within reach of price first, the rest folded",
                body, (f"set {dlab(set_on)} · kept until replaced" if set_on else "kept until replaced"))
 

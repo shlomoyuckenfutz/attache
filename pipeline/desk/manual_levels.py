@@ -289,9 +289,10 @@ def _btc_chart(levels, spot) -> str:
 
 
 def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | None = None, data: dict | None = None,
-                   title: str | None = None) -> str:
+                   title: str | None = None, show_chart: bool = True) -> str:
     """Compact standing-levels table: levels within reach first (with a price row), farther ones in a drop-down.
-    /ES adds SPX and SPY (conv = live_conv dict); /NQ adds QQQ and /RTY adds IWM when a live ratio exists (fc)."""
+    /ES adds SPX and SPY (conv = live_conv dict); /NQ adds QQQ and /RTY adds IWM when a live ratio exists (fc).
+    BTC carries the weekly broadening-formation chart above its table unless show_chart=False (Overnight: table only)."""
     import html as _h
     st = standing(sym, data)
     if not st:
@@ -340,7 +341,7 @@ def standing_block(sym: str, quote=None, conv: dict | None = None, fc: dict | No
     elif sym in ETF:
         notes.append(f'{ETF[sym]} equivalents awaiting a live ratio.')
     out = [f'<div class="stl" id="stl-{sym.lower()}"><h4>ATTACHÉ STANDING LEVELS · {_h.escape(NAMES.get(sym, sym))}<small>{_h.escape(sub)}</small></h4>',
-           _btc_chart(st, spot) if sym == "BTC" else "", tbl(near, spot is not None)]
+           _btc_chart(st, spot) if sym == "BTC" and show_chart else "", tbl(near, spot is not None)]
     if far:
         out.append(f'<details><summary>Farther from price ({len(far)})</summary>{tbl(far, False)}</details>')
     out.append('<div class="nt">Standing levels: exact prices, kept until replaced.' + (" " + _h.escape(" ".join(notes)) if notes else "") + '</div></div>')

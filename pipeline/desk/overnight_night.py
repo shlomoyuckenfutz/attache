@@ -275,7 +275,9 @@ def _standing(sym, c):
         import sys
         sys.path.insert(0, str(R))
         import manual_levels as ML
-        return ML.standing_block(sym, ML.board_quote(sym), c, ML.fut_conv())
+        # Overnight keeps the BTC LEVELS table but not the BTC broadening-formation chart (Everett 12/16);
+        # Command Center STANDING LEVELS still shows the chart.
+        return ML.standing_block(sym, ML.board_quote(sym), c, ML.fut_conv(), show_chart=False)
     except Exception:
         return ""
 
