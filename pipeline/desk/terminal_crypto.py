@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -369,6 +369,141 @@ def correlation(H):
 
 
 # ---------------------------------------------------------------- build
+# ---------------------------------------------------------------- 7-9. CRYPTO additions (Everett 12/16):
+# BTC level ladder (levels set Dec 3-4, 2026), alt watchlist (ZEC, SUPER, PONS), funding + open interest for
+# XRP, ZEC, SUPER and PONS (extends the funding panel). Free keyless feeds, neutral placeholder hosts.
+U.update({
+    "hl": "https://9a4e17.feed.invalid/info",
+    "cgm": "https://3f8c2a.feed.invalid/api/v3/coins/markets?vs_currency=usd&ids=zcash,superfarm,pons&price_change_percentage=24h,7d",
+    "cb_t": "https://7c41d2.feed.invalid/products/BTC-USD/ticker",
+    "cb_h": "https://7c41d2.feed.invalid/products/BTC-USD/candles?granularity=3600",
+})
+LIMIT_H.update({"lad": 2, "alt": 3, "fundx": 2})
+LADDER_LEVELS = [64560, 62323, 60940, 59822, 58704, 57112, 55084, 50729, 49228, 39752]
+LADDER_SINCE = 1796317740          # Dec 3, 2026 9:09 AM PT, when the first of these levels was posted
+LADDER_SET = "Dec 3-4, 2026"
+MAX_LADDER = 16                    # hard cap on ladder rows
+MAX_CHUNKS = 12                    # hard cap on hourly-candle requests (300 bars each)
+ALT_IDS = [("ZEC", "zcash", "Zcash"), ("SUPER", "superfarm", "SuperVerse"), ("PONS", "pons", "Pons")]
+FUNDX_COINS = ["XRP", "ZEC", "SUPER", "PONS"]
+
+
+def post(url, body, timeout=12):
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                 headers={**UA, "Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _iso(ts):
+    return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def hourly_since(start, now):
+    """Hourly BTC bars [t, low, high] from start to now, in chunks of at most 300 bars. None on failure."""
+    out = []
+    t = int(start) // 3600 * 3600
+    for _ in range(MAX_CHUNKS):
+        if t > now:
+            break
+        e = min(int(now), t + 299 * 3600)
+        try:
+            rows = get(U["cb_h"] + "&start=" + _iso(t) + "&end=" + _iso(e))
+        except Exception as ex:  # noqa: BLE001
+            print(f"WARN crypto ladder bars: {type(ex).__name__}", file=sys.stderr)
+            return None
+        for r in (rows if isinstance(rows, list) else [])[:300]:
+            try:
+                out.append([int(r[0]), float(r[1]), float(r[2])])
+            except (TypeError, ValueError, IndexError):
+                continue
+        t = e + 3600
+        if e >= now:
+            break
+    return out
+
+
+def ladder(prev, now):
+    """BTC level ladder. Range since the levels were set only ever grows, so a failed bar read keeps the
+    stored range (and its first-hit times); the spot keeps its own as-of."""
+    prev = prev or {}
+    try:
+        tk = get(U["cb_t"])
+        spot = _f(tk.get("price"))
+    except Exception as ex:  # noqa: BLE001
+        print(f"WARN crypto ladder spot: {type(ex).__name__}", file=sys.stderr)
+        spot = None
+    if not spot or spot <= 0:
+        return prev or None
+    lo, hi = _f(prev.get("lo")), _f(prev.get("hi"))
+    hits = dict(prev.get("hits") or {})
+    rng_ts = prev.get("rng_ts")
+    bars = hourly_since(LADDER_SINCE, now)
+    if bars:
+        use = [b for b in bars[:MAX_BARS * 4] if b[0] + 3600 > LADDER_SINCE]
+        if use:
+            blo, bhi = min(b[1] for b in use), max(b[2] for b in use)
+            lo = blo if lo is None else min(lo, blo)
+            hi = bhi if hi is None else max(hi, bhi)
+            for L in LADDER_LEVELS[:MAX_LADDER]:
+                k = str(L)
+                if k not in hits:
+                    f = [b[0] for b in use if b[1] <= L <= b[2]]
+                    if f:
+                        hits[k] = min(f)
+            rng_ts = int(now)
+    lo = min(lo, spot) if lo is not None else spot
+    hi = max(hi, spot) if hi is not None else spot
+    rows = []
+    for L in LADDER_LEVELS[:MAX_LADDER]:
+        k = str(L)
+        hit = k in hits or lo <= L <= hi
+        rows.append({"l": L, "hit": bool(hit), "at": hits.get(k)})
+    return {"ts": int(now), "set": LADDER_SET, "since": LADDER_SINCE, "spot": rnd(spot, 2),
+            "lo": rnd(lo, 2), "hi": rnd(hi, 2), "rng_ts": rng_ts, "hits": hits, "rows": rows}
+
+
+def alt_watch(now):
+    try:
+        raw = get(U["cgm"])
+    except Exception as ex:  # noqa: BLE001
+        print(f"WARN crypto alt watchlist: {type(ex).__name__}", file=sys.stderr)
+        return None
+    by = {c.get("id"): c for c in (raw if isinstance(raw, list) else [])[:50]}
+    rows = []
+    for sym, cid, name in ALT_IDS:
+        c = by.get(cid)
+        if not c or _f(c.get("current_price")) is None:
+            continue
+        rows.append({"k": sym, "n": name, "px": rnd(c.get("current_price"), 6),
+                     "d1": rnd(c.get("price_change_percentage_24h_in_currency"), 2),
+                     "w1": rnd(c.get("price_change_percentage_7d_in_currency"), 2),
+                     "mc": round(_f(c.get("market_cap"))) if _f(c.get("market_cap")) else None})
+    return {"ts": int(now), "rows": rows} if rows else None
+
+
+def funding_extra(now):
+    """Funding (hourly rate shown as 8-hour %) and open interest (USD) for XRP, ZEC, SUPER, PONS."""
+    try:
+        raw = post(U["hl"], {"type": "metaAndAssetCtxs"})
+        uni, ctx = raw[0]["universe"], raw[1]
+    except Exception as ex:  # noqa: BLE001
+        print(f"WARN crypto funding extra: {type(ex).__name__}", file=sys.stderr)
+        return None
+    rows = []
+    for u, x in list(zip(uni, ctx))[:1000]:
+        nm = (u or {}).get("name")
+        if nm not in FUNDX_COINS or (u or {}).get("isDelisted"):
+            continue
+        fr, oi, mk = _f(x.get("funding")), _f(x.get("openInterest")), _f(x.get("markPx"))
+        rows.append({"k": nm, "f1": rnd(fr * 100, 5) if fr is not None else None,
+                     "f8": rnd(fr * 8 * 100, 5) if fr is not None else None,
+                     "ann": rnd(fr * 24 * 365 * 100, 2) if fr is not None else None,
+                     "oi": round(oi * mk) if oi is not None and mk else None, "mark": rnd(mk, 6)})
+    rows.sort(key=lambda r: FUNDX_COINS.index(r["k"]))
+    return {"ts": int(now), "rows": rows} if rows else None
+
+
 def build(prev, H, batch=None, now=None):
     """The "cx" block of v_cry.json. prev is the last good block (or {})."""
     now = int(now or time.time())
@@ -425,4 +560,12 @@ def build(prev, H, batch=None, now=None):
     keep("gap", gap)
     keep("sess", sessions(m15, now) if m15 else None)
     keep("corr", correlation(H or {}))
+    # CRYPTO additions (12/16): level ladder, alt watchlist, funding + open interest for four more coins
+    lad = ladder(prev.get("lad"), now)
+    if lad:
+        out["lad"] = lad
+    elif prev.get("lad"):
+        out["lad"] = prev["lad"]
+    keep("alt", alt_watch(now))
+    keep("fundx", funding_extra(now))
     return out
