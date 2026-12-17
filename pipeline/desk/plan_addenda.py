@@ -10,6 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 INP = HERE.parent / "inputs"
 MK = "<!--PLANADDENDA-->"
+NK = "<!--DESKNOTES-->"
 E = html.escape
 KINDS = {"res", "sup", "piv", ""}
 
@@ -64,6 +65,35 @@ def weekly_block(data, plan_date):
     return section("week-bias-vol", f"{b['title']} · {a:%b} {a.day}–{z.day}" if a.month == z.month else f"{b['title']} · {a:%b} {a.day}–{z:%b} {z.day}", rows)
 
 
+def notes_block(data, plan_date):
+    """Dated desk notes: render only while the Daily plan date is within show_from..show_through."""
+    b = (data or {}).get("desk_notes") or {}
+    a, z, pd = _iso(b.get("show_from")), _iso(b.get("show_through")), _iso(plan_date)
+    rows = _rows(b)
+    if not (a and z and pd and a <= pd <= z and rows and b.get("title")):
+        return ""
+    lis = "".join(f'<li class="{k}"><span class="lb">{E(lb)}</span><span class="vv">{_num(t)}</span></li>' for k, lb, t in rows)
+    return (f'{NK}<section class="sec" id="desk-notes"><h2>{E(str(b["title"]).upper())}</h2>'
+            f'<p style="color:var(--mut,#857d6a);font-size:11px;margin:0 0 6px">Dated notes for context, not a live signal.</p>'
+            f'<ul>{lis}</ul></section>{NK}')
+
+
+def patch_notes(path, block):
+    """Insert the notes after the addenda block (before the positioning section), else before the footer. Idempotent."""
+    t = Path(path).read_text(encoding="utf-8")
+    t = re.sub(re.escape(NK) + ".*?" + re.escape(NK), "", t, flags=re.S)
+    if block:
+        i = t.find("<!--GAMMABOARD-->")
+        if i < 0:
+            i = t.rfind('<div class="ft">')
+        if i < 0:
+            i = t.rfind("</main>")
+        if i < 0:
+            raise SystemExit(f"no anchor in {path}")
+        t = t[:i] + block + t[i:]
+    Path(path).write_text(t, encoding="utf-8")
+
+
 def patch(path, block):
     """Insert before the positioning section if present, else before the footer. Idempotent."""
     t = Path(path).read_text(encoding="utf-8")
@@ -91,6 +121,8 @@ def main(argv):
     pd = plan.get("date")
     if a.daily and Path(a.daily).exists():
         patch(a.daily, daily_block(data, pd))
+    if a.daily and Path(a.daily).exists():
+        patch_notes(a.daily, notes_block(data, pd))
     if a.weekly and Path(a.weekly).exists():
         patch(a.weekly, weekly_block(data, pd))
     print("plan_addenda: ok")
