@@ -703,6 +703,15 @@ def main():
             prev_c = (jload(OUT / "v_cry.json") or {}).get("btc_chart")
             if prev_c:
                 cy["btc_chart"] = prev_c
+        try:  # extra CRYPTO panels (12/16): sentiment, dominance and ETH/BTC, funding and open interest,
+            # weekend gap, session ranges, correlation. Free keyless feeds; each block keeps its own as-of.
+            import terminal_crypto as TCX
+            cy["cx"] = TCX.build((jload(OUT / "v_cry.json") or {}).get("cx") or {}, H, batch)
+        except Exception as e:
+            print(f"WARN crypto panels: {type(e).__name__}: {e}", file=sys.stderr)
+            prev_x = (jload(OUT / "v_cry.json") or {}).get("cx")
+            if prev_x:
+                cy["cx"] = prev_x
         if cy.get("rows") and twrite("v_cry.json", {"gen": gen, **cy}):
             state["cry"] = gen; built.append("cry")
     except Exception as e:
