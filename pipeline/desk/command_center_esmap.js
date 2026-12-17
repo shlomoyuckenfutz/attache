@@ -66,8 +66,12 @@ function groups(){
   return out;
 }
 let G=groups();
+let drawnMin=null;
 function paint(){
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  /* hidden panel (another PLANS tab is open): nothing to draw; painting a 0-height canvas made the tag cap negative and the drop loop never ended */
+  if(r.width<2||r.height<2)return;
+  drawnMin=showMin;
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const W=r.width,H=r.height,narrow=W<520,font=getComputedStyle(document.body).fontFamily;
@@ -121,7 +125,7 @@ function paint(){
   /* crowded zoom: tighten the tag spacing first, then drop the least important tags (their lines stay) */
   if(gl.length>1&&(gl.length-1)*GH>gbot-gtop)GH=Math.max(narrow?8.6:10,(gbot-gtop)/(gl.length-1));
   const cap=Math.floor((gbot-gtop)/GH)+1;
-  while(gl.length>cap){let k=0,w=-1;gl.forEach((o,i)=>{const q=PRI.indexOf(o.g.names[0]);if(q>=w){w=q;k=i}});gl.splice(k,1)}
+  while(gl.length>Math.max(cap,0)&&gl.length>0){let k=0,w=-1;gl.forEach((o,i)=>{const q=PRI.indexOf(o.g.names[0]);if(q>=w){w=q;k=i}});gl.splice(k,1)}
   for(let k=0;k<3;k++){
     for(let i=0;i<gl.length;i++){const mn=i?gl[i-1].y+GH:gtop;if(gl[i].y<mn)gl[i].y=mn}
     for(let i=gl.length-1;i>=0;i--){const mx=i<gl.length-1?gl[i+1].y-GH:gbot;if(gl[i].y>mx)gl[i].y=mx}
@@ -169,12 +173,12 @@ const HIT=[],expUp={v:false},expDn={v:false};
 if(tg)tg.onchange=()=>{showMin=tg.checked;try{localStorage.setItem(MK,showMin?'1':'0')}catch(e){}G=groups();expUp.v=expDn.v=false;paint()};
 bUp.onclick=()=>{expUp.v=!expUp.v;paint()};bDn.onclick=()=>{expDn.v=!expDn.v;paint()};
 cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const h=HIT.find(t=>x>=t.x0&&x<=t.x1&&Math.abs(y-t.y)<=6);cv.title=h?h.note:''});
-let raf=0,lw=0,lh=0;const again=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const r=cv.getBoundingClientRect();if(Math.round(r.width)!==lw||Math.round(r.height)!==lh){lw=Math.round(r.width);lh=Math.round(r.height);paint()}})};
+let raf=0,lw=0,lh=0;const again=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const r=cv.getBoundingClientRect();if(r.width<2||r.height<2)return;if(Math.round(r.width)!==lw||Math.round(r.height)!==lh){lw=Math.round(r.width);lh=Math.round(r.height);paint()}})};
 paint();const r0=cv.getBoundingClientRect();lw=Math.round(r0.width);lh=Math.round(r0.height);
 if(window.ResizeObserver)new ResizeObserver(again).observe(box);
 window.addEventListener('resize',again);window.addEventListener('load',again);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>paint());
-return {sync(){let v=false;try{v=localStorage.getItem(MK)==='1'}catch(e){}if(v!==showMin){showMin=v;if(tg&&!tg.closest('label').hidden)tg.checked=v;G=groups();expUp.v=expDn.v=false}paint()}};
+return {sync(){const r=cv.getBoundingClientRect();if(r.width<2||r.height<2)return;let v=false;try{v=localStorage.getItem(MK)==='1'}catch(e){}if(v!==showMin){showMin=v;if(tg&&!tg.closest('label').hidden)tg.checked=v;G=groups();expUp.v=expDn.v=false}else if(drawnMin===showMin&&Math.round(r.width)===lw&&Math.round(r.height)===lh)return;paint()}};
 };
 (()=>{const box=document.querySelector('#ladder .esc');if(!box)return;let ES;try{ES=JSON.parse(document.getElementById('cc-esmap').textContent)}catch(e){return}
 attacheMap(box,ES,document.querySelector('#ladder .esc-key'),document.querySelector('#ladder .esc-minor'),'ES')})();
