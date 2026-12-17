@@ -1,4 +1,5 @@
-"""PLANS chart series: free 1-minute bars for the PLANS instruments the ORB feed does not already carry (/NQ, VIX, /GC, BTC).
+"""PLANS chart series: free 1-minute bars for the futures, VIX and BTC PLANS tabs (/ES, /NQ, VIX, /GC, BTC); SPX, SPY and QQQ
+use the ORB regular-session bars.
 
 Writes pipeline/desk/es_levels/plan_bars.json: per instrument the latest session's bars as [minute index, high, low, close]
 from the session start (PT), with t0 (session start, PT minutes of day), nb (session length in minutes), the session start
@@ -14,7 +15,7 @@ from zoneinfo import ZoneInfo
 DESK = Path(__file__).resolve().parent
 OUT = DESK / "es_levels" / "plan_bars.json"
 PT = ZoneInfo("America/Los_Angeles")
-SYMS = {"NQ": ("NQ=F", "fut"), "VIX": ("^VIX", "rth"), "GC": ("GC=F", "fut"), "BTC": ("BTC-USD", "24h")}
+SYMS = {"ES": ("ES=F", "fut"), "NQ": ("NQ=F", "fut"), "VIX": ("^VIX", "rth"), "GC": ("GC=F", "fut"), "BTC": ("BTC-USD", "24h")}
 MIN_BARS = 30
 
 

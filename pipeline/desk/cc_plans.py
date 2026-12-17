@@ -304,7 +304,11 @@ MAP_WIN = {"VIX": 0.35, "BTC": 0.12, "GC": 0.06}  # share of price kept around t
 # Right-column PLANS chart switch (ATT-30 hotfix, Everett 12/16): off = each PLANS tab shows its plan info only, one
 # column, no chart, no map data, no map script. ES MAP below is separate and unaffected. Set True to bring the chart back.
 PLANS_MAP_ENABLED = True
-ORB_KEYS = {"ES", "SPX", "SPY", "QQQ"}  # 1-minute regular-session bars already pulled by the ORB step
+ORB_KEYS = {"SPX", "SPY", "QQQ"}  # cash instruments: 1-minute regular-session bars already pulled by the ORB step
+# /ES is a futures contract like /NQ and /GC: its tab draws the current futures session (3:00 PM PT open) from plan_bars,
+# so all futures tabs show the same session at the same moment. The ORB regular-session bars are only its fallback.
+FUT_ORB_FALLBACK = {"ES"}
+FIT_MIN = 120  # PLANS x-axis: never narrower than 2 hours of minutes (just after the 3:00 PM PT futures open)
 ET = ZoneInfo("America/New_York")
 
 
@@ -323,7 +327,7 @@ def map_cols(key, body):
 
 def series(key, orb, pbars):
     """-> {"bars", "t0", "nb", "stamp"} for the latest free 1-minute session of this instrument, else None (flat line)."""
-    if key in ORB_KEYS:
+    if key in ORB_KEYS or (key in FUT_ORB_FALLBACK and not ((pbars or {}).get(key) or {}).get("bars")):
         o = ((orb or {}).get("orb") or {}).get(key) or {}
         if o.get("bars") and o.get("date"):
             t = datetime.fromisoformat(o["date"]).replace(hour=9, minute=30, tzinfo=ET).astimezone(PT)
@@ -391,10 +395,35 @@ def map_data(key, plan, plan_day, now, q, ser, extra=None):
            "mg": round(px * 0.0003, 6), "em": extra.get("em"), "day": None,
            "plan": "" if cur else ("plan from " + dlab(plan_day) if plan_day else "plan from an earlier session")}
     if bars:
-        out.update(bars=bars, t0=ser["t0"], nb=ser["nb"], stamp=ser["stamp"])
+        out.update(bars=bars, t0=ser["t0"], nb=fit_nb(bars), stamp=ser["stamp"])
     else:
         out.update(bars=[], t0=0, nb=0, stamp="", flat=1)
+    out["day"] = nearest_majors(lv, px, bars, extra.get("em"))
     return out
+
+
+def fit_nb(bars):
+    """PLANS x-axis, one rule for every tab: span the traded minutes (not the whole session ahead), at least FIT_MIN
+    minutes wide, plus a small right pad (3%, at least 5 minutes). The renderer spaces bars over max(nb, bar count)."""
+    last = max(int(b[0]) for b in bars) + 1
+    return max(last + max(5, -(-last * 3 // 100)), FIT_MIN)
+
+
+def nearest_majors(lv, px, bars=None, em=None):
+    """PLANS y-range, one rule for every tab: the nearest major level below price and the nearest major above always
+    show as lines, with headroom so their tags clear the chart edge and the "N more" chips (6% of the chart's span past
+    each one, on top of the renderer's own 7% pad). Returns [low, high] for the renderer's zoom (None when a side has
+    no major level); levels beyond them keep their "N more" chips."""
+    maj = [d["p"] for d in lv if d.get("m") != 0]
+    below = max((p for p in maj if p < px), default=None)
+    above = min((p for p in maj if p > px), default=None)
+    vals = [px] + [v for v in (below, above) if v is not None]
+    for b in bars or []:
+        vals += [float(b[1]), float(b[2])]
+    if em:
+        vals += [float(v) for v in em[:2] if isinstance(v, (int, float))]
+    pad = (max(vals) - min(vals)) * 0.06
+    return [None if below is None else round(below - pad, 6), None if above is None else round(above + pad, 6)]
 
 
 def load_series(inputs_dir: Path, bars_path: Path | None = None):
