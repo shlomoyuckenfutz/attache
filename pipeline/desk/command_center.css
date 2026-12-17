@@ -96,7 +96,7 @@ tr.esr-h{display:none}
 .esmn>summary::-webkit-details-marker,.tpmn>summary::-webkit-details-marker{display:none}.esmn>summary::before,.tpmn>summary::before{content:'▸ ';color:var(--amb2)}.esmn[open]>summary::before,.tpmn[open]>summary::before{content:'▾ '}
 .esmn-c{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 10px 10px}.esmn-c h4{color:var(--mut);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:4px 0}
 .tpmn{margin:2px 0 4px}.tpmn p{margin:2px 0;font-size:11px}
-@media(max-width:900px){.esmn-c{grid-template-columns:1fr}}
+@media(max-width:900px){.esmn-c{grid-template-columns:1fr}.esmn-c>div{min-width:0}}
 
 /* PLANS view: one tab per instrument, majors first */
 .pl-tabs{display:flex;gap:4px;margin:2px 0 10px;overflow-x:auto;scrollbar-width:none}.pl-tabs::-webkit-scrollbar{display:none}

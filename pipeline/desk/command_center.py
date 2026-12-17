@@ -267,15 +267,20 @@ def standing_section(C):
     try:
         import manual_levels as ML
         fc = ML.fut_conv()
-        blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL", "BTC")]
+        blocks = [ML.standing_block(s, ML.board_quote(s), C.conv, fc) for s in ("ES", "NQ", "RTY", "CL")]
+        btc = ML.standing_block("BTC", ML.board_quote("BTC"), C.conv, fc)
         set_on = ML.load().get("standing_set")
     except Exception:
         return ""
     blocks = [b for b in blocks if b]
-    if not blocks:
+    if not blocks and not btc:
         return ""
-    body = (f'<style>{ML.STANDING_CSS}</style><div class="two"><div class="card">{"".join(blocks[:2])}</div>'
-            f'<div class="card">{"".join(blocks[2:])}</div></div>')
+    body = f'<style>{ML.STANDING_CSS}</style>'
+    if blocks:
+        body += (f'<div class="two"><div class="card">{"".join(blocks[:2])}</div>'
+                 f'<div class="card">{"".join(blocks[2:])}</div></div>')
+    if btc:  # BTC carries the weekly chart: full width so its right-edge labels stay legible
+        body += f'<div class="card stl-full">{btc}</div>'
     return sec("standing", "STANDING LEVELS", "Attaché standing levels · /ES · /NQ · /RTY · /CL · BTC · within reach of price first, the rest folded",
                body, (f"set {dlab(set_on)} · kept until replaced" if set_on else "kept until replaced"))
 
