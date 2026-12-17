@@ -232,12 +232,17 @@ def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
     else:
         head += f'<span class="pl-d old">{E(pd_old)}</span>'
     head += "</div>"
+    traded_txt = (f"{pd_old} · that session has traded and the next plan is not posted yet. "
+                  f"Shown for reference, not as the current read.")
     if phase == "ahead":
         oldn = (f'<div class="oldn pl-oldn">{E(pd_old)} · this plan is for a later session. '
                 f'Shown for reference, not as the current read.</div>')
+    elif phase == "upcoming":
+        # not traded yet (before 6:30 AM PT on the plan's session date): the note reads upcoming, never traded.
+        tonight = " (tonight's plan)" if now.astimezone(PT).date() < plan_day else ""
+        oldn = (f'<div class="oldn pl-oldn">Plan for {E(dlab(plan_day))} · upcoming{E(tonight)}. This session has not traded yet.</div>')
     else:
-        oldn = (f'<div class="oldn pl-oldn">{E(pd_old)} · that session has traded and the next plan is not posted yet. '
-                f'Shown for reference, not as the current read.</div>')
+        oldn = f'<div class="oldn pl-oldn">{E(traded_txt)}</div>'
     levels = plan.get("levels") or []
     maj = [r for r in levels if r.get("major", True)]
     mnr = [r for r in levels if not r.get("major", True)]
