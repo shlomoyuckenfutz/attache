@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 INP = HERE.parent / "inputs"
 MK = "<!--PLANADDENDA-->"
 NK = "<!--DESKNOTES-->"
+IK = "<!--ATTACHEINSIGHT-->"
 E = html.escape
 KINDS = {"res", "sup", "piv", ""}
 
@@ -78,6 +79,42 @@ def notes_block(data, plan_date):
             f'<ul>{lis}</ul></section>{NK}')
 
 
+def insight_block(data, plan_date):
+    """Attaché Insight notes: render only while the Daily plan date is within show_from..show_through."""
+    b = (data or {}).get("insight") or {}
+    a, z, pd = _iso(b.get("show_from")), _iso(b.get("show_through")), _iso(plan_date)
+    rows = _rows(b)
+    if not (a and z and pd and a <= pd <= z and rows and b.get("title")):
+        return ""
+    lis = "".join(f'<li class="{k}"><span class="lb">{E(lb)}</span><span class="vv">{_num(t)}</span></li>' for k, lb, t in rows)
+    return (f'{IK}<section class="sec" id="attache-insight"><h2>{E(str(b["title"]).upper())}</h2>'
+            f'<p style="color:var(--mut,#857d6a);font-size:11px;margin:0 0 6px">Dated notes for context, not a live signal.</p>'
+            f'<ul>{lis}</ul></section>{IK}')
+
+
+def patch_insight(path, block):
+    """Insert the Attaché Insight notes after the desk notes block, else after the addenda block, else before the footer. Idempotent."""
+    t = Path(path).read_text(encoding="utf-8")
+    t = re.sub(re.escape(IK) + ".*?" + re.escape(IK), "", t, flags=re.S)
+    if block:
+        i = t.find(NK, t.find(NK) + len(NK)) if t.count(NK) >= 2 else -1
+        if i >= 0:
+            i += len(NK)
+        else:
+            j = t.find(MK, t.find(MK) + len(MK)) if t.count(MK) >= 2 else -1
+            i = j + len(MK) if j >= 0 else -1
+        if i < 0:
+            i = t.find("<!--GAMMABOARD-->")
+        if i < 0:
+            i = t.rfind('<div class="ft">')
+        if i < 0:
+            i = t.rfind("</main>")
+        if i < 0:
+            raise SystemExit(f"no anchor in {path}")
+        t = t[:i] + block + t[i:]
+    Path(path).write_text(t, encoding="utf-8")
+
+
 def patch_notes(path, block):
     """Insert the notes after the addenda block (before the positioning section), else before the footer. Idempotent."""
     t = Path(path).read_text(encoding="utf-8")
@@ -123,6 +160,8 @@ def main(argv):
         patch(a.daily, daily_block(data, pd))
     if a.daily and Path(a.daily).exists():
         patch_notes(a.daily, notes_block(data, pd))
+    if a.daily and Path(a.daily).exists():
+        patch_insight(a.daily, insight_block(data, pd))
     if a.weekly and Path(a.weekly).exists():
         patch(a.weekly, weekly_block(data, pd))
     print("plan_addenda: ok")
