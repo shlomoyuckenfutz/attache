@@ -361,6 +361,11 @@ def main():
     elif (not up_day) and not vx_cool: lean = f"BEARS IN CONTROL UNDER {fp(r1)}"
     else: lean = f"TWO-WAY · {fp(s1)} – {fp(r1)}"
     direction = lean
+    # Optional dated hand-set overall bias (research hand-off "bias": {"direction": ...}); ignored when absent.
+    hb = research.get("bias")
+    hand_dir = _safe(str(hb.get("direction") or "").strip()) if isinstance(hb, dict) else ""
+    if hand_dir:
+        lean = direction = hand_dir
     reason = (f"{refname} ({dl(ref)}): ES {fp(c_es)} at the 1:00 PM PT regular-session close" + (f" (the 2:00 PM PT futures settle was {fp(settle)})" if settle else "") + f" (regular session {fp(es['l'])}–{fp(es['h'])}), SPX {cl['SPX']:.2f} ({chg:+.2f}%), SPY {cl['SPY']:.2f}, QQQ {cl['QQQ']:.2f}, NQ {fp(cl['NQ'])}, VIX {vc:.2f}"
               + (f" ({vc - vp:+.2f} on the day)" if vp else "") + ". "
               + (f"The overnight flush low {fp(ovn_low[0])} is the line to watch; " if ovn_low else "")
