@@ -467,7 +467,7 @@ def main():
     sw["vix"] = {"asof": ref.isoformat(), "asof_label": f"{dlab(ref)} close", "put_wall": int(math.floor(vwl)) if vwl else 18, "wall": int(math.ceil(vwh)) if vwh else 30,
                  "note": f"{refname} close {vc:.2f} ({v['l']:.2f}–{v['h']:.2f}). Cooling toward {v['l']:.2f} favors longs; a push back above {v['h']:.2f} signals risk-off."}
     sw["events"] = [{"utc": "", "name": e, "pt": dlab(sess)} for e in evl]
-    sw["topics"] = {"asof": ref.isoformat(), "asof_label": f"auto-built from the {dlab(ref)} close · {asof}",
+    sw["topics"] = {"asof": max(ref, now.date()).isoformat(), "asof_label": f"auto-built from the {dlab(ref)} close · {asof}",
                     "items": build_topics(sess=sess, ref=ref, refname=refname, asof=asof, c_es=c_es, settle=settle, cl=cl, rd=rd, ext=ext, LV=LV, ups=ups, dns=dns,
                                           r1=r1, s1=s1, bull_p=bull_p, bear_p=bear_p, neutral_p=neutral_p, research=research, rbias=rbias, walls=walls, gx=gx,
                                           wk_em=wk_em, day_m=day_m, vc=vc, vp=vp, v=v, vwh=vwh, vwl=vwl, wk_ev={d: evs(d) for d in [monday(sess) + timedelta(i) for i in range(5)]},

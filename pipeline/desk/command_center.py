@@ -45,8 +45,23 @@ def jload(p, default=None):
         return default
 
 
-def dlab(d):  # 2026-11-20 -> Fri 11/20
-    d = date.fromisoformat(d) if isinstance(d, str) else d
+def iso_date(d):  # 'YYYY-MM-DD...' -> date, or None when empty / invalid
+    if isinstance(d, datetime):
+        return d.date()
+    if isinstance(d, date):
+        return d
+    if not isinstance(d, str) or not d.strip():
+        return None
+    try:
+        return date.fromisoformat(d.strip()[:10])
+    except ValueError:
+        return None
+
+
+def dlab(d):  # 2026-11-20 -> Fri 11/20 (empty / invalid -> "")
+    d = iso_date(d)
+    if d is None:
+        return ""
     return f"{d.strftime('%a')} {d.month}/{d.day}"
 
 
@@ -570,6 +585,7 @@ def build(S, now=None):
     # ---- POSITIONING
     g_old = bd.get("asof", "") < (C.tape_day or "") if bd.get("asof") else True
     gcards = "".join(gcard(C, t) for t in ("SPX", "SPY", "QQQ", "NDX"))
+    _wk_exp = ((im.get("SPX") or {}).get("weekly") or {}).get("expiry") or im.get("week_expiry") or ""
     em_rows = ""
     wem = bd.get("weekly_em") or {}
     # Friday session bands from the chain snapshot; week bands prefer the Wed close board read to Fri 11/27.
@@ -635,7 +651,7 @@ def build(S, now=None):
     pos = sec("pos", "DEALER POSITIONING", "gamma board · expected range · VIX · flow · what changed since the prior read", f'''
 <div class="four">{gcards}</div>
 <div class="two" style="margin-top:10px">
- <div class="card"><h3>EXPECTED RANGE · {E(dlab(C.next_session) if C.next_session else "next session")} and week{(" to " + E(dlab((im.get("SPX") or {}).get("weekly", {}).get("expiry", "")))) if C.im_ok and (im.get("SPX") or {}).get("weekly") else ""}</h3><div class="em hd"><b></b><span>position in band</span><span class="r">low</span><span class="r">high</span><span class="r">move</span><span class="r">± straddle</span></div>{em_rows or '<p class="sm mut">awaiting update</p>'}
+ <div class="card"><h3>EXPECTED RANGE · {E(dlab(C.next_session) if C.next_session else "next session")} and week{(" to " + E(dlab(_wk_exp))) if C.im_ok and iso_date(_wk_exp) else ""}</h3><div class="em hd"><b></b><span>position in band</span><span class="r">low</span><span class="r">high</span><span class="r">move</span><span class="r">± straddle</span></div>{em_rows or '<p class="sm mut">awaiting update</p>'}
  <p class="lg">{em_note}</p></div>
  <div class="card">{vix_box}{tape_box}<ul class="pr">{prints}</ul></div>
 </div>
