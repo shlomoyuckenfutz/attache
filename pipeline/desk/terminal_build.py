@@ -440,7 +440,36 @@ def ideas(P, quotes):
 
 
 # ---------------------------------------------------------------- main
+LIVE_A, LIVE_B = "<!--terminal-live-->", "<!--/terminal-live-->"
+
+
+def inject_live():
+    """Inline terminal_live.js (live tick client) into terminal/index.html between markers. Idempotent:
+    replaces the previous block, otherwise inserts before the closing body tag. Never touches the page otherwise."""
+    page, src = SITE / "terminal" / "index.html", HERE / "terminal_live.js"
+    if not page.exists() or not src.exists():
+        return
+    try:
+        html, js = page.read_text(encoding="utf-8"), src.read_text(encoding="utf-8").strip()
+    except Exception as e:
+        print(f"WARN terminal_live: {type(e).__name__}", file=sys.stderr); return
+    if "attache-lock" in html[:200]:
+        print("WARN terminal_live: page is locked; skipped", file=sys.stderr); return
+    block = LIVE_A + "<script>\n" + js + "\n</script>" + LIVE_B
+    if LIVE_A in html and LIVE_B in html:
+        a, b = html.index(LIVE_A), html.index(LIVE_B) + len(LIVE_B)
+        out = html[:a] + block + html[b:]
+    elif "</body></html>" in html:
+        out = html.replace("</body></html>", block + "\n</body></html>", 1)
+    else:
+        print("WARN terminal_live: no insertion point", file=sys.stderr); return
+    if out != html:
+        page.write_text(out, encoding="utf-8")
+        print("terminal_live: injected into terminal/index.html")
+
+
 def main():
+    inject_live()
     OUT.mkdir(parents=True, exist_ok=True)
     gen = int(time.time())
     now = datetime.now(PT)
