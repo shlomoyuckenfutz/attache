@@ -44,6 +44,30 @@ def fmt_px(x):
     return f"{x:.2f}"
 
 
+def fmt_es(x):
+    """/ES price on a quarter-point tick: whole numbers bare, otherwise two decimals (7416.25, 7416.50)."""
+    q = round(float(x) * 4) / 4
+    return f"{q:.0f}" if q == int(q) else f"{q:.2f}"
+
+
+def es_conv():
+    """Live SPY -> /ES conversion (live_conv, the same one every Attaché page uses), with its own fallbacks
+    (last good values, close basis, fixed defaults). None only if the converter itself cannot be loaded."""
+    try:
+        sys.path.insert(0, str(HERE))
+        import live_conv
+        c = live_conv.load(save=False)
+        if float(c.get("spx_per_spy") or 0) > 0:
+            return c
+    except Exception:
+        pass
+    return None
+
+
+def to_es(x, c):
+    return float(x) * float(c["spx_per_spy"]) + float(c.get("es_minus_spx") or 0)
+
+
 def _nums(s):
     return [float(n) for n in re.findall(r"\d+(?:\.\d+)?", str(s or ""))]
 
@@ -65,7 +89,7 @@ def levels(g):
     return L
 
 
-def phrase(z, L):
+def phrase(z, L, tag=""):
     """Plain words for one agreeing vote, or None when the vote has no plain mapping."""
     k, up = z.get("k"), z.get("v", 0) > 0
     if k == "ORB15":
@@ -74,9 +98,9 @@ def phrase(z, L):
         return "broke and held " + ("above" if up else "below") + " the 15-min opening range"
     if k == "VWAP": return ("over" if up else "under") + " VWAP"
     if k == "FB · SPY":
-        return ("above" if up else "below") + (f" the {fmt_px(L['pivot'])} pivot" if "pivot" in L else " the pivot")
+        return ("above" if up else "below") + (f" the {tag}{(fmt_es if tag else fmt_px)(L['pivot'])} pivot" if "pivot" in L else " the pivot")
     if k == "GAMMA FLIP":
-        return ("above" if up else "below") + (f" the {fmt_px(L['flip'])} gamma flip" if "flip" in L else " the gamma flip")
+        return ("above" if up else "below") + (f" the {tag}{(fmt_es if tag else fmt_px)(L['flip'])} gamma flip" if "flip" in L else " the gamma flip")
     if k == "DEALER DELTA": return "dealer positioning leans " + ("bullish" if up else "bearish")
     if k == "EMA": return "short-term trend " + ("up" if up else "down")
     if k == "ON RANGE": return ("above" if up else "below") + " the overnight range"
@@ -84,13 +108,13 @@ def phrase(z, L):
     return None
 
 
-def why(g, label, L):
+def why(g, label, L, tag=""):
     want = 1 if label == "BULLISH" else -1
     agree = [z for z in g.get("votes") or [] if z.get("v") == want]
     agree.sort(key=lambda z: -float(z.get("w") or 0))  # stable: ties keep gauge order
     out = []
     for z in agree:
-        p = phrase(z, L)
+        p = phrase(z, L, tag)
         if p and p not in out: out.append(p)
         if len(out) == 3: break
     if not out:
@@ -106,7 +130,7 @@ def _uniq(vals, desc):
     return out
 
 
-def rest_of_day(g, label, L):
+def rest_of_day(g, label, L, tag=""):
     px = float(g.get("px"))
     allv = list(L.values())
     bull = label == "BULLISH"
@@ -121,12 +145,12 @@ def rest_of_day(g, label, L):
     beyond = (lambda x: x > px) if bull else (lambda x: x < px)
     tg = _uniq([x for x in allv if beyond(x)], desc=not bull)[:2]
     if holds:
-        hs = " / ".join(fmt_px(x) for x in holds)
+        hs = tag + " / ".join((fmt_es if tag else fmt_px)(x) for x in holds)
         s0 = f"holding {hs} keeps the bullish lean" if bull else f"staying below {hs} keeps the bearish lean"
     else:
-        s0 = (f"holding above {fmt_px(px)} keeps the bullish lean" if bull else f"staying below {fmt_px(px)} keeps the bearish lean")
-    if len(tg) == 2: s0 += f", with targets at {fmt_px(tg[0])} and then {fmt_px(tg[1])}."
-    elif len(tg) == 1: s0 += f", with a target at {fmt_px(tg[0])}."
+        s0 = (f"holding above {tag}{(fmt_es if tag else fmt_px)(px)} keeps the bullish lean" if bull else f"staying below {tag}{(fmt_es if tag else fmt_px)(px)} keeps the bearish lean")
+    if len(tg) == 2: s0 += f", with targets at {tag}{(fmt_es if tag else fmt_px)(tg[0])} and then {tag}{(fmt_es if tag else fmt_px)(tg[1])}."
+    elif len(tg) == 1: s0 += f", with a target at {tag}{(fmt_es if tag else fmt_px)(tg[0])}."
     else: s0 += "."
     parts = [s0]
     # flips back: losing the farther hold turns it neutral; the next level beyond that is the opposite line
@@ -140,11 +164,11 @@ def rest_of_day(g, label, L):
             c = [x for x in allv if (x < far - 0.005 if bull else x > far + 0.005)]
             if c: opp = max(c) if bull else min(c)
         if bull:
-            s = f"Losing {fmt_px(far)} turns it back to neutral"
-            s += f", and {fmt_px(opp)} is the bear line." if opp is not None else "."
+            s = f"Losing {tag}{(fmt_es if tag else fmt_px)(far)} turns it back to neutral"
+            s += f", and {tag}{(fmt_es if tag else fmt_px)(opp)} is the bear line." if opp is not None else "."
         else:
-            s = f"Reclaiming {fmt_px(far)} turns it back to neutral"
-            s += f", and {fmt_px(opp)} is the bull line." if opp is not None else "."
+            s = f"Reclaiming {tag}{(fmt_es if tag else fmt_px)(far)} turns it back to neutral"
+            s += f", and {tag}{(fmt_es if tag else fmt_px)(opp)} is the bull line." if opp is not None else "."
         parts.append(s)
     return " ".join(parts)
 
@@ -169,12 +193,24 @@ def asof_dt(asof, now):
     return t
 
 
-def build_message(g, label=None):
+def build_message(g, label=None, conv="auto"):
+    """Levels are chosen in SPY terms (as the gauge carries them), then quoted as /ES on the Why and Rest of day lines.
+    conv: "auto" loads the live conversion; a dict pins it (tests). If no conversion is available at all, the prices
+    stay as the gauge carries them (SPY) and are not labeled /ES, so a SPY number is never shown as /ES."""
     label = (label or g.get("label") or "").upper()
     L = levels(g)
+    g = dict(g)
+    if conv == "auto":
+        conv = es_conv()
+    tag = ""
+    if conv:
+        L = {k: to_es(v, conv) for k, v in L.items()}
+        if g.get("px") is not None:
+            g["px"] = to_es(g["px"], conv)
+        tag = "/ES "
     sc = int(round(float(g.get("score") or 0)))
     line1 = f"**{HEAD} {label} ({sc:+d})** · {time_pt(g.get('asof'))}"
-    return "\n".join(["@everyone", line1, "Why: " + why(g, label, L), "Rest of day: " + rest_of_day(g, label, L)])
+    return "\n".join(["@everyone", line1, "Why: " + why(g, label, L, tag), "Rest of day: " + rest_of_day(g, label, L, tag)])
 
 
 def content_ok(msg):
