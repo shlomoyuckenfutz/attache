@@ -499,7 +499,7 @@ def _build_zones(levels, px, half_pct=0.0004):
 
 
 def live_chart_data(C, rows, px, plan_cur):
-    """Real 5m session candles, Key Levels, 15m ORB, and Desk Zones for /ES, SPY, and QQQ."""
+    """Real 5m session candles, Key Levels, 15m ORB, and Attaché Perches for /ES, SPY, and QQQ."""
     orb_all = C.S["orb"].get("orb") or {}
     bd = (C.S["board"].get("levels") or {})
     im = (C.S["im"].get("symbols") or {})
@@ -635,9 +635,84 @@ def live_chart_data(C, rows, px, plan_cur):
             "levels": qqq_lv, "zones": _build_zones(qqq_lv, qqq_px, 0.00045),
         }
 
+    # ---- 1-minute bars for the Attaché Perches and Session Sweep + SMT math (real pipeline bars only)
+    def _m1_orb(sym):
+        o = orb_all.get(sym) or {}
+        if not o.get("date") or not o.get("bars"):
+            return []
+        base = datetime.fromisoformat(o["date"]).replace(hour=9, minute=30, tzinfo=ET)
+        out = []
+        for b in o["bars"]:
+            if isinstance(b, (list, tuple)) and len(b) >= 5:
+                out.append([int((base + timedelta(minutes=int(b[0]))).timestamp() * 1000), float(b[1]), float(b[2]), float(b[3]), float(b[4])])
+        return out
+
+    def _m1_plan(sym):
+        d = pbars.get(sym) or {}
+        if not d.get("start") or not d.get("bars"):
+            return []
+        out, prev_c = [], None
+        for b in d["bars"]:
+            if isinstance(b, (list, tuple)) and len(b) >= 4:
+                h, l, c = float(b[1]), float(b[2]), float(b[3])
+                o = prev_c if prev_c is not None else c
+                out.append([int((int(d["start"]) + int(b[0]) * 60) * 1000), o, max(h, o, c), min(l, o, c), c])
+                prev_c = c
+        return out
+
+    pbars = jload(DESK / "es_levels" / "plan_bars.json", {}) or {}
+    for k in ("ES", "SPY", "QQQ"):
+        if k in syms:
+            syms[k]["m1"] = _m1_orb(k)
+            syms[k]["h24"] = False
+    if "ES" in syms:
+        syms["ES"]["mx"] = _m1_plan("ES")  # futures session incl. overnight, for Asia / London session levels
+    pair_nq = _m1_plan("NQ")
+
+    # ---- BTC (24/7): last 24 hours of real 1-minute bars, daily BTC plan levels
+    btc_m1 = _m1_plan("BTC")
+    if btc_m1:
+        buckets = {}
+        for t, o, h, l, c in btc_m1:
+            bk = (t // 300000) * 300000
+            if bk not in buckets:
+                buckets[bk] = [bk, o, h, l, c]
+            else:
+                cur = buckets[bk]
+                cur[2] = max(cur[2], h); cur[3] = min(cur[3], l); cur[4] = c
+        btc_bars = [[v[0], round(v[1], 2), round(v[2], 2), round(v[3], 2), round(v[4], 2), round(max(0.0, v[2] - v[3]), 2)] for _, v in sorted(buckets.items())]
+        btc_lv, btc_day = [], ""
+        try:
+            files = sorted((INP / "research" / "plans").glob("????-??-??.json"))
+            for fp in reversed(files):
+                pj = jload(fp, {}) or {}
+                inst = ((pj.get("instruments") or {}).get("BTC") or {})
+                if inst.get("levels"):
+                    btc_day = str(pj.get("session_date") or fp.stem)
+                    for L in inst["levels"]:
+                        if L.get("price") is None:
+                            continue
+                        side = str(L.get("side") or "")
+                        btc_lv.append({"p": round(float(L["price"]), 2), "label": str(L.get("label") or "Plan level")[:34],
+                                       "kind": "res" if side == "resistance" else "sup" if side == "support" else "pivot",
+                                       "major": bool(L.get("major", True))})
+                    break
+        except Exception:
+            btc_lv = []
+        btc_lv.sort(key=lambda x: -x["p"])
+        last_t = btc_m1[-1][0]
+        stamp = datetime.fromtimestamp(last_t / 1000, PT).strftime("%a %-m/%-d %-I:%M %p PT")
+        syms["BTC"] = {
+            "name": "BTC", "dec": 2, "tick": 0.01, "px": round(float(btc_m1[-1][4]), 2),
+            "stamp": "last 24h · 5m · through " + stamp + ((" · plan " + dlab(btc_day)) if btc_day else ""),
+            "bars": btc_bars, "rth_idx": -1, "orb_end_idx": -1, "orb": None, "orb_status": "", "h24": True,
+            "levels": btc_lv, "zones": [], "m1": btc_m1,
+        }
+
     bias = C.S["bias"] or {}
     return {
-        "order": [k for k in ("ES", "SPY", "QQQ") if k in syms],
+        "order": [k for k in ("ES", "SPY", "QQQ", "BTC") if k in syms],
+        "pair_nq": pair_nq,
         "bias_label": str(bias.get("label") or "NEUTRAL").upper(),
         "bias_score": bias.get("score") if isinstance(bias.get("score"), (int, float)) else None,
         "syms": syms,
@@ -958,8 +1033,8 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
   <div class="lc-tog">
    <label><input type="checkbox" data-k="levels" checked> Key Levels</label>
    <label><input type="checkbox" data-k="orb" checked> 15m ORB</label>
-   <label><input type="checkbox" data-k="zones" checked> Desk Zones</label>
-   <label><input type="checkbox" data-k="smt" checked> Session Sweep SMT</label>
+   <label><input type="checkbox" data-k="zones" checked> Attaché Perches</label>
+   <label><input type="checkbox" data-k="smt" checked> Session Sweep + SMT</label>
   </div>
  </div>
  <div class="lc-cvw"><canvas role="img" aria-label="Interactive live candlestick chart"></canvas></div>

@@ -1,5 +1,5 @@
 // Interactive Command Center live candlestick chart (Attaché).
-// Renders real 5-minute session candles, Key Levels, 15m ORB, Desk Zones, and completed-bar Session Sweep SMT,
+// Renders real 5-minute session candles, Key Levels, 15m ORB, Attaché Perches, and completed-bar Session Sweep + SMT,
 // updating the forming candle and live readouts smoothly from the live signal stream with clean fallback to baseline.
 (() => {
   try {
@@ -61,8 +61,21 @@
         orbState: b.orb_state || "",
         smt: [],
         pxFlash: { dir: 0, at: 0 },
+        liveM1: [],
       };
     });
+    function noteM1(st, t, o, h, l, c) {
+      if (!num(t)) return;
+      const m = Math.floor(t / 60000) * 60000, a = st.liveM1, x = a[a.length - 1];
+      if (x && x.t === m) { x.h = Math.max(x.h, h); x.l = Math.min(x.l, l); x.c = c; }
+      else if (!x || m > x.t) { a.push({ t: m, o, h, l, c }); if (a.length > 600) a.splice(0, a.length - 600); }
+    }
+    function mergedM1(st, rows) {
+      const m1 = rows.map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] }));
+      const lastT = m1.length ? m1[m1.length - 1].t : -Infinity;
+      st.liveM1.forEach(x => { if (x.t > lastT) m1.push({ t: x.t, o: x.o, h: x.h, l: x.l, c: x.c }); });
+      return m1;
+    }
 
     let active = SYMS[0];
     const toggles = { levels: true, orb: true, zones: true, smt: true };
@@ -70,6 +83,272 @@
     let liveSig = null;
     let prevScore = null;
     let rafId = 0;
+
+
+    // ===== Attaché Perches: multi-timeframe wick money boxes + A+ gold overlap =====
+    // Port of the published Attaché Perches zone math (defaults): swing 5 left / 3 right, min wick 35% of the
+    // candle, 5m/3m cap 0.50 x ATR, 30m cap 0.50 x 30m ATR, max 1 merged zone per side, today only,
+    // zones removed on a confirmed close through them, gold where an active 5m box overlaps an active 30m box.
+    const PQ = { swL: 5, swR: 3, wickMin: 0.35, cap30: 0.5, wzCap: 0.5, maxN: 1 };
+    function aggTF(m1, mins) {
+      const span = mins * 60000, out = [];
+      let cur = null;
+      for (let i = 0; i < m1.length; i++) {
+        const b = m1[i], k = Math.floor(b.t / span) * span;
+        if (!cur || cur.t !== k) { cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, end: k + span }; out.push(cur); }
+        else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; }
+      }
+      return out;
+    }
+    function atrW(bars, len) {
+      const out = new Array(bars.length).fill(NaN);
+      let prev = NaN, sum = 0;
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const tr = i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c));
+        if (i < len) { sum += tr; if (i === len - 1) { prev = sum / len; out[i] = prev; } }
+        else { prev = (prev * (len - 1) + tr) / len; out[i] = prev; }
+      }
+      return out;
+    }
+    // Pivot confirmed at bar c (pivot candle c - sr); value exposed one bar later with the pivot candle's OHLC/ATR/time.
+    function pivPack(bars, atr) {
+      const n = bars.length, sl = PQ.swL, sr = PQ.swR;
+      const confH = new Array(n).fill(false), confL = new Array(n).fill(false);
+      for (let p = sl; p + sr < n; p++) {
+        let isH = true, isL = true;
+        for (let k = p - sl; k <= p + sr; k++) {
+          if (k === p) continue;
+          if (bars[k].h >= bars[p].h) isH = false;
+          if (bars[k].l <= bars[p].l) isL = false;
+        }
+        confH[p + sr] = isH; confL[p + sr] = isL;
+      }
+      const ev = [];
+      for (let j = 1; j < n; j++) {
+        const c = j - 1, p = c - sr;
+        if (p < 0) { ev.push(null); continue; }
+        ev[j] = { pH: confH[c], pL: confL[c], h: bars[p].h, l: bars[p].l, o: bars[p].o, c: bars[p].c, a: atr[p], t: bars[p].t, prevT: bars[c].t };
+      }
+      return ev;
+    }
+    function pushZ(a, t, b, l) {
+      if (!(t > b)) return;
+      for (let i = 0; i < a.length; i++) if (a[i].l === l) return;
+      a.push({ t, b, l });
+      if (a.length > 40) a.shift();
+    }
+    function addPivZone(R, G, e, cap, close) {
+      if (!e || !num(e.a)) return;
+      const rr = Math.max(e.h - e.l, 1e-9);
+      if (e.pH) {
+        const bt = Math.max(e.o, e.c);
+        if ((e.h - bt) / rr >= PQ.wickMin && close <= e.h) pushZ(R, e.h, cap > 0 ? Math.max(bt, e.h - cap * e.a) : bt, e.t);
+      }
+      if (e.pL) {
+        const bb = Math.min(e.o, e.c);
+        if ((bb - e.l) / rr >= PQ.wickMin && close >= e.l) pushZ(G, cap > 0 ? Math.min(bb, e.l + cap * e.a) : bb, e.l, e.t);
+      }
+    }
+    function mergeZ(a, maxN) {
+      const o = [];
+      for (let k = 0; k < a.length; k++) {
+        const z = a[a.length - 1 - k];
+        let merged = false;
+        for (let j = 0; j < o.length; j++) {
+          if (!merged && z.b <= o[j].t && z.t >= o[j].b) {
+            o[j] = { t: Math.max(z.t, o[j].t), b: Math.min(z.b, o[j].b), l: Math.min(z.l, o[j].l) };
+            merged = true;
+          }
+        }
+        if (!merged && o.length < maxN) o.push({ t: z.t, b: z.b, l: z.l });
+      }
+      return o;
+    }
+    function goldOvl(a5, a30) {
+      const g = [];
+      for (let i = 0; i < a5.length; i++) for (let j = 0; j < a30.length; j++) {
+        if (a5[i].b <= a30[j].t && a5[i].t >= a30[j].b && !g.some(x => x.l === a30[j].l)) g.push({ t: a30[j].t, b: a30[j].b, l: a30[j].l });
+      }
+      return g;
+    }
+    function dayKeyOf(ms, h24) {
+      // trading day: ET calendar day; 24/7 symbols roll at 18:00 ET (start of the next trading day)
+      try {
+        const d = new Date(ms + (h24 ? 6 * 3600000 : 0));
+        return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      } catch (e) { return ""; }
+    }
+    function perchesOf(sym) {
+      const st = state[sym], b = st.base;
+      const covers = b.mx && b.mx.length && st.candles.length && b.mx[0][0] <= st.candles[0].t;
+      const src = (sym === "ES" && covers ? b.mx : b.m1) || [];
+      const empty = { r30: [], g30: [], r5: [], g5: [], r3: [], g3: [], goldP: [], goldC: [] };
+      const m1 = mergedM1(st, src);
+      if (m1.length < 20) return empty;
+      const cs = st.candles;
+      if (!cs.length) return empty;
+      // Chart bars = real 5m candles (pipeline + live). Each chart bar's close is the chart "close" used by the zone math.
+      const chart = cs.map((c, i) => ({ t: c.t, c: c.c, end: c.t + BAR_MS }));
+      const dataEnd = m1[m1.length - 1].t + 60000;
+      const mk = (mins) => {
+        const bars = aggTF(m1, mins);
+        return { bars, ev: pivPack(bars, atrW(bars, 14)), span: mins * 60000 };
+      };
+      const T5 = mk(5), T3 = mk(3), T30 = mk(30);
+      // Value of an HTF pack as seen on a 5m chart bar.
+      // lookahead_off (5m, 3m): the latest HTF bar that has closed by this chart bar's close.
+      // lookahead_on (30m): the HTF bar containing this chart bar, once that HTF bar is complete (historical),
+      //   otherwise the latest completed HTF bar (realtime).
+      const seen = (TF, cb, lookOn) => {
+        const bars = TF.bars;
+        let idx = -1;
+        if (lookOn) {
+          const k = Math.floor(cb.t / TF.span) * TF.span;
+          for (let j = 0; j < bars.length; j++) if (bars[j].t === k) { idx = j; break; }
+          if (idx >= 0 && bars[idx].end > dataEnd) idx = -1;
+          if (idx < 0) for (let j = bars.length - 1; j >= 0; j--) if (bars[j].end <= cb.end) { idx = j; break; }
+        } else {
+          for (let j = bars.length - 1; j >= 0; j--) if (bars[j].end <= cb.end) { idx = j; break; }
+        }
+        return idx;
+      };
+      const Z = { eR: [], eG: [], d5R: [], d5G: [], d3R: [], d3G: [] };
+      let prevDay = null, curDayT = null, keepFromT = null;
+      let last5 = -2, last3 = -2, last30 = -2;
+      const futDay = sym === "ES" || !!b.h24;
+      for (let i = 0; i < chart.length; i++) {
+        const cb = chart[i];
+        const dk = dayKeyOf(cb.t, futDay);
+        if (prevDay !== null && dk !== prevDay) {
+          keepFromT = curDayT; curDayT = cb.t;
+          if (keepFromT != null) {
+            [Z.eR, Z.eG, Z.d5R, Z.d5G, Z.d3R, Z.d3G].forEach(a => {
+              for (let k = a.length - 1; k >= 0; k--) if (a[k].l < keepFromT) a.splice(k, 1);
+            });
+          }
+        } else if (prevDay === null) curDayT = cb.t;
+        prevDay = dk;
+        const i5 = seen(T5, cb, false), i3 = seen(T3, cb, false), i30 = seen(T30, cb, true);
+        if (i30 !== last30) { if (last30 !== -2 && i30 >= 0) addPivZone(Z.eR, Z.eG, T30.ev[i30], PQ.cap30, cb.c); last30 = i30; }
+        if (i5 !== last5) { if (last5 !== -2 && i5 >= 0) addPivZone(Z.d5R, Z.d5G, T5.ev[i5], PQ.wzCap, cb.c); last5 = i5; }
+        if (i3 !== last3) { if (last3 !== -2 && i3 >= 0) addPivZone(Z.d3R, Z.d3G, T3.ev[i3], PQ.wzCap, cb.c); last3 = i3; }
+        const confirmed = !(st.livePx && i === chart.length - 1);
+        if (confirmed) {
+          const cl = cb.c;
+          [[Z.eR, true], [Z.d5R, true], [Z.d3R, true], [Z.eG, false], [Z.d5G, false], [Z.d3G, false]].forEach(([a, red]) => {
+            for (let k = a.length - 1; k >= 0; k--) if ((red && cl > a[k].t) || (!red && cl < a[k].b)) a.splice(k, 1);
+          });
+        }
+      }
+      const m30R = mergeZ(Z.eR, PQ.maxN), m30G = mergeZ(Z.eG, PQ.maxN);
+      const m5R = mergeZ(Z.d5R, PQ.maxN), m5G = mergeZ(Z.d5G, PQ.maxN);
+      const m3R = mergeZ(Z.d3R, PQ.maxN), m3G = mergeZ(Z.d3G, PQ.maxN);
+      return { r30: m30R, g30: m30G, r5: m5R, g5: m5G, r3: m3R, g3: m3G, goldP: goldOvl(m5R, m30R), goldC: goldOvl(m5G, m30G) };
+    }
+
+    // ===== Session Sweep + SMT =====
+    // Port of the published Attaché Session Sweep + SMT math: Asia (20:00-00:00 ET) and London (02:00-05:00 ET)
+    // highs/lows frozen at session end; a sweep pierces the level by >= 1 tick and closes back within 1 bar;
+    // SMT = the chart swept a session level while the paired symbol did not pierce its own level within 3 bars
+    // (leader), or the pair swept while the chart did not pierce its own (laggard). Trading day starts 18:00 ET.
+    const SQ = { pierceT: 1, confirmN: 1, smtTol: 3 };
+    function etMin(ms) {
+      const s = new Date(ms).toLocaleString("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
+      const p = s.split(":"); return (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10);
+    }
+    function sessTrack(bars, a, z) {
+      // returns per bar frozen high/low (available once the session has ended)
+      const out = []; let h = NaN, l = NaN, fh = NaN, fl = NaN, prevIn = false, prevM = 0;
+      for (let i = 0; i < bars.length; i++) {
+        const m = etMin(bars[i].t);
+        const td = i > 0 && m >= 1080 && prevM < 1080;
+        if (td) { h = NaN; l = NaN; fh = NaN; fl = NaN; }
+        const inS = z > a ? (m >= a && m < z) : (m >= a || m < z);
+        if (inS && !prevIn) { h = bars[i].h; l = bars[i].l; }
+        else if (inS) { h = Math.max(isNaN(h) ? bars[i].h : h, bars[i].h); l = Math.min(isNaN(l) ? bars[i].l : l, bars[i].l); }
+        if (!inS && prevIn) { fh = h; fl = l; }
+        prevIn = inS; prevM = m;
+        out.push({ fh, fl });
+      }
+      return out;
+    }
+    function lvlSM(bars, lvls, isH, tol) {
+      const out = []; let st = 0, pend = 0, lastLv = NaN;
+      for (let i = 0; i < bars.length; i++) {
+        const lv = lvls[i]; let sw = false;
+        if (isNaN(lv)) st = 0;
+        else if (isNaN(lastLv)) { st = 0; pend = 0; }
+        lastLv = lv;
+        if (!isNaN(lv)) {
+          const pierce = isH ? bars[i].h > lv + tol : bars[i].l < lv - tol;
+          const back = isH ? bars[i].c <= lv : bars[i].c >= lv;
+          if (st === 0 && pierce) { st = 1; pend = i; }
+          if (st === 1) {
+            if (back) { st = 2; sw = true; }
+            else if (i >= pend + SQ.confirmN - 1) st = 3;
+          }
+        }
+        out.push({ sw, pierce: !isNaN(lv) && (isH ? bars[i].h > lv + tol : bars[i].l < lv - tol), lv });
+      }
+      return out;
+    }
+    function sweepModel(m1, tick, completedUntil) {
+      const bars = aggTF(m1, 5).filter(b => b.t + BAR_MS <= completedUntil);
+      const tol = SQ.pierceT * tick;
+      const A = sessTrack(bars, 1200, 0), L = sessTrack(bars, 120, 300);
+      const r = {
+        bars,
+        AH: lvlSM(bars, A.map(x => x.fh), true, tol), AL: lvlSM(bars, A.map(x => x.fl), false, tol),
+        LH: lvlSM(bars, L.map(x => x.fh), true, tol), LL: lvlSM(bars, L.map(x => x.fl), false, tol),
+      };
+      return r;
+    }
+    function winAny(arr, i, key) {
+      for (let k = Math.max(0, i - SQ.smtTol); k <= i; k++) if (arr[k] && arr[k][key]) return true;
+      return false;
+    }
+    function sessionSweepOf(sym) {
+      const st = state[sym], b = st.base;
+      const src = (sym === "ES" && b.mx && b.mx.length ? b.mx : b.m1) || [];
+      const m1 = mergedM1(st, src);
+      const out = [];
+      if (m1.length < 10) return out;
+      const cs = st.candles;
+      const completedUntil = st.livePx && cs.length ? cs[cs.length - 1].t : (cs.length ? cs[cs.length - 1].t + BAR_MS : Infinity);
+      const tick = b.tick || 0.01;
+      const M = sweepModel(m1, tick, completedUntil);
+      const pairKey = sym === "SPY" ? "QQQ" : sym === "QQQ" ? "SPY" : sym === "ES" ? "NQ" : null;
+      let P = null, pIdx = null;
+      if (pairKey) {
+        const psrc = pairKey === "NQ" ? (DATA.pair_nq || []) : ((DATA.syms[pairKey] || {}).m1 || []);
+        const pst = pairKey === "NQ" ? null : state[pairKey];
+        const pm1 = pst ? mergedM1(pst, psrc) : psrc.map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] }));
+        if (pm1.length >= 10) {
+          P = sweepModel(pm1, tick, Infinity);
+          pIdx = {}; P.bars.forEach((x, i) => { pIdx[x.t] = i; });
+        }
+      }
+      const names = { AH: "Asia high", AL: "Asia low", LH: "London high", LL: "London low" };
+      const idxOf = t => { for (let i = 0; i < cs.length; i++) if (cs[i].t === t) return i; return -1; };
+      for (let i = 0; i < M.bars.length; i++) {
+        const t = M.bars[i].t, ci = idxOf(t);
+        if (ci < 0) continue;
+        ["AH", "LH", "AL", "LL"].forEach(key => {
+          const hi = key[1] === "H";
+          const me = M[key][i];
+          let smt = false, lag = false;
+          if (P && pIdx && pIdx[t] != null) {
+            const j = pIdx[t], pe = P[key][j];
+            if (me.sw && !isNaN(pe.lv) && !winAny(P[key], j, "pierce")) smt = true;
+            if (pe.sw && !isNaN(me.lv) && !winAny(M[key], i, "pierce")) lag = true;
+          }
+          if (me.sw) out.push({ i: ci, p: hi ? M.bars[i].h : M.bars[i].l, dir: hi ? "bear" : "bull", kind: "sweep", smt, tag: (smt ? "SWEEP+SMT · " : "SWEEP · ") + names[key] + " " + fmt(me.lv, b.dec) });
+          else if (lag) out.push({ i: ci, p: hi ? M.bars[i].h : M.bars[i].l, dir: hi ? "bear" : "bull", kind: "smt", smt: true, tag: "SMT · pair swept " + names[key] });
+        });
+      }
+      return out;
+    }
 
     // Completed-bar liquidity sweep detector (strictly from real completed candles against real levels)
     function detectSmt(sym) {
@@ -119,7 +398,12 @@
       return out;
     }
 
-    SYMS.forEach(s => { state[s].smt = detectSmt(s); });
+    function recompute(sym) {
+      const st = state[sym];
+      try { st.smt = sessionSweepOf(sym); } catch (e) { st.smt = []; }
+      try { st.perches = perchesOf(sym); } catch (e) { st.perches = null; }
+    }
+    SYMS.forEach(s => { state[s].perches = null; recompute(s); });
 
     // DOM elements
     const cv = root.querySelector("canvas");
@@ -153,7 +437,7 @@
       }
       if (elLast) elLast.hidden = !st.isLast;
       if (elLive) {
-        const showLive = !!(liveSig && !st.isLast && st.livePx);
+        const showLive = !!((liveSig || b.h24) && !st.isLast && st.livePx);
         elLive.hidden = !showLive;
       }
       // Bias & score
@@ -168,7 +452,9 @@
         if (scoreDir) pulseEl(elScore, scoreDir);
       }
       // ORB badge
-      if (elOrb) {
+      if (elOrb && b.h24) {
+        elOrb.textContent = "24/7"; elOrb.className = "lc-pill mut"; elOrb.hidden = false;
+      } else if (elOrb) {
         let lbl = "", cls = "mut";
         if (st.orbState && ORB_MAP[st.orbState]) {
           lbl = ORB_MAP[st.orbState][0];
@@ -224,6 +510,8 @@
       const parent = cv.parentElement;
       const cssW = parent ? parent.clientWidth : 0;
       if (cssW <= 0) return; // never paint a hidden zero-width canvas
+      root.setAttribute("data-bars", String(state[active].candles.length));
+      root.setAttribute("data-last-bar", String(state[active].candles.length ? state[active].candles[state[active].candles.length - 1].t : 0));
       const narrow = cssW < 580;
       const cssH = narrow ? 360 : 480;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -283,7 +571,7 @@
           if (p < lo && lo - p < baseSpan * 0.35) lo = p;
         }
       }
-      if (toggles.orb && st.orb) {
+      if (toggles.orb && !b.h24 && st.orb) {
         if (num(st.orb.hi) && st.orb.hi > hi && st.orb.hi - hi < baseSpan * 0.35) hi = st.orb.hi;
         if (num(st.orb.lo) && st.orb.lo < lo && lo - st.orb.lo < baseSpan * 0.35) lo = st.orb.lo;
       }
@@ -328,6 +616,7 @@
       // Session markers (6:30 open & 6:45 ORB close)
       const rthIdx = b.rth_idx != null ? b.rth_idx : 0;
       const orbEndIdx = b.orb_end_idx != null ? b.orb_end_idx : 3;
+      if (!b.h24) {
       g.setLineDash([2, 3]);
       // One clean "6:30–6:45" label centred under the ORB window, so the two session labels never overlap
       const mk = [{ i: rthIdx, l: "" }, { i: orbEndIdx, l: "" }];
@@ -351,32 +640,36 @@
         g.font = "11px " + FONT;
         g.textAlign = "left";
       }
+      }
 
-      // Desk Zones (shaded supply/demand reaction zones around key level clusters)
-      if (toggles.zones && b.zones && b.zones.length) {
-        for (let i = 0; i < b.zones.length; i++) {
-          const z = b.zones[i];
-          if (z.hi < lo || z.lo > hi) continue;
-          const y1 = yOf(Math.min(z.hi, hi));
-          const y2 = yOf(Math.max(z.lo, lo));
-          const zh = Math.max(3, y2 - y1);
-          g.fillStyle = z.kind === "supply" ? "rgba(239,83,80,0.13)" : "rgba(38,166,154,0.13)";
-          g.fillRect(left, y1, pw, zh);
-          g.strokeStyle = z.kind === "supply" ? "rgba(239,83,80,0.36)" : "rgba(38,166,154,0.36)";
+      // Attaché Perches (30m money boxes, 5m and 3m wick zones, A+ gold overlap)
+      if (toggles.zones && st.perches) {
+        const P = st.perches;
+        const band = (z, fill, stroke, label, dash) => {
+          if (!z || z.t < lo || z.b > hi) return;
+          const y1 = yOf(Math.min(z.t, hi)), y2 = yOf(Math.max(z.b, lo));
+          const zh = Math.max(2, y2 - y1);
+          g.fillStyle = fill; g.fillRect(left, y1, pw, zh);
+          g.strokeStyle = stroke; if (dash) g.setLineDash([5, 4]);
           g.strokeRect(left + 0.5, Math.round(y1) + 0.5, pw - 1, Math.max(2, Math.round(zh)));
-          if (!narrow && z.label) {
-            g.fillStyle = z.kind === "supply" ? "#e58a88" : "#6fc9bf";
-            g.textAlign = "left";
-            g.font = "10px " + FONT;
-            g.fillText(z.label, left + 6, y1 + 9);
-            g.font = "11px " + FONT;
-          }
-        }
+          g.setLineDash([]);
+          if (!narrow && label) { g.fillStyle = stroke; g.textAlign = "left"; g.font = "10px " + FONT; g.fillText(label, left + 6, y1 + 9); g.font = "11px " + FONT; }
+        };
+        const goldL = P.goldP.concat(P.goldC).map(z => z.l);
+        const draw30 = (arr, red) => arr.forEach(z => {
+          if (goldL.includes(z.l)) band(z, "rgba(255,179,0,0.16)", "#ffb300", red ? "MONEY BOX · puts" : "MONEY BOX · calls", false);
+          else band(z, red ? "rgba(239,83,80,0.13)" : "rgba(38,166,154,0.13)", red ? "rgba(239,83,80,0.55)" : "rgba(38,166,154,0.55)", "MONEY BOX", true);
+        });
+        draw30(P.r30, true); draw30(P.g30, false);
+        P.r5.forEach(z => band(z, "rgba(239,83,80,0.08)", "rgba(239,83,80,0.45)", "5", true));
+        P.g5.forEach(z => band(z, "rgba(38,166,154,0.08)", "rgba(38,166,154,0.45)", "5", true));
+        P.r3.forEach(z => band(z, "rgba(239,83,80,0.05)", "rgba(239,83,80,0.35)", "3", true));
+        P.g3.forEach(z => band(z, "rgba(38,166,154,0.05)", "rgba(38,166,154,0.35)", "3", true));
       }
 
       // 15m ORB box + dashed high/low extensions
       const tags = [];
-      if (toggles.orb && st.orb && num(st.orb.hi) && num(st.orb.lo)) {
+      if (toggles.orb && !b.h24 && st.orb && num(st.orb.hi) && num(st.orb.lo)) {
         const o = st.orb;
         const x1 = xOf(rthIdx) - slot / 2;
         const x2 = xOf(Math.min(orbEndIdx, cs.length) - 1) + slot / 2;
@@ -457,7 +750,7 @@
         g.fillRect(xOf(i) - bw / 2, Math.min(yo, yc), bw, bh);
       }
 
-      // Session Sweep SMT (completed bars only)
+      // Session Sweep + SMT (completed bars only)
       if (toggles.smt && st.smt && st.smt.length) {
         g.font = "600 10px " + FONT;
         for (let i = 0; i < st.smt.length; i++) {
@@ -472,7 +765,7 @@
           g.fillStyle = col;
           g.beginPath(); g.moveTo(x, tip); g.lineTo(x - 5, base); g.lineTo(x + 5, base); g.closePath(); g.fill();
           if (narrow) continue;
-          const label = "SMT · " + m.tag;
+          const label = m.kind ? m.tag : ("SMT · " + m.tag);
           const tw = g.measureText(label).width + 10;
           let ly = clamp(bull ? base + 10 : base - 10, top + 12, priceB - 10);
           let lx = clamp(x - tw / 2, left + 2, right - tw - 2);
@@ -620,15 +913,19 @@
     function applyLiveTick(sym, px, tsMs, isLast) {
       const st = state[sym];
       if (!st || !num(px)) return 0;
+      const b = st.base;
       const prev = st.last;
       st.isLast = !!isLast;
       st.last = px;
       if (isLast) {
-        // Static after-hours/overnight price: never fake-tick or flash the forming candle
+        // Static price tagged last: never fake-tick or flash the forming candle
         st.livePx = false;
         return 0;
       }
+      if (num(st.lastTickT) && num(tsMs) && tsMs < st.lastTickT) return 0;
+      if (num(tsMs)) st.lastTickT = tsMs;
       st.livePx = true;
+      if (num(tsMs)) noteM1(st, tsMs, px, px, px, px);
       let dir = 0;
       if (num(prev) && prev !== px) {
         dir = px > prev ? 1 : -1;
@@ -639,10 +936,10 @@
       if (cs.length) {
         const lastBar = cs[cs.length - 1];
         const bucket = num(tsMs) ? Math.floor(tsMs / BAR_MS) * BAR_MS : lastBar.t;
-        // Only open a new 5m bar if tick falls within the active session (within 30m of last bar)
-        if (bucket > lastBar.t && bucket - lastBar.t <= 1800000) {
-          cs.push({ t: bucket, o: lastBar.c, h: Math.max(lastBar.c, px), l: Math.min(lastBar.c, px), c: px, r: Math.abs(px - lastBar.c) });
-          st.smt = detectSmt(sym);
+        // Open a new 5m bar at each 5-minute boundary; 24/7 symbols roll across any gap, others within 30m of the last bar
+        if (bucket > lastBar.t && (b.h24 || bucket - lastBar.t <= 1800000)) {
+          cs.push({ t: bucket, o: px, h: px, l: px, c: px, r: 0, v: 0 });
+          recompute(sym);
         } else {
           lastBar.c = px;
           if (px > lastBar.h) lastBar.h = px;
@@ -651,6 +948,16 @@
         }
       }
       return dir;
+    }
+
+    function resetSignalOnly() {
+      const keep = {};
+      SYMS.forEach(sym => { const st = state[sym]; if (st.base.h24 && st.livePx) keep[sym] = { candles: st.candles, last: st.last, isLast: st.isLast, livePx: st.livePx, pxFlash: st.pxFlash, lastTickT: st.lastTickT }; });
+      resetToBaseline();
+      Object.keys(keep).forEach(sym => Object.assign(state[sym], keep[sym]));
+      SYMS.forEach(sym => { if (keep[sym]) recompute(sym); });
+      updateHeader(0, 0);
+      scheduleDraw();
     }
 
     function resetToBaseline() {
@@ -665,7 +972,7 @@
         st.orb = b.orb ? Object.assign({}, b.orb) : null;
         st.orbState = b.orb_state || "";
         st.pxFlash = { dir: 0, at: 0 };
-        st.smt = detectSmt(sym);
+        recompute(sym);
       });
       updateHeader(0, 0);
       scheduleDraw();
@@ -673,8 +980,10 @@
 
     function onSignal(ev) {
       const d = (ev && ev.detail) || {};
-      if (d.type === "clear" || (!d.sig && d.type !== "tick")) {
-        resetToBaseline();
+      if (d.type === "px") {
+        // price snapshot / heartbeat: update 24/7 symbols (and any symbol quoted in s) without touching the signal strip state
+      } else if (d.type === "clear" || (!d.sig && d.type !== "tick")) {
+        resetSignalOnly();
         return;
       }
       let scoreDir = 0;
@@ -705,9 +1014,26 @@
           }
         });
       }
-      if (d.type === "tick" && d.raw) {
+      if ((d.type === "tick" || d.type === "px") && d.raw && d.raw.s && typeof d.raw.s === "object") {
+        const S = d.raw.s;
+        if (d.raw.bars && typeof d.raw.bars === "object") {
+          Object.keys(d.raw.bars).forEach(k => {
+            const sym = String(k).replace(/^[/]/, "").toUpperCase();
+            const arr = d.raw.bars[k];
+            if (!state[sym] || !Array.isArray(arr)) return;
+            arr.forEach(r => { if (Array.isArray(r) && r.length >= 5 && num(r[0])) noteM1(state[sym], r[0], r[1], r[2], r[3], r[4]); });
+          });
+        }
+        Object.keys(S).forEach(k => {
+          const sym = String(k).replace(/^[/]/, "").toUpperCase();
+          const v = S[k];
+          if (!state[sym] || !v || !num(v.p)) return;
+          const dir = applyLiveTick(sym, v.p, num(v.t) ? v.t : (d.raw.ts || Date.now()), v.k === "last");
+          if (sym === active) activePxDir = dir;
+        });
+      } else if (d.type === "tick" && d.raw) {
         const raw = d.raw;
-        const sym = String(raw.sym || raw.s || "").replace(/^[/]/, "").toUpperCase();
+        const sym = String(raw.sym || "").replace(/^[/]/, "").toUpperCase();
         const px = num(raw.p) ? raw.p : num(raw.px) ? raw.px : null;
         if (sym && state[sym] && num(px)) {
           const dir = applyLiveTick(sym, px, raw.ts || Date.now(), raw.k === "last");
