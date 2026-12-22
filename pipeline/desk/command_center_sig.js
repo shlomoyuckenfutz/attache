@@ -1,7 +1,7 @@
 // Live signal client (Command Center). Reads the live signal stream and, only while a fresh signal is
 // arriving, shows the live bias / score / regime strip, live SPY and QQQ opening-range status and level-touch
-// alerts. With no signal, a null signal, a signal older than 90 s, or no connection, the page goes back to exactly
-// the values built by the 5-minute refresh. Silent on any failure.
+// alerts, and broadcasts updates to the interactive chart. With no signal, a null signal, a signal older than
+// 90 s, or no connection, the page goes back to exactly the values built by the 5-minute refresh. Silent on any failure.
 (() => {
   try {
     const hero = document.getElementById("now");
@@ -18,6 +18,13 @@
     const basePill = { html: pill.innerHTML, cls: pill.className };
     let sig = null, live = false, strip = null, ws = null, tries = 0, retryT = 0;
     let prev = null; // last rendered score and level prices, for the tick flash
+
+    function emit(type, s, raw) {
+      try {
+        window.__attacheSig = s || null;
+        window.dispatchEvent(new CustomEvent("attache:sig", { detail: { type, sig: s || null, raw: raw || null } }));
+      } catch (e) {}
+    }
 
     const css = document.createElement("style");
     css.textContent = "#sigLive{margin:8px 0 2px;padding:7px 10px;border:1px solid #3a2c00;border-left:3px solid var(--amb,#ffb000);background:#0b0a06;font-size:12px}" +
@@ -127,23 +134,26 @@
       clearOrb();
       pill.innerHTML = basePill.html; pill.className = basePill.cls;
       document.documentElement.removeAttribute("data-sig-live");
+      emit("clear", null, null);
     }
 
-    function apply() {
+    function apply(evType, raw) {
       if (fresh(sig)) {
         live = true;
         renderStrip(sig); renderOrb(sig);
         document.documentElement.setAttribute("data-sig-live", "1");
+        emit(evType || "sig", sig, raw);
       } else restore();
     }
 
-    function take(s) { sig = (s && typeof s === "object") ? s : null; apply(); }
+    function take(s, evType, raw) { sig = (s && typeof s === "object") ? s : null; apply(evType, raw); }
 
     function onMsg(ev) {
       let m; try { m = JSON.parse(typeof ev.data === "string" ? ev.data : ""); } catch (e) { return; }
       if (!m || typeof m !== "object") return;
-      if (m.t === "sig") take(m.d);
-      else if (m.t === "snap" || m.t === "hb") take(m.signal);
+      if (m.t === "sig") take(m.d, "sig", m);
+      else if (m.t === "snap" || m.t === "hb") take(m.signal, m.t, m);
+      else if (m.t === "tick") emit("tick", fresh(sig) ? sig : null, m);
     }
 
     function connect() {
@@ -151,13 +161,13 @@
         ws = new WebSocket(WS);
         ws.onopen = () => { tries = 0; };
         ws.onmessage = onMsg;
-        ws.onclose = () => { ws = null; sig = null; apply(); schedule(); };
+        ws.onclose = () => { ws = null; sig = null; apply("clear", null); schedule(); };
       } catch (e) { ws = null; schedule(); }
     }
     function schedule() { clearTimeout(retryT); const d = Math.min(30000, 1000 * Math.pow(2, tries++)) + Math.floor(Math.random() * 500); retryT = setTimeout(connect, d); }
 
     connect();
-    setInterval(apply, 5000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { apply(); if (!ws) { clearTimeout(retryT); tries = 0; connect(); } } });
+    setInterval(() => apply("check", null), 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { apply("vis", null); if (!ws) { clearTimeout(retryT); tries = 0; connect(); } } });
   } catch (e) {}
 })();

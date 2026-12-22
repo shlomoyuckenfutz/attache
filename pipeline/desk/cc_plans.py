@@ -303,7 +303,7 @@ MAP_UNIT = {"ES": "ES points", "SPX": "SPX points", "SPY": "SPY dollars", "NQ": 
 MAP_WIN = {"VIX": 0.35, "BTC": 0.12, "GC": 0.06}  # share of price kept around the last print; the rest default to 4.5%
 # Right-column PLANS chart switch (ATT-30 hotfix, Everett 12/16): off = each PLANS tab shows its plan info only, one
 # column, no chart, no map data, no map script. ES MAP below is separate and unaffected. Set True to bring the chart back.
-PLANS_MAP_ENABLED = True
+PLANS_MAP_ENABLED = False
 ORB_KEYS = {"SPX", "SPY", "QQQ"}  # cash instruments: 1-minute regular-session bars already pulled by the ORB step
 # /ES is a futures contract like /NQ and /GC: its tab draws the current futures session (3:00 PM PT open) from plan_bars,
 # so all futures tabs show the same session at the same moment. The ORB regular-session bars are only its fallback.

@@ -24,6 +24,7 @@ CSS = (DESK / "command_center.css").read_text(encoding="utf-8")
 ORB_JS = (DESK / "command_center_orb.js").read_text(encoding="utf-8")
 ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
 SIG_JS = (DESK / "command_center_sig.js").read_text(encoding="utf-8")
+CHART_JS = (DESK / "command_center_chart.js").read_text(encoding="utf-8")
 sys.path.insert(0, str(DESK))
 import cc_plans  # noqa: E402  PLANS view (one tab per instrument)
 import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
@@ -446,6 +447,202 @@ def esmap_data(C, rows, px, plan_cur):
             "plan": "" if plan_cur else "plan from " + (dlab(((C.S["sweep"].get("plan") or {}).get("for_session"))) if (C.S["sweep"].get("plan") or {}).get("for_session") else "an earlier session")}
 
 
+def _agg_5m(date_str, bars_1m):
+    """Aggregate real 1-minute OHLC bars [min_idx, o, h, l, c] into real 5-minute candles [ts_ms, o, h, l, c, rng]."""
+    if not date_str or not bars_1m:
+        return []
+    base_et = datetime.fromisoformat(date_str).replace(hour=9, minute=30, tzinfo=ET)
+    buckets = {}
+    for b in bars_1m:
+        if not isinstance(b, (list, tuple)) or len(b) < 5:
+            continue
+        mi = int(b[0])
+        bk = (mi // 5) * 5
+        o, h, l, c = float(b[1]), float(b[2]), float(b[3]), float(b[4])
+        if bk not in buckets:
+            ts_ms = int((base_et + timedelta(minutes=bk)).timestamp() * 1000)
+            buckets[bk] = [ts_ms, o, h, l, c]
+        else:
+            cur = buckets[bk]
+            if h > cur[2]: cur[2] = h
+            if l < cur[3]: cur[3] = l
+            cur[4] = c
+    out = []
+    for bk in sorted(buckets):
+        ts_ms, o, h, l, c = buckets[bk]
+        out.append([ts_ms, round(o, 2), round(h, 2), round(l, 2), round(c, 2), round(max(0.0, h - l), 2)])
+    return out
+
+
+def _build_zones(levels, px, half_pct=0.0004):
+    """Build shaded supply/demand reaction zones around real major key level clusters."""
+    majors = [l for l in levels if l.get("major") and l.get("kind") in ("res", "sup")]
+    if not majors or not px:
+        return []
+    # Keep zones near current price (within +-2.5%)
+    near = [l for l in majors if abs(l["p"] - px) / px <= 0.025]
+    raw = []
+    for l in sorted(near, key=lambda x: x["p"]):
+        band = max(px * half_pct, 0.25 if px > 1000 else 0.15)
+        kind = "supply" if l["p"] > px else "demand"
+        lo, hi = round(l["p"] - band, 2), round(l["p"] + band, 2)
+        if raw and raw[-1]["kind"] == kind and lo <= raw[-1]["hi"] + band * 0.8:
+            raw[-1]["hi"] = max(raw[-1]["hi"], hi)
+            if l["label"] and l["label"] not in raw[-1]["label"]:
+                raw[-1]["label"] = (raw[-1]["label"] + " / " + l["label"])[:42]
+        else:
+            raw.append({"lo": lo, "hi": hi, "kind": kind, "label": ("Supply · " if kind == "supply" else "Demand · ") + l["label"][:26]})
+    # Cap to the 2 nearest supply and 2 nearest demand zones so the chart stays clean
+    sup = sorted([z for z in raw if z["kind"] == "supply"], key=lambda z: abs((z["lo"] + z["hi"]) / 2 - px))[:2]
+    dem = sorted([z for z in raw if z["kind"] == "demand"], key=lambda z: abs((z["lo"] + z["hi"]) / 2 - px))[:2]
+    return sup + dem
+
+
+def live_chart_data(C, rows, px, plan_cur):
+    """Real 5m session candles, Key Levels, 15m ORB, and Desk Zones for /ES, SPY, and QQQ."""
+    orb_all = C.S["orb"].get("orb") or {}
+    bd = (C.S["board"].get("levels") or {})
+    im = (C.S["im"].get("symbols") or {})
+    sw = C.S["sweep"]
+    nxt = C.next_session
+
+    def _dedupe(lvls, eps):
+        out = []
+        for l in sorted(lvls, key=lambda x: (-int(bool(x.get("major"))), -x["p"])):
+            if any(abs(o["p"] - l["p"]) <= eps for o in out):
+                continue
+            out.append(l)
+        return sorted(out, key=lambda x: -x["p"])
+
+    def _kind(p, ref, k_hint=""):
+        if k_hint in ("T", "FLIP"):
+            return "pivot"
+        return "res" if p > ref else "sup"
+
+    syms = {}
+
+    # ---- /ES
+    es_o = orb_all.get("ES") or {}
+    es_bars = _agg_5m(es_o.get("date"), es_o.get("bars") or [])
+    es_px = C.es["last"] if C.es and C.es.get("last") is not None else (es_o.get("px") or px)
+    es_lo, es_hi = (es_px * 0.965, es_px * 1.035) if es_px else (0, 1e9)
+    es_lv = []
+    for r in rows:
+        p = r.get("p")
+        if p is None or not (es_lo <= p <= es_hi):
+            continue
+        k = r.get("k", "")
+        lab = (r.get("t") or "") + (": " + r["note"][:30] if r.get("note") and len(r.get("t") or "") <= 6 else "")
+        es_lv.append({"p": round(float(p), 2), "label": (r.get("t") or "LEVEL")[:18], "kind": _kind(p, es_px, k), "major": bool(r.get("m", True))})
+    for ex, g in sorted((bd.get("SPX") or {}).items()):
+        if nxt and ex < nxt:
+            continue
+        if g.get("flip") is not None:
+            fp = round(C.es_of_spx(g["flip"]), 2)
+            if es_lo <= fp <= es_hi:
+                es_lv.append({"p": fp, "label": "GEX flip", "kind": "pivot", "major": True})
+        break
+    es_lv = _dedupe(es_lv, 5.0)
+    es_stamp = (dlab(es_o.get("date")) + " · 5m") if es_o.get("date") else "awaiting session"
+    if C.es and C.es.get("label"):
+        es_stamp += " · " + C.es["label"]
+    syms["ES"] = {
+        "name": "/ES", "dec": 2, "tick": 0.25, "px": round(float(es_px), 2) if es_px else None,
+        "stamp": es_stamp, "bars": es_bars, "rth_idx": 0, "orb_end_idx": 3,
+        "orb": {"hi": float(es_o["H"]), "lo": float(es_o["L"])} if es_o.get("H") and es_o.get("L") else None,
+        "orb_status": str(es_o.get("status") or ""),
+        "levels": es_lv, "zones": _build_zones(es_lv, es_px, 0.00035),
+    }
+
+    # ---- SPY
+    spy_o = orb_all.get("SPY") or {}
+    spy_bars = _agg_5m(spy_o.get("date"), spy_o.get("bars") or [])
+    spy_px = spy_o.get("px") or (C.spy_of_es(es_px) if es_px else None)
+    spy_lo, spy_hi = (spy_px * 0.965, spy_px * 1.035) if spy_px else (0, 1e9)
+    spy_lv = []
+    # Native SPY gamma levels
+    for ex, g in sorted((bd.get("SPY") or {}).items()):
+        if nxt and ex < nxt:
+            continue
+        for k, nm in (("call_wall", "Call wall"), ("put_wall", "Put wall"), ("magnet", "Biggest strike"), ("flip", "GEX flip")):
+            if g.get(k) is not None and spy_lo <= g[k] <= spy_hi:
+                spy_lv.append({"p": round(float(g[k]), 2), "label": nm, "kind": "pivot" if k == "flip" else _kind(g[k], spy_px), "major": True})
+        break
+    # Native SPY expected move
+    if C.im_ok and (im.get("SPY") or {}).get("daily"):
+        v = im["SPY"]["daily"]
+        if v.get("upper") and spy_lo <= v["upper"] <= spy_hi:
+            spy_lv.append({"p": round(float(v["upper"]), 2), "label": "EM high", "kind": "res", "major": True})
+        if v.get("lower") and spy_lo <= v["lower"] <= spy_hi:
+            spy_lv.append({"p": round(float(v["lower"]), 2), "label": "EM low", "kind": "sup", "major": True})
+    # Native SPY dark pool levels
+    for L in (sw.get("darkpool") or {}).get("lines") or []:
+        p = float(L["spy"])
+        if spy_lo <= p <= spy_hi:
+            spy_lv.append({"p": round(p, 2), "label": "Dark pool", "kind": _kind(p, spy_px), "major": True})
+    # Session HOD/LOD
+    if spy_bars:
+        s_hi = max(b[2] for b in spy_bars); s_lo = min(b[3] for b in spy_bars)
+        spy_lv.append({"p": s_hi, "label": "Session high", "kind": "res", "major": True})
+        spy_lv.append({"p": s_lo, "label": "Session low", "kind": "sup", "major": True})
+    # Plan levels mapped to SPY
+    for r in rows:
+        if r.get("k") not in ("L", "T", "R", "S"):
+            continue
+        sp = round(C.spy_of_es(r["p"]), 2)
+        if spy_lo <= sp <= spy_hi:
+            spy_lv.append({"p": sp, "label": "Pivot" if r.get("k") == "T" else "Plan level", "kind": _kind(sp, spy_px, r.get("k", "")), "major": bool(r.get("m", True))})
+    spy_lv = _dedupe(spy_lv, 0.55)
+    syms["SPY"] = {
+        "name": "SPY", "dec": 2, "tick": 0.01, "px": round(float(spy_px), 2) if spy_px else None,
+        "stamp": (dlab(spy_o.get("date")) + " · 5m") if spy_o.get("date") else "awaiting session",
+        "bars": spy_bars, "rth_idx": 0, "orb_end_idx": 3,
+        "orb": {"hi": float(spy_o["H"]), "lo": float(spy_o["L"])} if spy_o.get("H") and spy_o.get("L") else None,
+        "orb_status": str(spy_o.get("status") or ""),
+        "levels": spy_lv, "zones": _build_zones(spy_lv, spy_px, 0.0004),
+    }
+
+    # ---- QQQ
+    qqq_o = orb_all.get("QQQ") or {}
+    qqq_bars = _agg_5m(qqq_o.get("date"), qqq_o.get("bars") or [])
+    qqq_px = qqq_o.get("px")
+    if qqq_bars and qqq_px:
+        qqq_lo, qqq_hi = qqq_px * 0.96, qqq_px * 1.04
+        qqq_lv = []
+        for ex, g in sorted((bd.get("QQQ") or {}).items()):
+            if nxt and ex < nxt:
+                continue
+            for k, nm in (("call_wall", "Call wall"), ("put_wall", "Put wall"), ("magnet", "Biggest strike"), ("flip", "GEX flip")):
+                if g.get(k) is not None and qqq_lo <= g[k] <= qqq_hi:
+                    qqq_lv.append({"p": round(float(g[k]), 2), "label": nm, "kind": "pivot" if k == "flip" else _kind(g[k], qqq_px), "major": True})
+            break
+        if C.im_ok and (im.get("QQQ") or {}).get("daily"):
+            v = im["QQQ"]["daily"]
+            if v.get("upper") and qqq_lo <= v["upper"] <= qqq_hi:
+                qqq_lv.append({"p": round(float(v["upper"]), 2), "label": "EM high", "kind": "res", "major": True})
+            if v.get("lower") and qqq_lo <= v["lower"] <= qqq_hi:
+                qqq_lv.append({"p": round(float(v["lower"]), 2), "label": "EM low", "kind": "sup", "major": True})
+        q_hi = max(b[2] for b in qqq_bars); q_lo = min(b[3] for b in qqq_bars)
+        qqq_lv.append({"p": q_hi, "label": "Session high", "kind": "res", "major": True})
+        qqq_lv.append({"p": q_lo, "label": "Session low", "kind": "sup", "major": True})
+        qqq_lv = _dedupe(qqq_lv, 0.60)
+        syms["QQQ"] = {
+            "name": "QQQ", "dec": 2, "tick": 0.01, "px": round(float(qqq_px), 2),
+            "stamp": (dlab(qqq_o.get("date")) + " · 5m") if qqq_o.get("date") else "awaiting session",
+            "bars": qqq_bars, "rth_idx": 0, "orb_end_idx": 3,
+            "orb": {"hi": float(qqq_o["H"]), "lo": float(qqq_o["L"])} if qqq_o.get("H") and qqq_o.get("L") else None,
+            "orb_status": str(qqq_o.get("status") or ""),
+            "levels": qqq_lv, "zones": _build_zones(qqq_lv, qqq_px, 0.00045),
+        }
+
+    bias = C.S["bias"] or {}
+    return {
+        "order": [k for k in ("ES", "SPY", "QQQ") if k in syms],
+        "bias_label": str(bias.get("label") or "NEUTRAL").upper(),
+        "bias_score": bias.get("score") if isinstance(bias.get("score"), (int, float)) else None,
+        "syms": syms,
+    }
+
 def ladder_svg(C, rows, px):
     ps = [r["p"] for r in rows] + [px]
     top, bot = max(ps) + 12, min(ps) - 12
@@ -739,16 +936,45 @@ def build(S, now=None):
 if(!n){a.textContent='next sweep';b.textContent='calendar awaiting update';c.textContent='';return}let s=Math.floor((Date.parse(n.t)-now)/1000);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
 a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';b.textContent=n.n;const r=ev.filter(e=>Date.parse(e.t)>Date.parse(n.t)).slice(0,3).map(e=>e.pt);c.textContent=n.pt+(r.length?' · then '+r.join(' · '):'')};f();setInterval(f,1000)})()</script>''')
     imx = {k: v for k, v in (S["im"] or {}).items() if k in ("generated_pt", "session_for", "week_expiry", "symbols")}
+    lc_data = live_chart_data(C, rows, px, plan_cur)
+    lc_btns = "".join(f'<button type="button" data-sym="{s}" class="{"on" if i == 0 else ""}" aria-pressed="{"true" if i == 0 else "false"}">{E(lc_data["syms"][s]["name"])}</button>' for i, s in enumerate(lc_data["order"]))
+    live_chart = f'''
+<div class="cc-lc" id="liveChart">
+ <div class="lc-top">
+  <span class="lc-brand">LIVE CHART</span>
+  <div class="lc-sym" role="group" aria-label="Chart symbol">{lc_btns}</div>
+  <div class="lc-read">
+   <span class="lc-live" data-lc="live" hidden><i></i>LIVE</span>
+   <span class="lc-px" data-lc="px">—</span>
+   <span class="lc-last" data-lc="last" hidden>last</span>
+   <span class="lc-pill mut" data-lc="bias">{E(lc_data["bias_label"])}</span>
+   <span class="lc-sc" data-lc="score">—</span>
+   <span class="lc-pill mut" data-lc="orb" hidden></span>
+  </div>
+  <span class="lc-dist"><span data-lc="res"></span><span data-lc="sup"></span></span>
+  <span class="lc-stamp" data-lc="stamp"></span>
+ </div>
+ <div class="lc-bar">
+  <div class="lc-tog">
+   <label><input type="checkbox" data-k="levels" checked> Key Levels</label>
+   <label><input type="checkbox" data-k="orb" checked> 15m ORB</label>
+   <label><input type="checkbox" data-k="zones" checked> Desk Zones</label>
+   <label><input type="checkbox" data-k="smt" checked> Session Sweep SMT</label>
+  </div>
+ </div>
+ <div class="lc-cvw"><canvas role="img" aria-label="Interactive live candlestick chart"></canvas></div>
+</div>'''
+    lc_tag = '<script id="cc-chart-d" type="application/json">' + json.dumps(lc_data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     em_tag = '<script id="cc-esmap" type="application/json">' + json.dumps(esmap_data(C, rows, px, plan_cur), ensure_ascii=False).replace("</", "<\\/") + "</script>"
     im_tag = ('<script id="cc-im" type="application/json">' + json.dumps(imx, ensure_ascii=False).replace("</", "<\\/") + "</script>") if imx.get("symbols") else ""
-    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>" + "<script id=\"cc-sig\">" + SIG_JS + "</script>"
+    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>" + "<script id=\"cc-sig\">" + SIG_JS + "</script>" + lc_tag + "<script id=\"cc-chart\">" + CHART_JS + "</script>"
 
-    build_id = hashlib.sha256((CSS + ORB_JS + ESMAP_JS + SIG_JS + cc_plans.JS + FRESH_JS + str(built)).encode("utf-8")).hexdigest()[:12]
+    build_id = hashlib.sha256((CSS + ORB_JS + ESMAP_JS + SIG_JS + CHART_JS + cc_plans.JS + FRESH_JS + str(built)).encode("utf-8")).hexdigest()[:12]
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="attache-build" content="{build_id}"><title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <main>
 <div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#standing">LEVELS</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
-{rail}{hero}{plans}{ladder}{standing}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
+{rail}{hero}{live_chart}{plans}{ladder}{standing}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
 <footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
 </main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}{FRESH_JS}</body></html>'''
     return page
