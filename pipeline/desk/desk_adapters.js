@@ -15,6 +15,7 @@
     partial: { badge: "PARTIAL SLICE", cls: "fc-partial", dot: "partial" },
     delayed: { badge: "DELAYED", cls: "fc-delayed", dot: "delayed" },
     indicative: { badge: "INDICATIVE · AFTER-HOURS", cls: "fc-indicative", dot: "indicative" },
+    stale: { badge: "STALE · LAST INDICATIVE", cls: "fc-stale", dot: "stale" },
   };
 
   function makeEmitter() {
@@ -222,7 +223,7 @@
     { raw: "SP500", key: "IND:SP500", name: "S&P 500 Indicative (24/7)", dec: 2 },
     { raw: "XYZ100", key: "IND:XYZ100", name: "US Tech 100 Indicative (24/7)", dec: 2 },
     { raw: "GOLD", key: "IND:GOLD", name: "Gold Indicative (24/7)", dec: 2 },
-    { raw: "CL", key: "IND:CL", name: "WTI Crude Indicative (24/7)", dec: 2 },
+    { raw: "CL", key: "IND:CL", name: "WTI Crude Indicative (24/7)", dec: 3 },
   ];
   const CORE_IND_SET = new Set(CORE_IND_META.map(m => m.raw));
 
@@ -236,7 +237,17 @@
     function handleRelayFrame(m) {
       if (!m || typeof m !== "object") return;
       if (typeof m.ind_up === "boolean") indUp = m.ind_up;
-      if (!m.s || typeof m.s !== "object") return;
+      if (!m.s || typeof m.s !== "object") {
+        // Heartbeat without quotes: still degrade stored indicative rows when the stream caps out
+        if (indUp === false) {
+          let flipped = false;
+          for (const k of Object.keys(quotes)) {
+            if (!quotes[k].stale) { quotes[k].stale = true; quotes[k].kind = "last"; flipped = true; }
+          }
+          if (flipped || typeof m.ind_up === "boolean") em.emit({ type: "indicative", quotes, indUp, lastRx });
+        }
+        return;
+      }
       const now = Date.now();
       let changed = false;
       for (const [rawKey, v] of Object.entries(m.s)) {
@@ -245,25 +256,35 @@
         if (!v || typeof v !== "object" || typeof v.p !== "number" || !isFinite(v.p) || v.p <= 0) continue;
         if (v.fc !== "indicative" && v.k !== "indicative") continue;
         const nKey = "IND:" + sym;
+        const isLast = v.k === "last" || indUp === false;
         const prev = quotes[nKey] ? quotes[nKey].p : null;
+        const meta = CORE_IND_META.find(x => x.raw === sym);
+        const dec = meta ? meta.dec : 2;
+        const b = typeof v.b === "number" && isFinite(v.b) && v.b > 0 ? v.b : null;
+        const a = typeof v.a === "number" && isFinite(v.a) && v.a > 0 ? v.a : null;
+        // Live top-of-book mid keeps Last consistent with Bid/Ask on thin overnight perps (v.p is last trade print)
+        const mid = (b !== null && a !== null && a >= b) ? +(((b + a) / 2).toFixed(dec)) : null;
+        const px = mid !== null ? mid : v.p;
         const o24 = typeof v.o24 === "number" && v.o24 > 0 ? v.o24 : (quotes[nKey] ? quotes[nKey].o24 : null);
-        const d1 = o24 ? +(((v.p - o24) / o24) * 100).toFixed(2) : null;
+        const d1 = o24 ? +(((px - o24) / o24) * 100).toFixed(2) : null;
         quotes[nKey] = {
           k: nKey,
           raw: sym,
-          p: v.p,
-          last: v.p,
+          p: px,
+          last: px,
+          tradePx: v.p,
           prev: o24,
           o24,
           d1,
-          b: typeof v.b === "number" ? v.b : null,
-          a: typeof v.a === "number" ? v.a : null,
+          b,
+          a,
           t: typeof v.t === "number" ? v.t : now,
-          kind: v.k === "last" ? "last" : "indicative",
+          kind: isLast ? "last" : "indicative",
+          stale: isLast,
           fc: "indicative",
           feedClass: "indicative",
           rx: now,
-          dir: prev !== null ? (v.p > prev ? 1 : v.p < prev ? -1 : 0) : 0,
+          dir: prev !== null ? (px > prev ? 1 : px < prev ? -1 : 0) : 0,
         };
         lastRx = now;
         changed = true;
@@ -300,6 +321,7 @@
         if (mode === "proxy") {
           const hasData = Object.keys(quotes).length > 0;
           if (indUp && hasData) return { active: true, label: "Overnight proxy live" };
+          if (!indUp && hasData) return { active: false, label: "Overnight stream paused · showing last indicative prints" };
           return { active: false, label: "Awaiting overnight stream" };
         }
         return { active: false, label: "Adapter ready" };
@@ -326,37 +348,152 @@
     };
   }
 
-  // 5) Newsroom adapter (pending attribution review — zero external names/URLs)
+  // 5) Newsroom adapter (Wire 1 — no publisher names or outbound links)
   function createNewsroomAdapter() {
     const em = makeEmitter();
     return {
       id: "newsroom",
       feedClass: "delayed",
-      badgeLabel: "PENDING",
-      tooltip: "Pluggable public headline wire awaiting attribution approval.",
+      badgeLabel: "WIRE 1",
+      tooltip: "Wire 1 headlines (no publisher names or outbound links; pending scheduled sync).",
       staleAfterMs: 600 * 1000,
       subscribe: em.subscribe,
       snapshot: () => [],
-      status: () => ({ active: false, label: "Public headline wire pending attribution review" }),
+      status: () => ({ active: false, label: "Wire 1 — headlines pending scheduled sync" }),
       connect: () => {},
       disconnect: () => {},
     };
   }
 
-  // 6) Official Filings adapter (pending scheduled sync)
+  // 6) Official Filings adapter (direct public-record sec.gov links allowed; pending scheduled sync)
   function createSecFilingsAdapter() {
     const em = makeEmitter();
     return {
       id: "secFilings",
       feedClass: "official",
       badgeLabel: FEED_META.official.badge,
-      tooltip: "Official corporate filings and insider reports adapter (pending scheduled sync).",
+      tooltip: "Official corporate filings and insider reports adapter (direct public-record sec.gov links; pending scheduled sync).",
       staleAfterMs: 6 * 3600 * 1000,
       subscribe: em.subscribe,
       snapshot: () => [],
-      status: () => ({ active: false, label: "Official filings wire pending scheduled sync" }),
+      status: () => ({ active: false, label: "Official filings wire pending scheduled sync (direct public-record links)" }),
       connect: () => {},
       disconnect: () => {},
+    };
+  }
+
+
+  // Symbols that publish partial-venue 5-minute bars (skip requests for others so no missing-file lookups)
+  const PARTIAL_BAR_SYMS = new Set(["AAPL", "AMD", "AMZN", "ARM", "AVGO", "BA", "BABA", "BAC", "COIN", "COST", "CRWD", "DIA", "GLD", "GME", "GOOGL", "HOOD", "IBIT", "INTC", "IWM", "JPM", "LLY", "MARA", "META", "MSFT", "MSTR", "MU", "NDXP", "NFLX", "NVDA", "ORCL", "PLTR", "QQQ", "RBLX", "RIVN", "SHOP", "SLV", "SMCI", "SMH", "SOFI", "SOXL", "SPXW", "SPY", "TLT", "TQQQ", "TSLA", "TSM", "UBER", "WMT", "XLE", "XOM"]);
+
+  // 7) Partial-venue intraday bars (5-minute OHLCV from one trading venue; scheduled refresh snapshot)
+  function createPartialBarsAdapter() {
+    const cache = {};
+    const pending = {};
+    async function load(sym) {
+      const s = String(sym || "").toUpperCase();
+      if (!s || s.startsWith("IND:") || !PARTIAL_BAR_SYMS.has(s)) { cache[s] = null; return null; }
+      if (s in cache) return cache[s];
+      if (pending[s]) return pending[s];
+      pending[s] = (async () => {
+        try {
+          const r = await fetch("../exposure/data/bars/" + encodeURIComponent(s) + ".json", { cache: "no-store" });
+          if (!r.ok) { cache[s] = null; return null; }
+          const d = await r.json();
+          if (!d || !Array.isArray(d.bars)) { cache[s] = null; return null; }
+          const bars = d.bars
+            .filter(b => b && num0(b.o) && num0(b.h) && num0(b.l) && num0(b.c) && b.t)
+            .map(b => [Math.floor(Date.parse(b.t) / 1000), +b.o, +b.h, +b.l, +b.c, num0(b.v) ? +b.v : 0])
+            .filter(b => isFinite(b[0]))
+            .sort((a, b) => a[0] - b[0]);
+          const daily = Array.isArray(d.daily) ? d.daily
+            .filter(b => b && b.t && num0(b.c))
+            .map(b => [String(b.t).slice(0, 10), +b.o, +b.h, +b.l, +b.c, num0(b.v) ? +b.v : 0]) : [];
+          const out = bars.length ? { sym: s, bars, daily, asOf: bars[bars.length - 1][0] } : null;
+          cache[s] = out;
+          return out;
+        } catch (e) {
+          cache[s] = null;
+          return null;
+        } finally {
+          delete pending[s];
+        }
+      })();
+      return pending[s];
+    }
+    const num0 = v => typeof v === "number" && isFinite(v);
+    return {
+      id: "partialBars",
+      feedClass: "partial",
+      badgeLabel: "PARTIAL VENUE VOLUME",
+      tooltip: "5-minute bars with volume from one trading venue, not consolidated volume across all venues.",
+      staleAfterMs: 36 * 3600 * 1000,
+      subscribe: () => () => {},
+      snapshot: () => cache,
+      status: () => ({ ok: true }),
+      connect: () => {},
+      disconnect: () => {},
+      load,
+    };
+  }
+
+  // 8) Analyst adapter: $0 deterministic rules over real on-screen numbers only.
+  // Swappable: a future keyed backend can replace analyze() while keeping the same { bull, bear, risk } shape.
+  function createAnalystAdapter() {
+    const pct = (a, b) => (typeof a === "number" && typeof b === "number" && b > 0 && isFinite(a) && isFinite(b)) ? ((a / b) - 1) * 100 : null;
+    const f = (v, d) => (typeof v === "number" && isFinite(v)) ? v.toLocaleString("en-US", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }) : "—";
+    const sg = (v, d) => (typeof v === "number" && isFinite(v)) ? ((v > 0 ? "+" : v < 0 ? "-" : "") + f(Math.abs(v), d == null ? 2 : d) + "%") : "—";
+    function analyze(c) {
+      const bull = [], bear = [], risk = [];
+      const d = c.dec;
+      if (typeof c.d1 === "number") (c.d1 >= 0 ? bull : bear).push("1D change " + sg(c.d1) + " (last " + f(c.last, d) + " vs prev " + f(c.prev, d) + ").");
+      if (typeof c.w1 === "number") (c.w1 >= 0 ? bull : bear).push("1W change " + sg(c.w1) + ".");
+      if (typeof c.m3 === "number") (c.m3 >= 0 ? bull : bear).push("3M change " + sg(c.m3) + ".");
+      if (typeof c.vwap === "number" && typeof c.last === "number") {
+        const dv = pct(c.last, c.vwap);
+        (dv >= 0 ? bull : bear).push("Last " + f(c.last, d) + " is " + sg(dv) + " vs " + c.vwapLabel + " " + f(c.vwap, d) + ".");
+      } else {
+        risk.push("No VWAP / average available for " + c.sym + " on screen.");
+      }
+      if (typeof c.poc === "number" && typeof c.last === "number") {
+        const dp = pct(c.last, c.poc);
+        (dp >= 0 ? bull : bear).push("Last is " + sg(dp) + " vs price-profile POC " + f(c.poc, d) + (c.pocLabel ? " (" + c.pocLabel + ")" : "") + ".");
+      }
+      if (typeof c.ma50 === "number" && typeof c.last === "number") {
+        const dm = pct(c.last, c.ma50);
+        (dm >= 0 ? bull : bear).push("Last is " + sg(dm) + " vs 50D average " + f(c.ma50, d) + ".");
+      }
+      if (typeof c.hi52 === "number" && typeof c.lo52 === "number" && typeof c.last === "number") {
+        const dh = pct(c.last, c.hi52), dl = pct(c.last, c.lo52);
+        bull.push("Distance below 52W high " + f(c.hi52, d) + ": " + sg(dh) + ".");
+        bear.push("Distance above 52W low " + f(c.lo52, d) + ": " + sg(dl) + ".");
+        if (dh != null && dh > -3) risk.push("Within 3% of the 52W high (" + f(c.hi52, d) + "); watch for rejection.");
+        if (dl != null && dl < 5) risk.push("Within 5% of the 52W low (" + f(c.lo52, d) + "); downside cushion is thin.");
+      }
+      if (typeof c.range === "number") risk.push("Window range " + f(c.range, d) + (typeof c.std === "number" ? ", close Std Dev " + f(c.std, d) : "") + " across " + c.bars + " bars.");
+      if (typeof c.vix === "number") {
+        const reg = c.vix < 15 ? "calm" : c.vix < 20 ? "normal" : c.vix < 30 ? "elevated" : "high stress";
+        risk.push("Volatility index " + f(c.vix, 2) + " (" + reg + " regime" + (typeof c.vixD1 === "number" ? ", " + sg(c.vixD1) + " 1D" : "") + ").");
+        if (c.vix >= 20) bear.push("Volatility index " + f(c.vix, 2) + " is in the " + reg + " zone.");
+        else bull.push("Volatility index " + f(c.vix, 2) + " is in the " + reg + " zone.");
+      }
+      if (typeof c.breadthPct === "number") {
+        (c.breadthPct >= 50 ? bull : bear).push("Market Monitor breadth: " + c.adv + " up / " + c.dec_ + " down (" + f(c.breadthPct, 0) + "% advancing).");
+      }
+      if (c.feedBadge) risk.push("Feed class " + c.feedBadge + (c.asOf ? " as of " + c.asOf : "") + ".");
+      if (c.partialVol) risk.push("Volume figures use PARTIAL VENUE VOLUME (one venue), not consolidated volume.");
+      if (!bull.length) bull.push("No bullish readings available from current screen numbers.");
+      if (!bear.length) bear.push("No bearish readings available from current screen numbers.");
+      if (!risk.length) risk.push("No risk readings available from current screen numbers.");
+      const score = bull.length - bear.length;
+      return { mode: "deterministic", bull, bear, risk, tilt: score > 1 ? "BULL TILT" : score < -1 ? "BEAR TILT" : "MIXED" };
+    }
+    return {
+      id: "analyst",
+      mode: "deterministic",
+      badgeLabel: "RULE-BASED · $0",
+      tooltip: "Deterministic rule cards quoting numbers already shown on screen. No external calls, no orders.",
+      analyze,
     };
   }
 
@@ -370,7 +507,9 @@
       const delayedOptions = createDelayedOptionsAdapter();
       const newsroom = createNewsroomAdapter();
       const secFilings = createSecFilingsAdapter();
-      return { snapshotJson, relay, indicativePerps, delayedOptions, newsroom, secFilings };
+      const partialBars = createPartialBarsAdapter();
+      const analyst = createAnalystAdapter();
+      return { snapshotJson, relay, indicativePerps, delayedOptions, newsroom, secFilings, partialBars, analyst };
     },
   };
 })(window);

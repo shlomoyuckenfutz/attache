@@ -65,6 +65,7 @@ def build(site_root: Path) -> Path:
     <option value="replay">4) Replay</option>
     <option value="news">5) News</option>
     <option value="check">6) Market Check</option>
+    <option value="analyst">7) Analyst</option>
   </select>
   <form id="cmd" autocomplete="off">
     <input id="cmdInput" type="text" placeholder="Type ticker, row #, or HELP" aria-label="Terminal command">
@@ -93,7 +94,14 @@ def build(site_root: Path) -> Path:
       <button type="button" role="tab" data-mon="indices" aria-selected="false">Indices &amp; Oil</button>
       <button type="button" role="tab" data-mon="crypto" aria-selected="false">Crypto</button>
       <button type="button" role="tab" data-mon="overnight" aria-selected="false">Overnight</button>
+      <button type="button" role="tab" data-mon="watchlist" aria-selected="false">Watchlist</button>
     </div>
+    <form id="wlBar" class="wl-bar" autocomplete="off" hidden>
+      <input id="wlInput" type="text" maxlength="12" placeholder="Add symbol (e.g. NVDA, BTC)" aria-label="Add watchlist symbol">
+      <button type="submit">+ Watch</button>
+      <button type="button" id="wlCur">+ Current</button>
+      <span id="wlNote" class="mut"></span>
+    </form>
     <div class="mon-wrap">
       <table class="t mon">
         <thead>
@@ -119,6 +127,8 @@ def build(site_root: Path) -> Path:
         <button type="button" data-tf="1W" aria-pressed="false">1W</button>
         <button type="button" data-tf="1M" aria-pressed="false">1M</button>
         <button type="button" data-tf="300D" aria-pressed="false">300D</button>
+        <span id="tfBadge" class="fc fc-delayed" hidden></span>
+        <span id="volBadge" class="fc fc-partial" hidden>PARTIAL VENUE VOLUME</span>
         <span class="ch-type">
           <button type="button" data-ct="line" aria-pressed="true">Line</button>
           <button type="button" data-ct="candle" aria-pressed="false">Candle</button>
@@ -147,6 +157,7 @@ def build(site_root: Path) -> Path:
       <button type="button" role="tab" data-tab="replay" aria-selected="false">4) Replay</button>
       <button type="button" role="tab" data-tab="news" aria-selected="false">5) News</button>
       <button type="button" role="tab" data-tab="check" aria-selected="false">6) Market Check</button>
+      <button type="button" role="tab" data-tab="analyst" aria-selected="false">7) Analyst</button>
     </div>
 
     <!-- 1) Summary -->
@@ -188,6 +199,7 @@ def build(site_root: Path) -> Path:
           <div id="tradesTop" class="fill"></div>
         </div>
       </div>
+      <div id="anStrip" class="an-grid an-strip" aria-label="Analyst Desk summary"></div>
     </div>
 
     <!-- 2) Heatmap -->
@@ -213,15 +225,58 @@ def build(site_root: Path) -> Path:
       </div>
     </div>
 
-    <!-- 4) Replay -->
+    <!-- 4) Replay: client-side strategy replay on real historical bars -->
     <div class="pg" data-pane="replay" hidden>
+      <div class="rp-head">
+        <b id="rpSym">SPY</b>
+        <span class="fc fc-delayed">REPLAY · HISTORICAL SIMULATED</span>
+        <span id="rpFeed" class="fc fc-delayed">DELAYED</span>
+        <span id="rpSpan" class="mut"></span>
+      </div>
+      <form id="rpForm" class="rp-form" autocomplete="off">
+        <label>Rule <select id="rpRule">
+          <option value="sma">SMA Crossover</option>
+          <option value="rsi">RSI Mean Reversion</option>
+          <option value="brk">Breakout (N-bar high/low)</option>
+        </select></label>
+        <label>Bars <select id="rpSrc">
+          <option value="daily">Daily</option>
+          <option value="5m">5-minute</option>
+        </select></label>
+        <label class="rp-p" data-for="sma">Fast <input id="rpFast" type="number" min="2" max="100" value="10"></label>
+        <label class="rp-p" data-for="sma">Slow <input id="rpSlow" type="number" min="3" max="250" value="30"></label>
+        <label class="rp-p" data-for="rsi">RSI len <input id="rpRsiLen" type="number" min="2" max="50" value="14"></label>
+        <label class="rp-p" data-for="rsi">Buy below <input id="rpRsiLo" type="number" min="1" max="50" value="30"></label>
+        <label class="rp-p" data-for="rsi">Sell above <input id="rpRsiHi" type="number" min="50" max="99" value="55"></label>
+        <label class="rp-p" data-for="brk">Entry N <input id="rpBrkN" type="number" min="2" max="120" value="20"></label>
+        <label class="rp-p" data-for="brk">Exit N <input id="rpBrkX" type="number" min="2" max="120" value="10"></label>
+        <label>Fees (bps) <input id="rpFee" type="number" min="0" max="200" step="0.5" value="1"></label>
+        <label>Slippage (bps) <input id="rpSlip" type="number" min="0" max="200" step="0.5" value="2"></label>
+        <label>Start $ <input id="rpCash" type="number" min="100" max="100000000" step="100" value="10000"></label>
+        <button type="submit" class="rp-run">Run Replay</button>
+      </form>
       <div id="repCards" class="rep-grid"></div>
-      <div class="cv"><canvas id="repChart"></canvas></div>
+      <div class="cv rp-cv"><canvas id="repChart"></canvas></div>
+      <div id="rpLog" class="rp-log"></div>
+      <details class="rp-stats"><summary>1Y historical stats (real daily closes)</summary><div id="rpStats" class="rep-grid"></div></details>
     </div>
 
     <!-- 5) News -->
     <div class="pg" data-pane="news" hidden>
       <div id="newsSlots" class="news-cards"></div>
+    </div>
+
+    <!-- 7) Analyst Desk -->
+    <div class="pg" data-pane="analyst" hidden>
+      <div class="rp-head">
+        <b id="anSym">SPY</b>
+        <span class="fc fc-delayed">ANALYST DESK · RULE-BASED · $0</span>
+        <span id="anFeed" class="fc fc-delayed">DELAYED</span>
+        <span id="anAsOf" class="mut"></span>
+        <span id="anTilt" class="an-tilt"></span>
+      </div>
+      <div id="anCards" class="an-grid"></div>
+      <p class="an-note mut">Deterministic rules over numbers already shown on this screen. Not advice, no orders are placed.</p>
     </div>
 
     <!-- 6) Market Check -->
@@ -256,6 +311,8 @@ def build(site_root: Path) -> Path:
     <tbody>
       <tr><td class="w">Ticker (e.g. SPY, NVDA, ES, BTC)</td><td>Select symbol in chart and dashboard</td></tr>
       <tr><td class="w">Row number (1, 2, 3...)</td><td>Select that numbered row in Market Monitor</td></tr>
+      <tr><td class="w">WATCH ADD &lt;SYM&gt; / WATCH RM &lt;SYM&gt; / WATCH</td><td>Add or remove a Watchlist symbol · open the Watchlist</td></tr>
+      <tr><td class="w">ANALYST</td><td>Open the Analyst Desk (Bull / Bear / Risk)</td></tr>
       <tr><td class="w">SUM / HEAT / MOV / REPLAY / NEWS / CHECK</td><td>Switch right-hand dashboard tab</td></tr>
       <tr><td class="w">SP500 / XYZ100 / IND:GOLD / IND:CL</td><td>Select overnight indicative proxy row</td></tr>
       <tr><td class="w">96 / 97 / 98 / 99</td><td>Reset · Alerts info · Help · Sound toggle</td></tr>

@@ -37,7 +37,18 @@
     alerts: [],
     rowMap: {},
     hoverIdx: -1,
+    indPrev: {},
+    printSeen: {},
     audioCtx: null,
+    pvCache: {},
+    watchlist: [],
+    monPrev: {},
+    liveRows: [],
+    bigRows: [],
+    bigMin: 25000,
+    obPrev: {},
+    profCache: {},
+    chartSig: "",
   };
 
   const $ = id => document.getElementById(id);
@@ -45,7 +56,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function decFor(sym) {
-    if (sym.startsWith("IND:")) return 2;
+    if (sym.startsWith("IND:")) { const m = REG.indicativePerps.catalog.find(x => x.key === sym); return m && Number.isInteger(m.dec) ? m.dec : 2; }
     const snap = REG.snapshotJson.snapshot();
     const m = snap.meta.find(x => x.k === sym);
     if (m && Number.isInteger(m.dec)) return m.dec;
@@ -121,7 +132,7 @@
         lo52: null,
         vol: null,
         ma50: null,
-        feedClass: "indicative",
+        feedClass: iq.stale ? "stale" : "indicative",
       };
     }
     const snap = REG.snapshotJson.snapshot();
@@ -275,6 +286,7 @@
     const q = getQuote(sym);
     const dec = decFor(sym);
     const series = state.seriesCache[sym];
+    const missing = !q && !sym.startsWith("IND:") && !snapHas(sym);
     const fc = q ? (FEED_META[q.feedClass] || FEED_META.delayed) : FEED_META.delayed;
     const up = q && num(q.d1) ? q.d1 >= 0 : true;
     const cls = q && num(q.d1) ? (q.d1 > 0 ? "up" : q.d1 < 0 ? "dn" : "mut") : "mut";
@@ -307,6 +319,7 @@
         '<span>Hi <i>' + fmtPx(sHi, dec) + '</i></span>' +
         '<span>Lo <i>' + fmtPx(sLo, dec) + '</i></span>' +
         (q && num(q.hi52) ? '<span>52W <i>' + fmtPx(q.lo52, dec) + '–' + fmtPx(q.hi52, dec) + '</i></span>' : '') +
+        (missing ? '<span class="fc fc-stale">' + (REG.snapshotJson.snapshot().loaded ? "NO SNAPSHOT" : "OFFLINE") + '</span>' : '') +
         '<span class="fc ' + fc.cls + '" title="' + esc(q && q.feedClass === "indicative" ? REG.indicativePerps.tooltip : (q && q.feedClass === "partial" ? REG.relay.tooltip : REG.snapshotJson.tooltip)) + '">' + esc(fc.badge) + '</span>' +
       '</div>';
 
@@ -318,16 +331,46 @@
     if ($("symSel").value !== sym) $("symSel").value = sym;
   }
 
-  // ---- Market Monitor Table ----
+  // ---- Market Monitor Table (rows updated in place; full-cell flashes on change) ----
   function buildMonitorRows() {
-    const syms = GROUPS[state.monTab] || GROUPS.stocks;
+    const isWatch = state.monTab === "watchlist";
+    const syms = isWatch ? state.watchlist : (GROUPS[state.monTab] || GROUPS.stocks);
     state.rowMap = {};
     const tbody = $("monBody");
     const isOvernight = state.monTab === "overnight";
     const iSt = REG.indicativePerps.status();
-
-    let rowsHtml = "";
+    const snapLoaded = REG.snapshotJson.snapshot().loaded;
+    const key = state.monTab + "|" + syms.join(",") + "|" + (isOvernight && !iSt.active ? "o" : "");
+    const cols = ["last", "chg", "pct", "bid", "ask"];
+    const rebuild = tbody.dataset.key !== key;
+    if (rebuild) {
+      let rowsHtml = "";
+      syms.forEach((sym, idx) => {
+        rowsHtml += '<tr data-sym="' + esc(sym) + '">' +
+          '<td class="l"><span class="rn">' + (idx + 1) + ')</span><i class="fc-dot delayed"></i><span class="nm"></span>' +
+          (isWatch ? '<button type="button" class="wl-x" data-rm="' + esc(sym) + '" title="Remove from Watchlist" aria-label="Remove ' + esc(sym) + ' from Watchlist">×</button>' : '') +
+          '</td>' +
+          '<td data-c="last">—</td><td data-c="chg">—</td><td data-c="pct">—</td>' +
+          '<td class="col-m mut" data-c="time">—</td>' +
+          '<td class="col-m mut" data-c="bid">—</td><td class="col-m mut" data-c="ask">—</td>' +
+          '<td class="col-m" data-c="extra">—</td></tr>';
+      });
+      if (isWatch && !syms.length) {
+        rowsHtml += '<tr class="note"><td colspan="8" class="l mut" style="padding:8px 10px">Watchlist is empty. Use + Watch or type WATCH ADD &lt;SYM&gt;.</td></tr>';
+      }
+      if (isOvernight && !iSt.active) {
+        rowsHtml += '<tr class="note"><td colspan="8" class="l mut" style="padding:8px 10px;background:#090c10">' +
+          '<span class="fc fc-indicative">INDICATIVE · AFTER-HOURS</span> &nbsp;' +
+          esc(iSt.label) + ' — proxied over the single live stream; never overwrites official ES/SPY/GOLD/CL quotes.' +
+          '</td></tr>';
+      }
+      tbody.innerHTML = rowsHtml;
+      tbody.dataset.key = key;
+    }
+    const trs = tbody.querySelectorAll("tr[data-sym]");
     syms.forEach((sym, idx) => {
+      const tr = trs[idx];
+      if (!tr) return;
       const rNum = idx + 1;
       state.rowMap[String(rNum)] = sym;
       const m = getMeta(sym);
@@ -335,63 +378,210 @@
       const dec = decFor(sym);
       const cls = q && num(q.d1) ? (q.d1 > 0 ? "up" : q.d1 < 0 ? "dn" : "mut") : "mut";
       const fc = q ? (FEED_META[q.feedClass] || FEED_META.delayed) : (isOvernight ? FEED_META.indicative : FEED_META.delayed);
-      const isOn = sym === state.sym ? ' class="on"' : "";
-      const lastCell = q ? fmtPx(q.last, dec) : (isOvernight ? '<span class="mut">Awaiting</span>' : "—");
-      const chgCell = q && num(q.chg) ? fmtSigned(q.chg, dec) : "—";
-      const pctCell = q && num(q.d1) ? fmtSigned(q.d1, 2, "%") : "—";
-      const tmCell = q ? fmtTime(q.ts) : "—";
-      const bidCell = q && num(q.b) ? fmtPx(q.b, dec) : "—";
-      const askCell = q && num(q.a) ? fmtPx(q.a, dec) : "—";
-      const extraCell = isOvernight
-        ? (q && num(q.prev) ? fmtPx(q.prev, dec) : "—")
-        : (q && num(q.hi52) ? fmtPx(q.hi52, dec) : "—");
-
-      rowsHtml +=
-        '<tr data-sym="' + esc(sym) + '"' + isOn + '>' +
-          '<td class="l"><span class="rn">' + rNum + ')</span><i class="fc-dot ' + fc.dot + '" title="' + esc(fc.badge) + '"></i>' + esc(m.n) + '</td>' +
-          '<td class="' + cls + '">' + lastCell + '</td>' +
-          '<td class="' + cls + '">' + chgCell + '</td>' +
-          '<td class="' + cls + '">' + pctCell + '</td>' +
-          '<td class="col-m mut">' + esc(tmCell) + '</td>' +
-          '<td class="col-m mut">' + bidCell + '</td>' +
-          '<td class="col-m mut">' + askCell + '</td>' +
-          '<td class="col-m">' + extraCell + '</td>' +
-        '</tr>';
+      tr.classList.toggle("on", sym === state.sym);
+      const dot = tr.querySelector(".fc-dot");
+      dot.className = "fc-dot " + (fc.dot || "delayed");
+      dot.title = fc.badge;
+      const known = !!q || sym.startsWith("IND:") || snapHas(sym);
+      const nm = tr.querySelector(".nm");
+      if (!known) {
+        nm.innerHTML = esc(sym) + ' <span class="fc fc-stale">' + (snapLoaded ? "NO SNAPSHOT" : "OFFLINE") + '</span>';
+      } else {
+        nm.textContent = m.n === sym ? sym : m.n;
+      }
+      const vals = {
+        last: q ? q.last : null,
+        chg: q && num(q.chg) ? q.chg : null,
+        pct: q && num(q.d1) ? q.d1 : null,
+        bid: q && num(q.b) ? q.b : null,
+        ask: q && num(q.a) ? q.a : null,
+      };
+      const txt = {
+        last: q ? fmtPx(q.last, dec) : (isOvernight ? "Awaiting" : "—"),
+        chg: q && num(q.chg) ? fmtSigned(q.chg, dec) : "—",
+        pct: q && num(q.d1) ? fmtSigned(q.d1, 2, "%") : "—",
+        bid: q && num(q.b) ? fmtPx(q.b, dec) : "—",
+        ask: q && num(q.a) ? fmtPx(q.a, dec) : "—",
+      };
+      const pk = state.monTab + "|" + sym;
+      const prev = state.monPrev[pk];
+      cols.forEach(c => {
+        const td = tr.querySelector('td[data-c="' + c + '"]');
+        if (td.textContent !== txt[c]) td.textContent = txt[c];
+        if (c === "last" || c === "chg" || c === "pct") td.className = cls;
+        if (prev && num(vals[c]) && num(prev[c]) && vals[c] !== prev[c]) flashEl(td, vals[c] > prev[c] ? 1 : -1);
+      });
+      const tm = tr.querySelector('td[data-c="time"]');
+      const tmTxt = q ? fmtTime(q.ts) : "—";
+      if (tm.textContent !== tmTxt) {
+        tm.textContent = tmTxt;
+        if (prev) { tm.classList.remove("tm-tick"); void tm.offsetWidth; tm.classList.add("tm-tick"); }
+      }
+      const ex = tr.querySelector('td[data-c="extra"]');
+      const exTxt = isOvernight ? (q && num(q.prev) ? fmtPx(q.prev, dec) : "—") : (q && num(q.hi52) ? fmtPx(q.hi52, dec) : "—");
+      if (ex.textContent !== exTxt) ex.textContent = exTxt;
+      state.monPrev[pk] = vals;
     });
-
-    if (isOvernight && !iSt.active) {
-      rowsHtml +=
-        '<tr><td colspan="8" class="l mut" style="padding:8px 10px;background:#090c10">' +
-        '<span class="fc fc-indicative">INDICATIVE · AFTER-HOURS</span> &nbsp;' +
-        esc(iSt.label) + ' — proxied over the single live stream; never overwrites official ES/SPY/GOLD/CL quotes.' +
-        '</td></tr>';
+    if (isWatch && $("wlNote")) {
+      $("wlNote").textContent = syms.length + " saved · stored in this browser";
     }
-    tbody.innerHTML = rowsHtml;
+  }
+
+
+  // ======================= Slice F2 helpers =======================
+  const WL_KEY = "attache_fatui_watchlist_v1";
+  const WL_SEED = ["SPY", "QQQ", "NVDA", "BTC", "ES"];
+  const etDayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const etHmFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
+  function etDay(sec) { return etDayFmt.format(new Date(sec * 1000)); }
+  function etMins(sec) { const p = etHmFmt.format(new Date(sec * 1000)).split(":"); return (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10); }
+  function etStamp(sec) { return sec ? (etDay(sec).slice(5) + " " + fmtHm(sec) + " ET") : "—"; }
+  function snapHas(sym) { return REG.snapshotJson.snapshot().meta.some(m => m.k === sym); }
+  function normWatch(s) {
+    let u = String(s || "").trim().toUpperCase().replace(/^\//, "");
+    const alias = { "/ES": "ES", "ES=F": "ES", "BTC-USD": "BTC", "BTCUSD": "BTC", "^GSPC": "SPX", "GC": "GOLD" };
+    return alias[u] || u;
+  }
+
+  // ---- Watchlist (localStorage) ----
+  function loadWatchlist() {
+    try {
+      const raw = localStorage.getItem(WL_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.map(normWatch).filter(s => /^[A-Z0-9:.\-]{1,12}$/.test(s)).slice(0, 60);
+      }
+    } catch (e) {}
+    const snap = REG.snapshotJson.snapshot();
+    return snap.loaded ? WL_SEED.filter(snapHas) : WL_SEED.slice();
+  }
+  function saveWatchlist() { try { localStorage.setItem(WL_KEY, JSON.stringify(state.watchlist)); } catch (e) {} }
+  function watchAdd(sym) {
+    const s = normWatch(sym);
+    if (!/^[A-Z0-9:.\-]{1,12}$/.test(s)) { showToast("Enter a symbol to watch"); return; }
+    if (state.watchlist.includes(s)) { showToast(s + " already on Watchlist"); return; }
+    state.watchlist.push(s);
+    saveWatchlist();
+    showToast(s + " added to Watchlist" + (snapHas(s) || s.startsWith("IND:") ? "" : " · NO SNAPSHOT"));
+    if (state.monTab !== "watchlist") setMonTab("watchlist"); else buildMonitorRows();
+  }
+  function watchRemove(sym) {
+    const s = normWatch(sym);
+    const i = state.watchlist.indexOf(s);
+    if (i < 0) { showToast(s + " is not on Watchlist"); return; }
+    state.watchlist.splice(i, 1);
+    saveWatchlist();
+    showToast(s + " removed from Watchlist");
+    buildMonitorRows();
+  }
+  function setMonTab(tab) {
+    state.monTab = tab;
+    document.querySelectorAll("#monTabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.mon === tab ? "true" : "false"));
+    const wb = $("wlBar");
+    if (wb) wb.hidden = tab !== "watchlist";
+    buildMonitorRows();
+  }
+
+  // ---- Partial-venue bars ----
+  async function loadPartialBars(sym) {
+    if (!sym || sym.startsWith("IND:") || state.pvCache[sym] !== undefined) return;
+    const d = await REG.partialBars.load(sym);
+    state.pvCache[sym] = d || null;
+  }
+  function pvBars(sym) { const d = state.pvCache[sym]; return d && d.bars && d.bars.length ? d.bars : []; }
+
+  // Latest session profile from real partial-venue 5m bars (regular hours when present)
+  function profileFor(sym) {
+    const bars = pvBars(sym);
+    if (!bars.length) return null;
+    const day = etDay(bars[bars.length - 1][0]);
+    const dayBars = bars.filter(b => etDay(b[0]) === day);
+    const rth = dayBars.filter(b => { const m = etMins(b[0]); return m >= 570 && m < 960; });
+    const use = (rth.length ? rth : dayBars).filter(b => b[5] > 0 && b[2] >= b[3]);
+    if (use.length < 3) return null;
+    const N = 24;
+    const lo = Math.min(...use.map(b => b[3])), hi = Math.max(...use.map(b => b[2]));
+    const w = (hi - lo) / N || 1;
+    const bins = new Array(N).fill(0), up = new Array(N).fill(0), dn = new Array(N).fill(0);
+    let vol = 0, pv = 0;
+    for (const b of use) {
+      const tp = (b[2] + b[3] + b[4]) / 3;
+      vol += b[5]; pv += tp * b[5];
+      const a = Math.max(0, Math.min(N - 1, Math.floor((b[3] - lo) / w)));
+      const z = Math.max(0, Math.min(N - 1, Math.floor((b[2] - lo) / w)));
+      const share = b[5] / (z - a + 1);
+      for (let i = a; i <= z; i++) { bins[i] += share; if (b[4] >= b[1]) up[i] += share; else dn[i] += share; }
+    }
+    if (!(vol > 0)) return null;
+    let poc = 0;
+    for (let i = 1; i < N; i++) if (bins[i] > bins[poc]) poc = i;
+    let a = poc, z = poc, acc = bins[poc];
+    while (acc < vol * 0.7 && (a > 0 || z < N - 1)) {
+      const below = a > 0 ? bins[a - 1] : -1, above = z < N - 1 ? bins[z + 1] : -1;
+      if (above >= below) { z++; acc += bins[z]; } else { a--; acc += bins[a]; }
+    }
+    return {
+      day, rth: rth.length > 0, bars: use, n: use.length, N, lo, hi, w, bins, up, dn, vol, poc,
+      pocPx: lo + (poc + 0.5) * w,
+      val: lo + a * w, vah: lo + (z + 1) * w,
+      vwap: pv / vol,
+      asOf: use[use.length - 1][0],
+    };
+  }
+
+  // ---- Flash helpers ----
+  function flashEl(el, dir) {
+    if (!el || !dir) return;
+    el.classList.remove("fl-up", "fl-dn");
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? "fl-up" : "fl-dn");
+    clearTimeout(el._flT);
+    el._flT = setTimeout(() => el.classList.remove("fl-up", "fl-dn"), 480);
+  }
+  function flashText(el, dir) {
+    if (!el || !dir) return;
+    el.classList.remove("ft-up", "ft-dn");
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? "ft-up" : "ft-dn");
+    clearTimeout(el._flT);
+    el._flT = setTimeout(() => el.classList.remove("ft-up", "ft-dn"), 480);
   }
 
   // ---- Bottom-left Navy Area / Candle Chart ----
   function getChartBars() {
-    const series = state.seriesCache[state.sym];
-    if (!series) return { bars: [], isIntra: false, hasVol: false };
-    const intra = Array.isArray(series.i) ? series.i : [];
-    const daily = Array.isArray(series.d) ? series.d : [];
-    let bars = [];
-    let isIntra = false;
-    if (state.tf === "1H" && intra.length) {
-      bars = intra.slice(-14); isIntra = true;
-    } else if (state.tf === "1D" && intra.length) {
-      bars = intra.slice(-78); isIntra = true;
-    } else if (state.tf === "1W") {
+    const sym = state.sym;
+    const series = state.seriesCache[sym];
+    const pv = pvBars(sym);
+    const sIntra = series && Array.isArray(series.i) ? series.i : [];
+    const daily = series && Array.isArray(series.d) ? series.d : [];
+    const intra = pv.length ? pv : sIntra;
+    const partial = pv.length > 0;
+    const tf = state.tf;
+    let bars = [], isIntra = false, dailyFallback = false, shownTf = tf;
+    if (tf === "1H" || tf === "1D") {
+      if (intra.length) {
+        if (tf === "1H") bars = intra.slice(-12);
+        else {
+          const lastDay = etDay(intra[intra.length - 1][0] > 1e12 ? intra[intra.length - 1][0] / 1000 : intra[intra.length - 1][0]);
+          const day = intra.filter(b => etDay(b[0] > 1e12 ? b[0] / 1000 : b[0]) === lastDay);
+          bars = day.length >= 6 ? day : intra.slice(-78);
+        }
+        isIntra = true;
+      } else if (daily.length) {
+        bars = daily.slice(-300); dailyFallback = true; shownTf = "300D";
+      }
+    } else if (tf === "1W") {
       if (intra.length >= 20) { bars = intra.slice(-390); isIntra = true; }
-      else { bars = daily.slice(-7); isIntra = false; }
-    } else if (state.tf === "1M") {
-      bars = daily.slice(-22); isIntra = false;
+      else if (daily.length) { bars = daily.slice(-7); shownTf = "1W"; }
+    } else if (tf === "1M") {
+      bars = daily.slice(-22);
     } else {
-      bars = daily.slice(-300); isIntra = false;
+      bars = daily.slice(-300);
     }
-    if (!bars.length && daily.length) { bars = daily.slice(-60); isIntra = false; }
+    if (!bars.length && daily.length) { bars = daily.slice(-60); isIntra = false; dailyFallback = tf === "1H" || tf === "1D"; if (dailyFallback) shownTf = "300D"; }
     const hasVol = bars.some(b => b.length >= 6 && num(b[5]) && b[5] > 0);
-    return { bars, isIntra, hasVol };
+    const volPartial = hasVol && isIntra && partial;
+    return { bars, isIntra, hasVol, dailyFallback, shownTf, volPartial, partialSource: partial && isIntra };
   }
 
   function renderMainChart() {
@@ -410,9 +600,22 @@
     ctx.fillStyle = "#050a2e";
     ctx.fillRect(0, 0, w, h);
 
-    const { bars, isIntra, hasVol } = getChartBars();
+    const cb = getChartBars();
+    const { bars, isIntra, hasVol, dailyFallback, shownTf, volPartial } = cb;
     const dec = decFor(state.sym);
     const leg = $("chartLeg");
+    // Highlight the timeframe actually drawn; a daily fallback never highlights 1H/1D
+    document.querySelectorAll("#tfBar button[data-tf]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tf === shownTf ? "true" : "false"));
+    const tfB = $("tfBadge"), vB = $("volBadge");
+    if (tfB) {
+      tfB.hidden = !dailyFallback;
+      if (dailyFallback) tfB.textContent = "DAILY BARS · " + shownTf + " (no intraday bars for " + state.sym + ")";
+    }
+    if (vB) {
+      vB.hidden = !volPartial;
+      const pv = state.pvCache[state.sym];
+      if (volPartial && pv) vB.title = "5-minute volume from one trading venue · as of " + etStamp(pv.asOf);
+    }
 
     if (!bars.length) {
       ctx.fillStyle = "#8f9aa6";
@@ -521,7 +724,7 @@
       ctx.fillStyle = "rgba(170, 188, 220, 0.65)";
       ctx.font = "10px Verdana, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("Bar volume unavailable on current OHLC feed", padL + 2, volTop + 12);
+      ctx.fillText(isIntra ? "Bar volume unavailable on current OHLC feed" : "Daily bar volume unavailable on current feed", padL + 2, volTop + 12);
     }
 
     // X-axis time labels
@@ -548,6 +751,9 @@
     ctx.textAlign = "left";
     ctx.fillText(fmtPx(lastPx, dec), w - padR + 4, ly + 4);
 
+    state.chartGeom = { w, h, padR, padT, plotH, yOf, lastDrawn: lastPx };
+    hideChartPill();
+
     // Crosshair hover
     if (state.hoverIdx >= 0 && state.hoverIdx < bars.length) {
       const hb = bars[state.hoverIdx];
@@ -571,6 +777,38 @@
         '<div><span>Low on ' + esc(loLbl) + '</span><b>' + fmtPx(lo, dec) + '</b></div>';
     }
   }
+
+  function flashTape(ticks) {
+    if (!ticks || !ticks.length) return;
+    const by = {};
+    ticks.forEach(t => { by[t.sym] = t.dir; });
+    $("tapeInner").querySelectorAll("button[data-sym]").forEach(b => { if (by[b.dataset.sym]) flashText(b.querySelector("span") || b, by[b.dataset.sym]); });
+  }
+
+  // Calm tick update: move an HTML last-price pill over the canvas (no chart redraw)
+  function updateChartPill() {
+    const g = state.chartGeom;
+    const host = $("mainChart") && $("mainChart").parentElement;
+    if (!g || !host) return;
+    let pill = $("livePill");
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "livePill";
+      pill.className = "live-pill";
+      host.appendChild(pill);
+    }
+    const q = getQuote(state.sym);
+    if (!q || !num(q.last) || q.last === g.lastDrawn) { if (!q || !num(q.last)) pill.hidden = true; return; }
+    const ly = Math.max(g.padT + 8, Math.min(g.padT + g.plotH - 8, g.yOf(q.last)));
+    pill.hidden = false;
+    pill.style.top = (ly - 8) + "px";
+    pill.style.width = (g.padR - 2) + "px";
+    pill.textContent = fmtPx(q.last, decFor(state.sym));
+    const prev = pill._last;
+    if (num(prev) && prev !== q.last) flashEl(pill, q.last > prev ? 1 : -1);
+    pill._last = q.last;
+  }
+  function hideChartPill() { const pill = $("livePill"); if (pill) pill.hidden = true; }
 
   // ---- Right Tab 1: Summary (Calc table, VAP/Profile, Order Book, Live/Top Trades) ----
   function calcWindowStats(bars, count) {
@@ -603,16 +841,27 @@
     };
   }
 
+  function latestSession(bars) {
+    if (!bars.length) return bars;
+    const t = b => (b[0] > 1e12 ? b[0] / 1000 : b[0]);
+    const day = etDay(t(bars[bars.length - 1]));
+    const d = bars.filter(b => etDay(t(b)) === day);
+    return d.length ? d : bars;
+  }
+
   function renderSummary() {
     const series = state.seriesCache[state.sym];
-    const intra = series && Array.isArray(series.i) ? series.i : [];
+    const pv = pvBars(state.sym);
+    const sIntra = series && Array.isArray(series.i) ? series.i : [];
+    const intra = pv.length ? latestSession(pv) : sIntra;
     const daily = series && Array.isArray(series.d) ? series.d : [];
     const dec = decFor(state.sym);
     const src = intra.length ? intra : daily;
     const isIntra = intra.length > 0;
+    const pvTag = pv.length ? ' <span class="fc fc-partial" title="Volume from one trading venue">PARTIAL VENUE VOLUME</span>' : "";
 
     // 1) Calculation table
-    const w24 = calcWindowStats(src, isIntra ? 78 : 5);
+    const w24 = calcWindowStats(src, pv.length ? intra.length : (isIntra ? 78 : 5));
     const w1h = isIntra ? calcWindowStats(intra, 12) : null;
     const w15 = isIntra ? calcWindowStats(intra, 3) : null;
 
@@ -629,59 +878,236 @@
       '</tr>';
     };
     $("calcBody").innerHTML =
-      row(isIntra ? "Last session" : "Last 5 days", w24) +
+      row((isIntra ? "Last session" : "Last 5 days") + pvTag, w24) +
       row("Last hour", w1h) +
       row("Last 15 min", w15);
 
     // 2) Price Profile / VAP Histogram
-    renderVapHistogram(intra.length ? intra.slice(-78) : daily.slice(-30), dec);
+    const prof = profileFor(state.sym);
+    state.profCache[state.sym] = prof;
+    if (prof) renderVolumeProfile(prof, dec);
+    else renderVapHistogram(intra.length ? (pv.length ? intra : intra.slice(-78)) : daily.slice(-30), dec, pv.length ? false : null);
 
-    // 3) Order Book (honest empty state or top-of-book only)
-    const q = getQuote(state.sym);
-    const obEl = $("obBody");
-    const obHdr = $("obHdr");
-    if (q && num(q.b) && num(q.a)) {
-      obHdr.textContent = "Top-of-book only";
-      obEl.innerHTML =
-        '<table class="t"><thead><tr><th>Bid</th><th>Ask</th><th>Spread</th></tr></thead><tbody>' +
-        '<tr><td class="up">' + fmtPx(q.b, dec) + '</td><td class="dn">' + fmtPx(q.a, dec) + '</td><td>' + fmtPx(q.a - q.b, dec) + '</td></tr>' +
-        '</tbody></table>' +
-        '<div class="empty-state" style="height:auto;padding-top:12px">L2 depth unavailable on current feed — adapter ready</div>';
-    } else {
+    // 3) Order Book + 4) Trades (fixed rows, updated in place)
+    renderOrderBook();
+    renderLiveTrades();
+    renderTopTrades();
+    renderAnalystStrip();
+  }
+
+  // Order Book: Bid | Size | Ask | Size from real top-of-book when the feed carries it.
+  function obSource() {
+    const sym = state.sym;
+    const q = getQuote(sym);
+    if (q && num(q.b) && num(q.a) && q.b > 0 && q.a > 0) {
+      return { sym, b: q.b, a: q.a, bs: num(q.bs) ? q.bs : null, as: num(q.as) ? q.as : null, fc: q.feedClass, ts: q.ts };
+    }
+    return null;
+  }
+  function renderOrderBook() {
+    const obEl = $("obBody"), obHdr = $("obHdr");
+    if (!obEl) return;
+    const src = obSource();
+    const dec = decFor(state.sym);
+    if (!src) {
       obHdr.textContent = "Adapter ready";
-      obEl.innerHTML = '<div class="empty-state"><strong>Order Book</strong>L2 depth unavailable on current feed — adapter ready</div>';
+      if (obEl.dataset.mode !== "empty") {
+        obEl.dataset.mode = "empty";
+        obEl.innerHTML = '<div class="empty-state"><strong>Order Book</strong>Top-of-book bid/ask not carried for ' + esc(state.sym.replace(/^IND:/, "")) + ' on the current feed — depth adapter ready</div>';
+      } else {
+        const st = obEl.querySelector(".empty-state");
+        if (st) st.innerHTML = '<strong>Order Book</strong>Top-of-book bid/ask not carried for ' + esc(state.sym.replace(/^IND:/, "")) + ' on the current feed — depth adapter ready';
+      }
+      state.obPrev = {};
+      return;
     }
-
-    // 4) Trades, Live & Top Trades (real live ticks only)
-    const liveEl = $("tradesLive");
-    const topEl = $("tradesTop");
-    if (state.liveTicks.length) {
-      liveEl.innerHTML = '<table class="t"><thead><tr><th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Delta</th></tr></thead><tbody>' +
-        state.liveTicks.slice(0, 14).map(tk => {
-          const c = tk.dir > 0 ? "up" : "dn";
-          return '<tr><td class="l mut">' + fmtTime(tk.t) + '</td><td class="l w">' + esc(tk.sym) + '</td><td class="' + c + '">' + fmtPx(tk.p, decFor(tk.sym)) + '</td><td class="' + c + '">' + fmtSigned(tk.p - tk.prev, decFor(tk.sym)) + '</td></tr>';
-        }).join("") + '</tbody></table>';
-    } else {
-      liveEl.innerHTML = '<div class="empty-state">Awaiting live stream ticks...</div>';
+    const fc = FEED_META[src.fc] || FEED_META.delayed;
+    obHdr.innerHTML = '<span class="fc ' + fc.cls + '">' + esc(fc.badge) + '</span> Top of book';
+    if (obEl.dataset.mode !== "book:" + src.sym) {
+      obEl.dataset.mode = "book:" + src.sym;
+      obEl.innerHTML = '<table class="t ob"><thead><tr><th>Bid</th><th>Size</th><th>Ask</th><th>Size</th></tr></thead><tbody>' +
+        '<tr><td class="up" data-o="b">—</td><td data-o="bs" class="mut">—</td><td class="dn" data-o="a">—</td><td data-o="as" class="mut">—</td></tr>' +
+        '</tbody></table>' +
+        '<div class="ob-meta"><span>Spread <b data-o="sp">—</b></span><span>Mid <b data-o="mid">—</b></span><span class="mut" data-o="tm">—</span></div>' +
+        '<div class="ob-note mut">Sizes shown only when the feed carries them; L2 depth not on current feed.</div>';
+      state.obPrev = {};
     }
+    const set = (k, txt, val, flash) => {
+      const el = obEl.querySelector('[data-o="' + k + '"]');
+      if (!el) return;
+      if (el.textContent !== txt) el.textContent = txt;
+      const pv = state.obPrev[k];
+      if (flash && num(val) && num(pv) && val !== pv) flashText(el, val > pv ? 1 : -1);
+      if (num(val)) state.obPrev[k] = val;
+    };
+    set("b", fmtPx(src.b, dec), src.b, true);
+    set("a", fmtPx(src.a, dec), src.a, true);
+    set("bs", num(src.bs) ? fmtPx(src.bs, 0) : "n/a", src.bs, true);
+    set("as", num(src.as) ? fmtPx(src.as, 0) : "n/a", src.as, true);
+    set("sp", fmtPx(src.a - src.b, dec), null, false);
+    set("mid", fmtPx((src.a + src.b) / 2, dec), null, false);
+    set("tm", fmtTime(src.ts), null, false);
+  }
 
-    if (state.topMoves.length) {
-      topEl.innerHTML = '<table class="t"><thead><tr><th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Move %</th></tr></thead><tbody>' +
-        state.topMoves.slice(0, 14).map(tk => {
-          const c = tk.pct >= 0 ? "up" : "dn";
-          return '<tr><td class="l mut">' + fmtTime(tk.t) + '</td><td class="l w">' + esc(tk.sym) + '</td><td class="' + c + '">' + fmtPx(tk.p, decFor(tk.sym)) + '</td><td class="' + c + '">' + fmtSigned(tk.pct, 2, "%") + '</td></tr>';
-        }).join("") + '</tbody></table>';
-    } else {
-      topEl.innerHTML = '<div class="empty-state">Top live tick moves populate as stream prints arrive</div>';
+  const LIVE_ROWS = 12;
+  function ensureRows(el, n, cols, head) {
+    if (el.dataset.fixed === "1") return;
+    el.dataset.fixed = "1";
+    let rows = "";
+    for (let i = 0; i < n; i++) rows += "<tr>" + cols.map(c => '<td class="' + c + '">—</td>').join("") + "</tr>";
+    el.innerHTML = '<table class="t fixedrows"><thead><tr>' + head + "</tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function pushLiveRow(row) {
+    state.liveRows.unshift(row);
+    if (state.liveRows.length > LIVE_ROWS) state.liveRows.length = LIVE_ROWS;
+  }
+  // Trades, Live: multi-ticker stream updates in fixed rows (no scroll jump)
+  function renderLiveTrades() {
+    const el = $("tradesLive");
+    if (!el) return;
+    if (!state.liveRows.length) {
+      if (el.dataset.fixed !== "empty") { el.dataset.fixed = "empty"; el.innerHTML = '<div class="empty-state">Awaiting live stream ticks...</div>'; }
+      return;
+    }
+    if (el.dataset.fixed === "empty") el.dataset.fixed = "";
+    ensureRows(el, LIVE_ROWS, ["l mut", "l w", "", "", ""], '<th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Delta</th><th>Size</th>');
+    const trs = el.querySelectorAll("tbody tr");
+    for (let i = 0; i < LIVE_ROWS; i++) {
+      const tr = trs[i], r = state.liveRows[i];
+      if (!tr) continue;
+      const tds = tr.children;
+      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; for (const td of tds) td.textContent = "—"; } continue; }
+      const key = r.sym + "|" + r.t + "|" + r.p;
+      if (tr.dataset.k === key) continue;
+      tr.dataset.k = key;
+      const d = decFor(r.sym);
+      const c = r.dir > 0 ? "up" : r.dir < 0 ? "dn" : "mut";
+      tds[0].textContent = fmtTime(r.t);
+      tds[1].textContent = r.sym.replace(/^IND:/, "") + (r.sym.startsWith("IND:") ? " IND" : "");
+      tds[2].textContent = fmtPx(r.p, d); tds[2].className = c;
+      tds[3].textContent = num(r.prev) ? fmtSigned(r.p - r.prev, d) : "—"; tds[3].className = c;
+      tds[4].textContent = num(r.sz) ? (r.sz >= 100 ? fmtPx(r.sz, 0) : String(+r.sz.toFixed(4))) : "—";
+      flashEl(tds[2], r.dir);
     }
   }
 
+  const TOP_ROWS = 10;
+  function renderTopTrades() {
+    const el = $("tradesTop");
+    if (!el) return;
+    const cell = el.closest(".cell");
+    const hd = cell && cell.querySelector("h2 small");
+    if (hd) {
+      if (!hd.querySelector("select")) {
+        hd.innerHTML = 'sized prints ≥ <select id="bigMin" aria-label="Minimum trade value"><option value="10000">$10K</option><option value="25000">$25K</option><option value="50000">$50K</option><option value="100000">$100K</option><option value="250000">$250K</option></select>';
+        const sel = hd.querySelector("select");
+        sel.value = String(state.bigMin);
+        sel.addEventListener("change", () => { state.bigMin = +sel.value || 25000; renderTopTrades(); });
+      }
+    }
+    const rows = state.bigRows.filter(r => r.usd >= state.bigMin).sort((x, y) => y.usd - x.usd).slice(0, TOP_ROWS);
+    if (!rows.length) {
+      const msg = state.bigRows.length
+        ? "No sized prints ≥ $" + (state.bigMin / 1000) + "K yet this session"
+        : "Awaiting sized prints from the live stream (sizes arrive only while the stream is live)";
+      if (el.dataset.fixed !== "empty") { el.dataset.fixed = "empty"; el.innerHTML = '<div class="empty-state"></div>'; }
+      const d = el.querySelector(".empty-state");
+      if (d && d.textContent !== msg) d.textContent = msg;
+      return;
+    }
+    if (el.dataset.fixed === "empty") el.dataset.fixed = "";
+    ensureRows(el, TOP_ROWS, ["l mut", "l w", "", "", ""], '<th class="l">Time</th><th class="l">Stock</th><th>Price</th><th>Size</th><th>Value</th>');
+    const trs = el.querySelectorAll("tbody tr");
+    for (let i = 0; i < TOP_ROWS; i++) {
+      const tr = trs[i], r = rows[i];
+      if (!tr) continue;
+      const tds = tr.children;
+      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; for (const td of tds) td.textContent = "—"; } continue; }
+      const key = r.sym + "|" + r.t + "|" + r.usd;
+      if (tr.dataset.k === key) continue;
+      tr.dataset.k = key;
+      tds[0].textContent = fmtTime(r.t);
+      tds[1].textContent = r.sym;
+      tds[2].textContent = fmtPx(r.p, decFor(r.sym));
+      tds[3].textContent = r.sz >= 100 ? fmtPx(r.sz, 0) : String(+r.sz.toFixed(4));
+      tds[4].textContent = "$" + (r.usd >= 1e6 ? (r.usd / 1e6).toFixed(2) + "M" : Math.round(r.usd / 1000) + "K");
+    }
+  }
+
+  function renderVolumeProfile(pr, dec) {
+    const canvas = $("vapChart");
+    if (!canvas) return;
+    const par = canvas.parentElement;
+    const w = Math.max(200, par.clientWidth);
+    const h = Math.max(60, par.clientHeight);
+    const dpr = global.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+    $("vapTitle").innerHTML = 'Volume at Price · ' + esc(pr.day.slice(5)) + (pr.rth ? " RTH" : "") +
+      ' <span class="fc fc-partial" title="One trading venue, not consolidated volume">PARTIAL VENUE VOLUME</span>' +
+      ' <small class="mut">as of ' + esc(etStamp(pr.asOf)) + '</small>' +
+      ' <small><b style="color:#ff4a3d">POC ' + fmtPx(pr.pocPx, dec) + '</b> · <b style="color:#49c8f5">VWAP ' + fmtPx(pr.vwap, dec) + '</b> · <b style="color:#ffa028">VA ' + fmtPx(pr.val, dec) + '–' + fmtPx(pr.vah, dec) + '</b></small>';
+    const padL = 8, padR = 62, padT = 6, padB = 16;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const maxT = Math.max(...pr.bins) || 1;
+    const xOf = px => padL + ((px - pr.lo) / ((pr.hi - pr.lo) || 1)) * pw;
+    // 70% value area shading
+    ctx.fillStyle = "rgba(255, 160, 40, 0.10)";
+    ctx.fillRect(xOf(pr.val), padT, Math.max(1, xOf(pr.vah) - xOf(pr.val)), ph);
+    const bw = pw / pr.N;
+    for (let i = 0; i < pr.N; i++) {
+      const x = padL + i * bw + 1, wBar = Math.max(2, bw - 3);
+      const hUp = (pr.up[i] / maxT) * ph, hDn = (pr.dn[i] / maxT) * ph;
+      if (i === pr.poc) {
+        ctx.fillStyle = "#e8202e";
+        ctx.fillRect(x, padT + ph - (hUp + hDn), wBar, hUp + hDn);
+      } else {
+        ctx.fillStyle = "#ffe93b";
+        ctx.fillRect(x, padT + ph - hUp, wBar, hUp);
+        ctx.fillStyle = "#3f8cff";
+        ctx.fillRect(x, padT + ph - hUp - hDn, wBar, hDn);
+      }
+    }
+    const q = getQuote(state.sym);
+    const last = q && num(q.last) ? q.last : null;
+    const marks = [
+      { px: pr.pocPx, col: "#ff4a3d", lbl: "POC " + fmtPx(pr.pocPx, dec) },
+      { px: pr.vwap, col: "#49c8f5", lbl: "VWAP " + fmtPx(pr.vwap, dec) },
+    ];
+    if (last) marks.push({ px: last, col: "#ffffff", lbl: "Last " + fmtPx(last, dec) });
+    ctx.font = "9.5px IBM Plex Mono, monospace";
+    marks.forEach((mk, i) => {
+      if (mk.px < pr.lo - pr.w || mk.px > pr.hi + pr.w) return;
+      const x = Math.round(xOf(mk.px)) + 0.5;
+      ctx.strokeStyle = mk.col; ctx.setLineDash(i === 2 ? [] : [3, 3]);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+    ctx.fillStyle = "rgba(0,0,0,0.82)";
+    ctx.fillRect(0, padT + ph + 1, w, h - padT - ph - 1);
+    // Price axis along the bottom of the plot
+    ctx.fillStyle = "#d5dbe0";
+    ctx.font = "9.5px IBM Plex Mono, monospace";
+    for (let t = 0; t < 4; t++) {
+      const f = t / 3;
+      ctx.textAlign = t === 0 ? "left" : (t === 3 ? "right" : "center");
+      const tx = padL + pw * f;
+      const tw = ctx.measureText(fmtPx(pr.lo + (pr.hi - pr.lo) * f, dec)).width;
+      const bx = t === 0 ? tx : (t === 3 ? tx - tw : tx - tw / 2);
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(bx - 2, padT + 1, tw + 4, 12);
+      ctx.fillStyle = "#d5dbe0";
+      ctx.fillText(fmtPx(pr.lo + (pr.hi - pr.lo) * f, dec), tx, padT + 11);
+    }
+  }
   function renderVapHistogram(bars, dec) {
     const canvas = $("vapChart");
     if (!canvas) return;
     const rect = canvas.parentElement.getBoundingClientRect();
     const w = Math.max(200, Math.floor(rect.width));
-    const h = Math.max(120, Math.floor(rect.height));
+    const h = Math.max(60, Math.floor(rect.height));
     const dpr = global.devicePixelRatio || 1;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -800,55 +1226,193 @@
     $("mvLose").innerHTML = mk(losers);
   }
 
-  // ---- Right Tab 4: Replay (real historical stats, zero fabricated claims) ----
-  function renderReplay() {
-    const series = state.seriesCache[state.sym];
-    const daily = series && Array.isArray(series.d) ? series.d : [];
-    const cards = $("repCards");
-    const canvas = $("repChart");
-    if (!daily.length) {
-      cards.innerHTML = '<div class="rep-card" style="grid-column:1/-1"><small>Status</small><b>No daily bar history for ' + esc(state.sym) + '</b></div>';
-      return;
+
+  // ---- Right Tab 4: Strategy Replay (client-side, real historical bars, simulated) ----
+  const rp = { result: null, key: "" };
+
+  function rpBars(sym, src) {
+    if (src === "5m") {
+      const pv = pvBars(sym);
+      if (pv.length) return { bars: pv.map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], lbl: etDay(b[0]).slice(5) + " " + fmtHm(b[0]) })), kind: "5m", partial: true };
+      const series = state.seriesCache[sym];
+      const i = series && Array.isArray(series.i) ? series.i : [];
+      if (i.length) return { bars: i.map(b => { const t = b[0] > 1e12 ? b[0] / 1000 : b[0]; return { t, o: b[1], h: b[2], l: b[3], c: b[4], lbl: etDay(t).slice(5) + " " + fmtHm(t) }; }), kind: "5m", partial: false };
+      return { bars: [], kind: "5m", partial: false };
     }
-    const sl = daily.slice(-252);
-    let peak = -Infinity, maxDd = 0, upDays = 0, best = -Infinity, worst = Infinity, rangeSum = 0;
-    const rets = [];
-    const dds = [];
-    for (let i = 0; i < sl.length; i++) {
-      const [, o, h, l, c] = sl[i];
-      if (c > peak) peak = c;
-      const dd = peak > 0 ? ((c - peak) / peak) * 100 : 0;
-      dds.push(dd);
-      if (dd < maxDd) maxDd = dd;
-      if (l > 0) rangeSum += ((h - l) / l) * 100;
-      if (i > 0 && sl[i - 1][4] > 0) {
-        const r = (c / sl[i - 1][4] - 1) * 100;
-        rets.push(r);
-        if (r > 0) upDays++;
-        if (r > best) best = r;
-        if (r < worst) worst = r;
+    const series = state.seriesCache[sym];
+    const d = series && Array.isArray(series.d) ? series.d : [];
+    return { bars: d.slice(-252).map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], lbl: String(b[0]) })), kind: "daily", partial: false };
+  }
+
+  function smaAt(c, n, i) { if (i + 1 < n) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += c[k]; return s / n; }
+  function rsiSeries(c, n) {
+    const out = new Array(c.length).fill(null);
+    if (c.length <= n) return out;
+    let g = 0, l = 0;
+    for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; }
+    g /= n; l /= n;
+    out[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    for (let i = n + 1; i < c.length; i++) {
+      const d = c[i] - c[i - 1];
+      g = (g * (n - 1) + Math.max(0, d)) / n;
+      l = (l * (n - 1) + Math.max(0, -d)) / n;
+      out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    }
+    return out;
+  }
+
+  // Signals computed on bar i close; fills at bar i+1 open, so no look-ahead.
+  function runStrategy(bars, cfg) {
+    const c = bars.map(b => b.c);
+    const n = bars.length;
+    const cost = (cfg.feeBps + cfg.slipBps) / 10000;
+    const want = new Array(n).fill(null); // desired position after close of i
+    let warm = 0;
+    if (cfg.rule === "sma") {
+      if (cfg.fast >= cfg.slow) return { bad: "Fast length must be shorter than slow length" };
+      warm = cfg.slow;
+      for (let i = 0; i < n; i++) {
+        const f = smaAt(c, cfg.fast, i), s = smaAt(c, cfg.slow, i);
+        want[i] = f == null || s == null ? 0 : (f > s ? 1 : 0);
+      }
+    } else if (cfg.rule === "rsi") {
+      warm = cfg.rsiLen + 1;
+      const r = rsiSeries(c, cfg.rsiLen);
+      let pos = 0;
+      for (let i = 0; i < n; i++) {
+        if (r[i] != null) {
+          if (!pos && r[i] < cfg.rsiLo) pos = 1;
+          else if (pos && r[i] > cfg.rsiHi) pos = 0;
+        }
+        want[i] = pos;
+      }
+    } else {
+      warm = Math.max(cfg.brkN, cfg.brkX) + 1;
+      let pos = 0;
+      for (let i = 0; i < n; i++) {
+        if (i >= cfg.brkN && i >= cfg.brkX) {
+          let hh = -Infinity, ll = Infinity;
+          for (let k = i - cfg.brkN; k < i; k++) hh = Math.max(hh, bars[k].h);
+          for (let k = i - cfg.brkX; k < i; k++) ll = Math.min(ll, bars[k].l);
+          if (!pos && c[i] > hh) pos = 1;
+          else if (pos && c[i] < ll) pos = 0;
+        }
+        want[i] = pos;
       }
     }
-    const r20 = rets.slice(-20);
-    const mean20 = r20.reduce((a, b) => a + b, 0) / Math.max(1, r20.length);
-    const var20 = r20.reduce((a, b) => a + (b - mean20) * (b - mean20), 0) / Math.max(1, r20.length - 1);
-    const rv20 = Math.sqrt(var20) * Math.sqrt(252);
-    const q = getQuote(state.sym);
-    const maDist = q && num(q.last) && num(q.ma50) && q.ma50 > 0 ? ((q.last / q.ma50) - 1) * 100 : null;
-    const pos52 = q && num(q.last) && num(q.hi52) && num(q.lo52) && q.hi52 > q.lo52
-      ? ((q.last - q.lo52) / (q.hi52 - q.lo52)) * 100 : null;
+    if (n < warm + 10) return { insufficient: true, need: warm + 10, have: n };
+    const start = warm; // first bar where signals are valid
+    let cash = cfg.cash, units = 0, pos = 0, fees = 0, entry = null;
+    const eq = [], trades = [];
+    // Buy-and-hold over the same window, same costs
+    const bhUnits = (cfg.cash * (1 - cost)) / bars[start].o;
+    const bhFees = cfg.cash * cost;
+    const bh = [];
+    for (let i = start; i < n; i++) {
+      if (i > start) {
+        const target = want[i - 1];
+        const px = bars[i].o;
+        if (target === 1 && !pos) {
+          const fee = cash * cost;
+          units = (cash - fee) / px; fees += fee; cash = 0; pos = 1;
+          entry = { i, px, t: bars[i].lbl, fee };
+        } else if (target === 0 && pos) {
+          const gross = units * px, fee = gross * cost;
+          fees += fee; cash = gross - fee;
+          trades.push({ inT: entry.t, inPx: entry.px, outT: bars[i].lbl, outPx: px, ret: (cash / (entry.units0 || 1) - 1) * 100, pnl: cash - entry.cost0, fees: entry.fee + fee, open: false });
+          units = 0; pos = 0; entry = null;
+        }
+        if (entry && !entry.units0) { entry.units0 = units * px + entry.fee; entry.cost0 = entry.units0; }
+      }
+      eq.push(cash + units * c[i]);
+      bh.push(bhUnits * c[i]);
+    }
+    if (pos && entry) {
+      const px = c[n - 1], gross = units * px, fee = gross * cost;
+      const net = gross - fee;
+      trades.push({ inT: entry.t, inPx: entry.px, outT: bars[n - 1].lbl + " (open)", outPx: px, ret: (net / entry.cost0 - 1) * 100, pnl: net - entry.cost0, fees: entry.fee + fee, open: true });
+      eq[eq.length - 1] = net;
+    }
+    const bhExitFee = bh[bh.length - 1] * cost;
+    bh[bh.length - 1] -= bhExitFee;
+    const mdd = arr => { let pk = -Infinity, m = 0; for (const v of arr) { if (v > pk) pk = v; const d = pk > 0 ? (v / pk - 1) * 100 : 0; if (d < m) m = d; } return m; };
+    const closed = trades;
+    const wins = closed.filter(t => t.pnl > 0).length;
+    return {
+      eq, bh, trades, fees: fees + (pos ? 0 : 0),
+      ret: (eq[eq.length - 1] / cfg.cash - 1) * 100,
+      bhRet: (bh[bh.length - 1] / cfg.cash - 1) * 100,
+      mdd: mdd(eq), bhMdd: mdd(bh),
+      winRate: closed.length ? (wins / closed.length) * 100 : null,
+      n: closed.length,
+      bhFees: bhFees + bhExitFee,
+      startLbl: bars[start].lbl, endLbl: bars[n - 1].lbl, bars: n - start,
+    };
+  }
 
+  function rpCfg() {
+    const v = (id, d) => { const x = parseFloat($(id).value); return isFinite(x) ? x : d; };
+    return {
+      rule: $("rpRule").value, src: $("rpSrc").value,
+      fast: Math.max(2, Math.round(v("rpFast", 10))), slow: Math.max(3, Math.round(v("rpSlow", 30))),
+      rsiLen: Math.max(2, Math.round(v("rpRsiLen", 14))), rsiLo: v("rpRsiLo", 30), rsiHi: v("rpRsiHi", 55),
+      brkN: Math.max(2, Math.round(v("rpBrkN", 20))), brkX: Math.max(2, Math.round(v("rpBrkX", 10))),
+      feeBps: Math.max(0, v("rpFee", 1)), slipBps: Math.max(0, v("rpSlip", 2)), cash: Math.max(100, v("rpCash", 10000)),
+    };
+  }
+
+  function renderReplay() {
+    const sym = state.sym;
+    $("rpSym").textContent = sym.replace(/^IND:/, "");
+    document.querySelectorAll("#rpForm .rp-p").forEach(l => { l.hidden = l.dataset.for !== $("rpRule").value; });
+    const cfg = rpCfg();
+    const src = rpBars(sym, cfg.src);
+    const cards = $("repCards"), log = $("rpLog"), canvas = $("repChart");
+    const feed = $("rpFeed");
+    feed.textContent = src.kind === "5m" ? (src.partial ? "PARTIAL VENUE" : "DELAYED") : "DELAYED";
+    feed.className = "fc " + (src.kind === "5m" && src.partial ? "fc-partial" : "fc-delayed");
+    const clear = msg => {
+      cards.innerHTML = '<div class="rep-card rp-empty" style="grid-column:1/-1"><small>Status</small><b>' + esc(msg) + "</b></div>";
+      log.innerHTML = "";
+      $("rpSpan").textContent = src.bars.length ? (src.bars.length + " bars") : "";
+      const ctx = canvas.getContext("2d");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(240, rect.width); canvas.height = Math.max(120, rect.height);
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      rp.result = null;
+    };
+    if (sym.startsWith("IND:")) { clear("Insufficient real bars for replay"); renderReplayStats(); return; }
+    const res = runStrategy(src.bars, cfg);
+    if (!src.bars.length || res.insufficient) {
+      clear("Insufficient real bars for replay" + (src.bars.length ? " (" + res.have + " " + src.kind + " bars, need " + res.need + ")" : " (no " + src.kind + " bars for " + sym + ")"));
+      renderReplayStats();
+      return;
+    }
+    if (res.bad) { clear(res.bad); renderReplayStats(); return; }
+    rp.result = res;
+    $("rpSpan").textContent = res.bars + " " + src.kind + " bars · " + res.startLbl + " → " + res.endLbl;
+    const cls = v => (v > 0 ? "up" : v < 0 ? "dn" : "");
+    const delta = res.ret - res.bhRet;
     cards.innerHTML =
-      '<div class="rep-card"><small>1Y Max Drawdown</small><b class="dn">' + fmtSigned(maxDd, 2, "%") + '</b></div>' +
-      '<div class="rep-card"><small>20D Realized Vol</small><b>' + fmtPx(rv20, 1) + '%</b></div>' +
-      '<div class="rep-card"><small>Avg Daily Range</small><b>' + fmtPx(rangeSum / sl.length, 2) + '%</b></div>' +
-      '<div class="rep-card"><small>Up Days (' + rets.length + 'd)</small><b>' + fmtPx((upDays / Math.max(1, rets.length)) * 100, 1) + '%</b></div>' +
-      '<div class="rep-card"><small>Best Day (1Y)</small><b class="up">' + fmtSigned(best, 2, "%") + '</b></div>' +
-      '<div class="rep-card"><small>Worst Day (1Y)</small><b class="dn">' + fmtSigned(worst, 2, "%") + '</b></div>' +
-      '<div class="rep-card"><small>vs 50D MA</small><b class="' + (num(maDist) && maDist >= 0 ? "up" : "dn") + '">' + fmtSigned(maDist, 2, "%") + '</b></div>' +
-      '<div class="rep-card"><small>52W Range Pos</small><b>' + (num(pos52) ? fmtPx(pos52, 0) + "%" : "—") + '</b></div>';
+      '<div class="rep-card"><small>Strategy Return</small><b class="' + cls(res.ret) + '">' + fmtSigned(res.ret, 2, "%") + "</b></div>" +
+      '<div class="rep-card"><small>Buy &amp; Hold Return</small><b class="' + cls(res.bhRet) + '">' + fmtSigned(res.bhRet, 2, "%") + "</b></div>" +
+      '<div class="rep-card"><small>Net vs B&amp;H</small><b class="' + cls(delta) + '">' + fmtSigned(delta, 2, " pts") + "</b></div>" +
+      '<div class="rep-card"><small>Strategy Max DD</small><b class="dn">' + fmtSigned(res.mdd, 2, "%") + "</b></div>" +
+      '<div class="rep-card"><small>B&amp;H Max DD</small><b class="dn">' + fmtSigned(res.bhMdd, 2, "%") + "</b></div>" +
+      '<div class="rep-card"><small>Win Rate</small><b>' + (res.winRate == null ? "—" : fmtPx(res.winRate, 1) + "%") + "</b></div>" +
+      '<div class="rep-card"><small>Trades</small><b>' + res.n + "</b></div>" +
+      '<div class="rep-card"><small>Costs Paid (fees+slip)</small><b>$' + fmtPx(res.fees, 2) + "</b></div>";
+    log.innerHTML = res.trades.length
+      ? '<table class="t"><thead><tr><th class="l">#</th><th class="l">Entry</th><th>Entry Px</th><th class="l">Exit</th><th>Exit Px</th><th>Return</th><th>P/L $</th></tr></thead><tbody>' +
+        res.trades.slice(-40).map((t, i) => '<tr><td class="l mut">' + (i + 1) + '</td><td class="l">' + esc(t.inT) + "</td><td>" + fmtPx(t.inPx, decFor(sym)) + '</td><td class="l">' + esc(t.outT) + "</td><td>" + fmtPx(t.outPx, decFor(sym)) + '</td><td class="' + cls(t.ret) + '">' + fmtSigned(t.ret, 2, "%") + '</td><td class="' + cls(t.pnl) + '">' + fmtSigned(t.pnl, 2) + "</td></tr>").join("") +
+        "</tbody></table>"
+      : '<div class="empty-state" style="height:auto;padding:8px">No rule entries in this window</div>';
+    drawReplayChart(res, sym, cfg);
+    renderReplayStats();
+  }
 
-    // Drawdown curve canvas
+  function drawReplayChart(res, sym, cfg) {
+    const canvas = $("repChart");
     const rect = canvas.parentElement.getBoundingClientRect();
     const w = Math.max(240, Math.floor(rect.width)), h = Math.max(140, Math.floor(rect.height));
     const dpr = global.devicePixelRatio || 1;
@@ -856,28 +1420,56 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
-    const padL = 10, padR = 48, padT = 14, padB = 22;
+    const padL = 10, padR = 64, padT = 20, padB = 20;
     const pw = w - padL - padR, ph = h - padT - padB;
-    const floor = Math.min(-5, maxDd * 1.15);
-    const xOf = i => padL + (i / Math.max(1, dds.length - 1)) * pw;
-    const yOf = v => padT + (v / floor) * ph;
+    const all = res.eq.concat(res.bh, [cfg.cash]);
+    let hi = Math.max(...all), lo = Math.min(...all);
+    const sp = (hi - lo) || 1; hi += sp * 0.06; lo -= sp * 0.06;
+    const n = res.eq.length;
+    const xOf = i => padL + (i / Math.max(1, n - 1)) * pw;
+    const yOf = v => padT + (1 - (v - lo) / (hi - lo)) * ph;
+    ctx.strokeStyle = "#23292f"; ctx.fillStyle = "#c5ced6"; ctx.font = "10px IBM Plex Mono, monospace"; ctx.textAlign = "left";
+    for (let g = 0; g <= 3; g++) {
+      const v = lo + ((hi - lo) * g) / 3, y = Math.round(yOf(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText("$" + Math.round(v).toLocaleString("en-US"), w - padR + 4, y + 3);
+    }
+    const line = (arr, col, wid) => {
+      ctx.beginPath(); arr.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.stroke();
+    };
+    line(res.bh, "#8f9aa6", 1.3);
+    line(res.eq, "#ffa028", 1.8);
+    ctx.font = "10.5px Verdana, sans-serif";
+    ctx.fillStyle = "#ffa028"; ctx.fillText("— Strategy", padL, 12);
+    ctx.fillStyle = "#8f9aa6"; ctx.fillText("— Buy & Hold", padL + 70, 12);
+    ctx.fillStyle = "#c5ced6"; ctx.fillText(sym + " · simulated, fees " + cfg.feeBps + " bps + slippage " + cfg.slipBps + " bps per side", padL + 150, 12);
+    ctx.fillStyle = "#b8c4d8"; ctx.font = "10px IBM Plex Mono, monospace";
+    ctx.textAlign = "left"; ctx.fillText(res.startLbl, padL, h - 6);
+    ctx.textAlign = "right"; ctx.fillText(res.endLbl, padL + pw, h - 6);
+  }
 
-    ctx.strokeStyle = "#23292f";
-    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(w - padR, padT); ctx.stroke();
-    ctx.beginPath();
-    dds.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.lineTo(xOf(dds.length - 1), padT); ctx.lineTo(padL, padT); ctx.closePath();
-    ctx.fillStyle = "rgba(255, 74, 61, 0.25)"; ctx.fill();
-
-    ctx.beginPath();
-    dds.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.strokeStyle = "#ff4a3d"; ctx.lineWidth = 1.5; ctx.stroke();
-
-    ctx.fillStyle = "#c5ced6"; ctx.font = "10px IBM Plex Mono, monospace"; ctx.textAlign = "left";
-    ctx.fillText("0%", w - padR + 5, padT + 4);
-    ctx.fillText(floor.toFixed(0) + "%", w - padR + 5, padT + ph + 3);
-    ctx.fillStyle = "#ffa028";
-    ctx.fillText(state.sym + " 1Y Drawdown Curve (real daily closes)", padL, h - 6);
+  // Existing 1Y historical stats, kept under a collapsed section
+  function renderReplayStats() {
+    const host = $("rpStats");
+    if (!host) return;
+    const series = state.seriesCache[state.sym];
+    const daily = series && Array.isArray(series.d) ? series.d : [];
+    if (!daily.length) { host.innerHTML = '<div class="rep-card"><small>Status</small><b>No daily bar history for ' + esc(state.sym) + "</b></div>"; return; }
+    const sl = daily.slice(-252);
+    let peak = -Infinity, maxDd = 0, upDays = 0;
+    const rets = [];
+    for (let i = 0; i < sl.length; i++) {
+      const c = sl[i][4];
+      if (c > peak) peak = c;
+      const dd = peak > 0 ? ((c - peak) / peak) * 100 : 0;
+      if (dd < maxDd) maxDd = dd;
+      if (i > 0 && sl[i - 1][4] > 0) { const r = (c / sl[i - 1][4] - 1) * 100; rets.push(r); if (r > 0) upDays++; }
+    }
+    host.innerHTML =
+      '<div class="rep-card"><small>1Y Max Drawdown</small><b class="dn">' + fmtSigned(maxDd, 2, "%") + "</b></div>" +
+      '<div class="rep-card"><small>Up Days (' + rets.length + 'd)</small><b>' + fmtPx((upDays / Math.max(1, rets.length)) * 100, 1) + "%</b></div>" +
+      '<div class="rep-card"><small>Daily Bars</small><b>' + sl.length + "</b></div>";
   }
 
   // ---- Right Tab 5: News & Filings ----
@@ -885,10 +1477,10 @@
     const nSt = REG.newsroom.status();
     const sSt = REG.secFilings.status();
     $("newsSlots").innerHTML =
-      '<div class="news-slot"><h3><span>Public Headline Wire</span><span class="fc fc-delayed">' + esc(REG.newsroom.badgeLabel) + '</span></h3>' +
-      '<p>' + esc(nSt.label) + '. Pluggable adapter is wired and ready once attribution policy is cleared.</p></div>' +
+      '<div class="news-slot"><h3><span>Wire 1</span><span class="fc fc-delayed">' + esc(REG.newsroom.badgeLabel) + '</span></h3>' +
+      '<p>' + esc(nSt.label) + '. Headlines render under Wire 1 with no publisher names or outbound links.</p></div>' +
       '<div class="news-slot"><h3><span>Corporate Filings &amp; Insider Reports</span><span class="fc fc-official">' + esc(REG.secFilings.badgeLabel) + '</span></h3>' +
-      '<p>' + esc(sSt.label) + '. Scheduled sync will populate Form 4, 13F, and 8-K items here.</p></div>';
+      '<p>' + esc(sSt.label) + '. Scheduled sync will populate Form 4, 13F, and 8-K items with direct public-record links.</p></div>';
   }
 
   // ---- Right Tab 6: Market Check ----
@@ -945,6 +1537,77 @@
         '<span class="mc-desc">Last ' + fmtPx(btc && btc.last, 0) + ' vs 52W high ' + fmtPx(btc && btc.hi52, 0) + '.</span></div>';
   }
 
+
+  // ---- Analyst Desk (deterministic adapter, real on-screen numbers only) ----
+  function analystContext() {
+    const sym = state.sym;
+    const q = getQuote(sym);
+    const snap = REG.snapshotJson.snapshot();
+    const base = snap.quotes[sym] || {};
+    const dec = decFor(sym);
+    const series = state.seriesCache[sym];
+    const pv = pvBars(sym);
+    const intra = pv.length ? latestSession(pv) : (series && Array.isArray(series.i) ? series.i : []);
+    const daily = series && Array.isArray(series.d) ? series.d : [];
+    const src = intra.length ? intra : daily;
+    const st = src.length ? calcWindowStats(src, pv.length ? intra.length : (intra.length ? 78 : 5)) : null;
+    const prof = profileFor(sym);
+    const vix = getQuote("VIX");
+    const syms = [...new Set([...GROUPS.stocks, ...GROUPS.indices, ...GROUPS.crypto])];
+    let adv = 0, decn = 0;
+    syms.forEach(s => { const x = getQuote(s); if (x && num(x.d1)) { if (x.d1 > 0) adv++; else if (x.d1 < 0) decn++; } });
+    const fc = q ? (FEED_META[q.feedClass] || FEED_META.delayed) : null;
+    return {
+      sym: sym.replace(/^IND:/, ""), dec,
+      last: q && num(q.last) ? q.last : null,
+      prev: q && num(q.prev) ? q.prev : null,
+      d1: q && num(q.d1) ? q.d1 : null,
+      w1: num(base.w1) ? base.w1 : null,
+      m3: num(base.m3) ? base.m3 : null,
+      hi52: q && num(q.hi52) ? q.hi52 : null,
+      lo52: q && num(q.lo52) ? q.lo52 : null,
+      ma50: q && num(q.ma50) ? q.ma50 : null,
+      vwap: prof ? prof.vwap : (st ? st.vwap : null),
+      vwapLabel: prof ? "partial-venue VWAP" : (st && st.hasVol ? "VWAP" : "average price"),
+      poc: prof ? prof.pocPx : null,
+      pocLabel: prof ? "PARTIAL VENUE VOLUME" : "",
+      range: st ? st.range : null,
+      std: st ? st.std : null,
+      bars: st ? st.bars : 0,
+      vix: vix && num(vix.last) ? vix.last : null,
+      vixD1: vix && num(vix.d1) ? vix.d1 : null,
+      adv, dec_: decn,
+      breadthPct: adv + decn > 0 ? (adv / (adv + decn)) * 100 : null,
+      feedBadge: fc ? fc.badge : (snap.loaded ? "NO SNAPSHOT" : "OFFLINE"),
+      asOf: q ? fmtTime(q.ts) + " ET" : "",
+      partialVol: !!prof,
+    };
+  }
+  function analystCardsHtml(res) {
+    const card = (title, cls, items) => '<div class="an-card ' + cls + '"><h3>' + title + '</h3><ul>' + items.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>";
+    return card("BULL", "an-bull", res.bull) + card("BEAR", "an-bear", res.bear) + card("RISK", "an-risk", res.risk);
+  }
+  function renderAnalyst() {
+    const ctx = analystContext();
+    const res = REG.analyst.analyze(ctx);
+    if ($("anSym")) {
+      $("anSym").textContent = ctx.sym;
+      $("anFeed").textContent = ctx.feedBadge;
+      $("anAsOf").textContent = ctx.asOf ? "as of " + ctx.asOf : "";
+      $("anTilt").textContent = res.tilt;
+      $("anCards").innerHTML = analystCardsHtml(res);
+    }
+  }
+  function renderAnalystStrip() {
+    const el = $("anStrip");
+    if (!el) return;
+    if (state.rightTab !== "summary") return;
+    const ctx = analystContext();
+    const res = REG.analyst.analyze(ctx);
+    el.innerHTML = '<div class="an-strip-h"><b>Analyst Desk · ' + esc(ctx.sym) + '</b> <span class="fc fc-delayed">RULE-BASED · $0</span> <span class="an-tilt">' + esc(res.tilt) + '</span> <button type="button" data-go-analyst>7) Analyst</button></div>' +
+      '<div class="an-grid">' + analystCardsHtml(res) + "</div>";
+  }
+
   // ---- Bottom Chrome: Tape, Alert Strip, Headlines Strip ----
   function renderTape() {
     const items = TAPE_SYMS.map(sym => {
@@ -984,7 +1647,7 @@
   function renderHeadlinesStrip() {
     const st = REG.newsroom.status();
     $("newsBar").innerHTML =
-      '<div class="nb-row"><span>WIRE</span><span>—</span><span>HEADLINES</span><span>' + esc(st.label) + '</span></div>' +
+      '<div class="nb-row"><span>WIRE 1</span><span>—</span><span>HEADLINES</span><span>' + esc(st.label) + '</span></div>' +
       '<div class="nb-row"><span>SEC</span><span>—</span><span>FILINGS</span><span>' + esc(REG.secFilings.status().label) + '</span></div>';
   }
 
@@ -1021,6 +1684,7 @@
     else if (state.rightTab === "replay") renderReplay();
     else if (state.rightTab === "news") renderNewsTab();
     else if (state.rightTab === "check") renderMarketCheck();
+    else if (state.rightTab === "analyst") renderAnalyst();
   }
 
   async function selectSymbol(sym, pushHist) {
@@ -1033,8 +1697,8 @@
         state.histIdx = state.history.length - 1;
       }
     }
-    // Switch monitor tab if symbol lives in another group
-    for (const [g, list] of Object.entries(GROUPS)) {
+    // Switch monitor tab if symbol lives in another group (stay on Watchlist when it holds the symbol)
+    if (!(state.monTab === "watchlist" && state.watchlist.includes(sym))) for (const [g, list] of Object.entries(GROUPS)) {
       if (list.includes(sym) && state.monTab !== g) {
         state.monTab = g;
         document.querySelectorAll("#monTabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.mon === g ? "true" : "false"));
@@ -1047,6 +1711,8 @@
       const s = await REG.snapshotJson.loadSeries(sym);
       if (s) state.seriesCache[sym] = s;
     }
+    await loadPartialBars(sym);
+    if (state.sym !== sym) return;
     renderQuoteHeaders();
     renderMainChart();
     renderActiveRight();
@@ -1059,6 +1725,9 @@
     if (cmd === "HELP" || cmd === "98") { $("helpDlg").showModal(); return; }
     if (cmd === "99" || cmd === "SOUND") { toggleSound(); return; }
     if (cmd === "96" || cmd === "RESET") { selectSymbol("SPY"); switchRightTab("summary"); showToast("Reset to SPY · Summary"); return; }
+    const wm = cmd.match(/^WATCH\s+(ADD|RM|REMOVE|DEL)\s+(.+)$/);
+    if (wm) { if (wm[1] === "ADD") watchAdd(wm[2]); else watchRemove(wm[2]); return; }
+    if (cmd === "WATCH" || cmd === "WATCHLIST") { setMonTab("watchlist"); return; }
     if (cmd === "97" || cmd === "ALERTS") { showToast("Alert threshold: >=0.25% live tick or >=1.5% session move"); return; }
     const tabMap = {
       "SUM": "summary", "SUMMARY": "summary", "VAP": "summary",
@@ -1067,6 +1736,7 @@
       "REPLAY": "replay", "HIST": "replay",
       "NEWS": "news", "SEC": "news",
       "CHECK": "check", "PANIC": "check", "MARKET": "check",
+      "ANALYST": "analyst", "BULL": "analyst",
     };
     if (tabMap[cmd]) { switchRightTab(tabMap[cmd]); showToast("View: " + tabMap[cmd].toUpperCase()); return; }
     if (state.rowMap[cmd]) { selectSymbol(state.rowMap[cmd]); return; }
@@ -1115,15 +1785,25 @@
 
     $("monTabs").addEventListener("click", e => {
       const btn = e.target.closest("button[data-mon]");
-      if (!btn) return;
-      state.monTab = btn.dataset.mon;
-      document.querySelectorAll("#monTabs button").forEach(b => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
-      buildMonitorRows();
+      if (btn) setMonTab(btn.dataset.mon);
     });
     $("monBody").addEventListener("click", e => {
+      const rm = e.target.closest("button[data-rm]");
+      if (rm) { watchRemove(rm.dataset.rm); return; }
       const tr = e.target.closest("tr[data-sym]");
       if (tr) selectSymbol(tr.dataset.sym);
     });
+    $("wlBar").addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = $("wlInput");
+      if (inp.value.trim()) watchAdd(inp.value);
+      inp.value = "";
+    });
+    $("wlCur").addEventListener("click", () => watchAdd(state.sym));
+    $("rpForm").addEventListener("submit", e => { e.preventDefault(); renderReplay(); });
+    $("rpRule").addEventListener("change", () => renderReplay());
+    $("rpSrc").addEventListener("change", () => renderReplay());
+    $("anStrip").addEventListener("click", e => { if (e.target.closest("[data-go-analyst]")) switchRightTab("analyst"); });
     $("rightTabs").addEventListener("click", e => {
       const btn = e.target.closest("button[data-tab]");
       if (btn) switchRightTab(btn.dataset.tab);
@@ -1169,6 +1849,18 @@
       state.hoverIdx = -1;
       renderMainChart();
     });
+    // Redraw canvases when their boxes change size (e.g. Analyst strip mounts after first paint)
+    if (global.ResizeObserver) {
+      let roT = null;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(roT);
+        roT = setTimeout(() => {
+          renderMainChart();
+          if (state.rightTab === "summary" || state.rightTab === "replay") renderActiveRight();
+        }, 80);
+      });
+      ["mainChart", "vapChart", "repChart"].forEach(id => { const c = $(id); if (c && c.parentElement) ro.observe(c.parentElement); });
+    }
     global.addEventListener("resize", () => {
       renderMainChart();
       if (state.rightTab === "summary" || state.rightTab === "replay") renderActiveRight();
@@ -1201,19 +1893,58 @@
         }
         if (state.liveTicks.length > 60) state.liveTicks.length = 60;
       }
+      if (ev.ticks && ev.ticks.length) {
+        for (const tk of ev.ticks) {
+          pushLiveRow({ sym: tk.sym, p: tk.p, prev: tk.prev, t: tk.t, dir: tk.dir, sz: tk.sz });
+          if (num(tk.sz) && tk.sz > 0) {
+            state.bigRows.push({ sym: tk.sym, p: tk.p, t: tk.t, sz: tk.sz, usd: tk.p * tk.sz });
+            if (state.bigRows.length > 400) state.bigRows.shift();
+          }
+        }
+      }
+      // Also record streamed price changes that arrive without a tick delta list (snap frames)
       renderQuoteHeaders();
       buildMonitorRows();
       renderTape();
+      flashTape(ev.ticks);
       renderAlertStrip();
-      renderActiveRight();
+      updateChartPill();
+      if (state.rightTab === "summary") { renderOrderBook(); renderLiveTrades(); renderTopTrades(); }
     });
 
-    REG.indicativePerps.subscribe(() => {
-      if (state.monTab === "overnight") buildMonitorRows();
+    // Real single-trade prints pr:[sym, price, ms, size] carried on the same single socket
+    if (REG.relay.subscribeRaw) REG.relay.subscribeRaw(m => {
+      if (!m || !Array.isArray(m.pr)) return;
+      let added = false;
+      for (const pr of m.pr) {
+        if (!Array.isArray(pr) || pr.length < 4) continue;
+        const sym = String(pr[0] || "").toUpperCase(), px = +pr[1], t = +pr[2], z = +pr[3];
+        if (!sym || !(px > 0) || !(z > 0)) continue;
+        const key = sym + "|" + px + "|" + t + "|" + z;
+        if (state.printSeen[key]) continue;
+        state.printSeen[key] = 1;
+        state.bigRows.push({ sym, p: px, t, sz: z, usd: px * z });
+        if (state.bigRows.length > 400) state.bigRows.shift();
+        added = true;
+      }
+      if (added && state.rightTab === "summary") renderTopTrades();
+    });
+
+    REG.indicativePerps.subscribe(ev => {
+      const qs = REG.indicativePerps.snapshot();
+      for (const k of Object.keys(qs)) {
+        const iq = qs[k];
+        const prev = state.indPrev[k];
+        if (prev && prev.p !== iq.p) pushLiveRow({ sym: k, p: iq.p, prev: prev.p, t: iq.t, dir: iq.p > prev.p ? 1 : -1, sz: null });
+        else if (!prev) pushLiveRow({ sym: k, p: iq.p, prev: null, t: iq.t, dir: 0, sz: null });
+        state.indPrev[k] = { p: iq.p };
+      }
+      buildMonitorRows();
       if (state.sym.startsWith("IND:")) {
         renderQuoteHeaders();
-        renderActiveRight();
+        updateChartPill();
       }
+      if (state.rightTab === "summary") { renderOrderBook(); renderLiveTrades(); }
     });
   }
 
@@ -1232,6 +1963,7 @@
     renderNewsTab();
 
     await REG.snapshotJson.connect();
+    state.watchlist = loadWatchlist();
     populateSymSelect();
     renderTape();
     renderAlertStrip();
