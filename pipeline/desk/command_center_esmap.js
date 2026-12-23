@@ -43,12 +43,11 @@ if(!box||!ES)return null;SYM=SYM||'ES';
 const cv=box.querySelector('canvas'),bUp=box.querySelector('.esc-up'),bDn=box.querySelector('.esc-dn');
 const COL={PIVOT:'#ff9f1a',FLIP:'#36c8e8','CALL W':'#21d158','PUT W':'#ff4a4a',MAGNET:'#e0b84a',DP:'#b07cff','EM HI':'#9a9a9a','EM LO':'#9a9a9a','WK HI':'#7d8799','WK LO':'#7d8799',HOD:'#e6e0cc',LOD:'#e6e0cc'};
 const PRI=['PIVOT','PLAN','FLIP','CALL W','PUT W','MAGNET','DP','EM HI','EM LO','WK HI','WK LO','HOD','LOD'];
-const px=ES.px;
 /* majors first: plan levels flagged minor (m:0) draw only when "Show minor levels" is on; the choice is remembered */
 const MK='attache.minorLevels',MG=ES.mg||2;
 let showMin=false;try{showMin=localStorage.getItem(MK)==='1'}catch(e){}
 if(tg){if(ES.lv.some(l=>l.m===0)){tg.checked=showMin}else tg.closest('label').hidden=true}
-const colOf=(t,p)=>t==='PLAN'?(p>px?'#ff6b6b':'#4fd67a'):(COL[t]||'#c9d3e6');
+const colOf=(t,p)=>t==='PLAN'?(p>ES.px?'#ff6b6b':'#4fd67a'):(COL[t]||'#c9d3e6');
 const num=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d==null?(v%1?2:0):d,maximumFractionDigits:d==null?2:d});
 const hlab=m=>{const h=Math.floor((m%1440)/60);return (h%12||12)+(h<12?'a':'p')};
 const tlab=m=>{m=m%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
@@ -79,7 +78,7 @@ function paint(){
   const pw=W-AX-PL,bw=pw-GUT,ph=H-PT2-PB,B=ES.bars,n=B.length;
   c.fillStyle='#000';c.fillRect(0,0,W,H);
   /* default zoom: the daily expected range plus the day's range around price */
-  let lo=px,hi=px;const add=v=>{if(v==null)return;lo=Math.min(lo,v);hi=Math.max(hi,v)};
+  const px=ES.px;let lo=px,hi=px;const add=v=>{if(v==null)return;lo=Math.min(lo,v);hi=Math.max(hi,v)};
   if(ES.em){add(ES.em[0]);add(ES.em[1])}
   if(ES.day){add(ES.day[0]);add(ES.day[1])}
   B.forEach(b=>{add(b[1]);add(b[2])});
@@ -141,7 +140,11 @@ function paint(){
     HIT.push({y,x0:tx-1,x1:tx+GUT-9,note:g.note});
   });
   /* axis tag for the last price (white) */
-  c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle='#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);c.fillStyle='#000';c.fillText(num(px,2),PL+pw+(narrow?2:4),yl);
+  c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle='#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);
+  /* live tick flash: green on an up tick, red on a down tick, fading out over ~0.5 s */
+  const fa=LV?flashA():0;if(fa>0){c.fillStyle=LV.flash.dir>0?'rgba(61,220,92,'+(0.6*fa).toFixed(3)+')':'rgba(255,77,77,'+(0.6*fa).toFixed(3)+')';c.fillRect(PL+pw+1,yl-6.5,AX-2,13)}
+  c.fillStyle='#000';c.fillText(num(px,2),PL+pw+(narrow?2:4),yl);
+  if(LV){box.dataset.esmapPx=String(px);box.dataset.esmapY=yl.toFixed(2);box.dataset.esmapState=LV.on?'live':'static';box.dataset.esmapBars=String(n);box.dataset.esmapLast=n?JSON.stringify(B[n-1]):'';box.dataset.esmapFlash=fa>0?(LV.flash.dir>0?'up':'down'):''}
   /* as-of stamp, top left */
   c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const lines=[];if(ES.stamp)lines.push(SYM+' · '+ES.stamp+' · PT');else lines.push(SYM);if(ES.quote)lines.push(ES.quote);const w1=Math.max(...lines.map(t=>c.measureText(t).width));c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,lines.length>1?(narrow?27:29):15);lines.forEach((t,i)=>{c.fillStyle=i?'#6b7487':'#8a93a6';c.fillText(t,PL+8,PT2+(i?(narrow?22:24):11))})}
   /* Last / High / Average / Low box (bottom left) */
@@ -156,6 +159,8 @@ function paint(){
   }
 }
 const HIT=[],expUp={v:false},expDn={v:false};
+let LV=null;const FLASH=520;
+function flashA(){if(!LV||!LV.flash.dir)return 0;const dt=Date.now()-LV.flash.at;return dt<0||dt>FLASH?0:1-dt/FLASH}
 /* key (inside the box, under the chart) */
 (function(){
   if(!keyEl)return;
@@ -179,6 +184,96 @@ paint();const r0=cv.getBoundingClientRect();lw=Math.round(r0.width);lh=Math.roun
 if(window.ResizeObserver)new ResizeObserver(again).observe(box);
 window.addEventListener('resize',again);window.addEventListener('load',again);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>paint());
+
+/* ES MAP live /ES price: follows the page's existing live-update event (no connection of its own). While /ES streams a live or
+   derived price, the last-price line, its axis tag and the latest 1-minute bar follow it; a price tagged "last", a stale or
+   cleared stream puts the chart back to exactly the values built by the refresh. */
+function wireLive(){
+  const BASE={px:ES.px,bars:ES.bars.map(b=>b.slice()),quote:ES.quote,day:ES.day?ES.day.slice():null};
+  const OLDER=/older session/.test(ES.stamp||'');
+  const STALE=20000;
+  const S={on:false,flash:{dir:0,at:0},lastT:null,liveBar:null,wall:0};LV=S;
+  let anim=0;
+  const num=x=>typeof x==='number'&&isFinite(x);
+  const repaint=()=>{G=groups();paint()};
+  function animate(){cancelAnimationFrame(anim);const step=()=>{paint();if(flashA()>0)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+  function restore(){
+    if(!S.on)return;
+    S.on=false;S.flash={dir:0,at:0};S.lastT=null;S.liveBar=null;S.wall=0;cancelAnimationFrame(anim);
+    ES.px=BASE.px;ES.bars=BASE.bars.map(b=>b.slice());ES.quote=BASE.quote;ES.day=BASE.day?BASE.day.slice():null;
+    repaint();
+  }
+  /* session minute index of a tick: minutes after the 9:30 ET open, only on the session day the chart shows */
+  const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  const sd=(ES.stamp||'').match(/(\d\d)\/(\d\d) session/);
+  function sessIdx(ms){
+    if(!sd||OLDER||!num(ms))return null;
+    try{
+      const o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).forEach(p=>o[p.type]=p.value);
+      if(MON[o.month]!==+sd[1]||+o.day!==+sd[2])return null;
+      return (+o.hour)*60+(+o.minute)-(9*60+30);
+    }catch(e){return null}
+  }
+  const r2=v=>Math.round(v*100)/100;
+  /* latest 1-minute bar: extend it inside its minute, open the next minute cleanly (gaps up to 30 min), never rewrite the
+     session after its last built minute (post-close ticks move only the price line) */
+  function bar(ms,p,hi,lo){
+    const B=ES.bars,idx=sessIdx(ms);if(idx==null||!B.length)return;
+    const lb=B[B.length-1];
+    if(idx===lb[0]){
+      lb[3]=p;lb[1]=Math.max(lb[1],num(hi)?hi:p,p);lb[2]=Math.min(lb[2],num(lo)?lo:p,p);
+    }else if(idx>lb[0]&&idx<=389&&idx-lb[0]<=30){
+      B.push([idx,Math.max(num(hi)?hi:p,p),Math.min(num(lo)?lo:p,p),p]);S.liveBar=idx;
+    }
+  }
+  function tick(p,ms,k,hi,lo){
+    if(!num(p))return;
+    p=r2(p);
+    if(k==='last'){restore();return}
+    if(num(ms)&&num(S.lastT)&&ms<S.lastT)return;
+    if(num(ms))S.lastT=ms;
+    S.wall=Date.now();
+    const prev=ES.px,was=S.on;
+    S.on=true;
+    bar(ms,p,hi,lo);
+    ES.px=p;
+    if(BASE.day)ES.day=[Math.min(BASE.day[0],p),Math.max(BASE.day[1],p)];
+    if(num(ms)){try{ES.quote='live '+new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'}catch(e){}}
+    let moved=false;
+    if(num(prev)&&prev!==p){S.flash={dir:p>prev?1:-1,at:Date.now()};moved=true}
+    repaint();
+    if(moved)animate();
+  }
+  function onSig(ev){
+    try{
+      const d=(ev&&ev.detail)||{},raw=d.raw;
+      /* a stale signal clears every few seconds even while /ES prices keep streaming: only restore once /ES itself went quiet */
+      if(d.type==='clear'){restore();return}
+      if((d.type==='tick'||d.type==='px')&&raw&&raw.s&&typeof raw.s==='object'){
+        const key=Object.keys(raw.s).find(x=>String(x).replace(/^\//,'').toUpperCase()==='ES');
+        const v=key?raw.s[key]:null;
+
+        if(v&&num(v.p))tick(v.p,num(v.t)?v.t:(num(raw.ts)?raw.ts:Date.now()),v.k);
+        else if(S.on)repaint();
+        if(raw.bars&&typeof raw.bars==='object'&&S.on){
+          const bk=Object.keys(raw.bars).find(x=>String(x).replace(/^\//,'').toUpperCase()==='ES');
+          const arr=bk?raw.bars[bk]:null;
+          if(Array.isArray(arr)&&v&&v.k!=='last')arr.forEach(b=>{if(Array.isArray(b)&&b.length>=5&&num(b[0]))bar(b[0],b[4],b[2],b[3])});
+        }
+        return;
+      }
+      if(d.type==='tick'&&raw&&String(raw.sym||'').replace(/^\//,'').toUpperCase()==='ES'){
+        const p=num(raw.p)?raw.p:num(raw.px)?raw.px:null;if(p!=null)tick(p,num(raw.ts)?raw.ts:Date.now(),raw.k);return;
+      }
+      if(!d.sig&&d.type!=='tick'&&d.type!=='px'){restore();return}
+      const l=d.sig&&d.sig.levels&&d.sig.levels.ES;
+      if(l&&num(l.p))tick(l.p,num(d.sig.ts)?d.sig.ts:Date.now(),l.k);
+    }catch(e){}
+  }
+  window.addEventListener('attache:sig',onSig);
+  setInterval(()=>{if(S.on&&Date.now()-S.wall>STALE)restore()},5000);
+}
+if(box.closest&&box.closest('#ladder')&&SYM==='ES')wireLive();
 return {sync(){const r=cv.getBoundingClientRect();if(r.width<2||r.height<2)return;let v=false;try{v=localStorage.getItem(MK)==='1'}catch(e){}if(v!==showMin){showMin=v;if(tg&&!tg.closest('label').hidden)tg.checked=v;G=groups();expUp.v=expDn.v=false}else if(drawnMin===showMin&&Math.round(r.width)===lw&&Math.round(r.height)===lh)return;paint()}};
 };
 (()=>{const box=document.querySelector('#ladder .esc');if(!box)return;let ES;try{ES=JSON.parse(document.getElementById('cc-esmap').textContent)}catch(e){return}
