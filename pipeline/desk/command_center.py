@@ -709,6 +709,41 @@ def live_chart_data(C, rows, px, plan_cur):
             "levels": btc_lv, "zones": [], "m1": btc_m1,
         }
 
+    # Extra symbol levels from already-loaded board / implied-move data for Level Radar (zero extra fetches)
+    radar_lv = {}
+    for s_key, gmap in (bd or {}).items():
+        uk = str(s_key).upper()
+        if uk in syms or not isinstance(gmap, dict):
+            continue
+        lv_out = []
+        for ex, g in sorted(gmap.items()):
+            if nxt and ex < nxt:
+                continue
+            for k, nm in (("call_wall", "Call wall"), ("put_wall", "Put wall"), ("magnet", "King node"), ("flip", "GEX flip")):
+                if g.get(k) is not None:
+                    try:
+                        lv_out.append({"p": round(float(g[k]), 2), "label": nm})
+                    except Exception:
+                        pass
+            break
+        if lv_out:
+            radar_lv[uk] = lv_out
+    if C.im_ok:
+        for s_key, iv in (im or {}).items():
+            uk = str(s_key).upper()
+            if uk in syms or not isinstance(iv, dict):
+                continue
+            dv = iv.get("daily") or {}
+            lv_out = radar_lv.setdefault(uk, [])
+            for k, nm in (("upper", "EM high"), ("lower", "EM low")):
+                if dv.get(k) is not None:
+                    try:
+                        lv_out.append({"p": round(float(dv[k]), 2), "label": nm})
+                    except Exception:
+                        pass
+            if not lv_out:
+                radar_lv.pop(uk, None)
+
     bias = C.S["bias"] or {}
     return {
         "order": [k for k in ("ES", "SPY", "QQQ", "BTC") if k in syms],
@@ -716,6 +751,7 @@ def live_chart_data(C, rows, px, plan_cur):
         "bias_label": str(bias.get("label") or "NEUTRAL").upper(),
         "bias_score": bias.get("score") if isinstance(bias.get("score"), (int, float)) else None,
         "syms": syms,
+        "radar_levels": radar_lv,
     }
 
 def ladder_svg(C, rows, px):
@@ -1013,13 +1049,14 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
     imx = {k: v for k, v in (S["im"] or {}).items() if k in ("generated_pt", "session_for", "week_expiry", "symbols")}
     lc_data = live_chart_data(C, rows, px, plan_cur)
     lc_btns = "".join(f'<button type="button" data-sym="{s}" class="{"on" if i == 0 else ""}" aria-pressed="{"true" if i == 0 else "false"}">{E(lc_data["syms"][s]["name"])}</button>' for i, s in enumerate(lc_data["order"]))
+    lc_a_opts = "".join(f'<option value="{s}">{E(lc_data["syms"][s]["name"])}</option>' for s in lc_data["order"])
     live_chart = f'''
 <div class="cc-lc" id="liveChart">
  <div class="lc-top">
   <span class="lc-brand">LIVE CHART</span>
   <div class="lc-sym" role="group" aria-label="Chart symbol">{lc_btns}</div>
   <div class="lc-read">
-   <span class="lc-live" data-lc="live" hidden><i></i>LIVE</span>
+   <span class="lc-live" data-lc="live" hidden><i></i><span data-lc="livetxt">LIVE</span><span class="lc-cd" data-lc="cd"></span></span>
    <span class="lc-px" data-lc="px">—</span>
    <span class="lc-last" data-lc="last" hidden>last</span>
    <span class="lc-pill mut" data-lc="bias">{E(lc_data["bias_label"])}</span>
@@ -1034,10 +1071,49 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
    <label><input type="checkbox" data-k="levels" checked> Key Levels</label>
    <label><input type="checkbox" data-k="orb" checked> 15m ORB</label>
    <label><input type="checkbox" data-k="zones" checked> Attaché Perches</label>
+   <label><input type="checkbox" data-k="tags" checked> Signal Tags</label>
+   <label><input type="checkbox" data-k="ma" checked> VWAP / 200 MA</label>
    <label><input type="checkbox" data-k="smt" checked> Session Sweep + SMT</label>
   </div>
+  <div class="lc-act">
+   <button type="button" class="lc-abtn" id="lcAlertBtn" aria-expanded="false" aria-controls="lcAlertDrawer">Alerts <span class="lc-acnt" id="lcAlertCnt" hidden>0</span></button>
+  </div>
  </div>
- <div class="lc-cvw"><canvas role="img" aria-label="Interactive live candlestick chart"></canvas></div>
+ <div class="lc-adrawer" id="lcAlertDrawer" hidden>
+  <div class="lc-adh">
+   <b>LEVEL ALERTS</b>
+   <span class="lc-adsub">Client-side · fires once on live cross/touch</span>
+   <div class="lc-adprefs">
+    <label><input type="checkbox" id="lcAlertSnd" checked> Sound</label>
+    <label><input type="checkbox" id="lcAlertDesk"> Desktop</label>
+    <button type="button" class="lc-aprev" id="lcAlertPrev">Ring alert</button>
+    <button type="button" class="lc-aclose" id="lcAlertClose" aria-label="Close alerts">×</button>
+   </div>
+  </div>
+  <form class="lc-aform" id="lcAlertForm">
+   <select id="lcAlertSym" aria-label="Alert symbol">{lc_a_opts}</select>
+   <input type="number" step="any" id="lcAlertPx" placeholder="Price" required aria-label="Alert price">
+   <select id="lcAlertMode" aria-label="Trigger mode">
+    <option value="touch">Touch</option>
+    <option value="above">Break above</option>
+    <option value="below">Break below</option>
+   </select>
+   <input type="text" id="lcAlertNote" maxlength="36" placeholder="Note (optional)" aria-label="Alert note">
+   <button type="submit" class="lc-aarm">Arm</button>
+  </form>
+  <div class="lc-astat" id="lcAlertStat" hidden></div>
+  <div class="lc-alist" id="lcAlertList"></div>
+ </div>
+ <div class="lc-radar" id="lcRadar" hidden>
+  <span class="lc-rlbl">CLOSEST TO A LEVEL</span>
+  <div class="lc-rchips" id="lcRadarChips"></div>
+ </div>
+ <div class="lc-rdet" id="lcRadarDet" hidden></div>
+ <div class="lc-atoast" id="lcAlertToast" hidden></div>
+ <div class="lc-cvw">
+  <button type="button" class="lc-sigban" id="lcSigBan" hidden></button>
+  <canvas role="img" aria-label="Interactive live candlestick chart"></canvas>
+ </div>
 </div>'''
     lc_tag = '<script id="cc-chart-d" type="application/json">' + json.dumps(lc_data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     em_tag = '<script id="cc-esmap" type="application/json">' + json.dumps(esmap_data(C, rows, px, plan_cur), ensure_ascii=False).replace("</", "<\\/") + "</script>"
