@@ -222,6 +222,7 @@
       const now = Date.now();
       for (const [raw, v] of Object.entries(map)) {
         if (!v || typeof v !== "object" || !num(v.p) || v.p <= 0) continue;
+        if (v.fc === "indicative" || v.k === "indicative" || raw.startsWith("IND:")) continue;
         const s = relayOf(raw);
         S[s] = { p: v.p, t: num(v.t) ? v.t : now, k: v.k === "last" ? "last" : (v.k === "derived" ? "derived" : "live"), rx: now };
       }

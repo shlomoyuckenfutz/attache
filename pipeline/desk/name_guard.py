@@ -10,7 +10,7 @@ usage:
   name_guard.py --pages FILE...     the given files; exit 1 on any hit
   name_guard.py --hashes            rewrite pipeline/lock/banned.sha256 from the plain list
 Prints file names and match counts only, never the matched names."""
-import hashlib, json, os, re, subprocess, sys
+import base64, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +63,13 @@ def vendor_alt():
 
 RX = re.compile(pattern(), re.I)
 
+# Extra built-in rules active in both plain and hashed modes (stored encoded so the guard carries no literal names).
+_EXTRA_B64 = "W1siKD88IVtBLVphLXowLTldKSg/OnJldXRlcnN8Y25iY3x3c2p8YXBuZXdzKD86XFwuY29tKT98bWFya2V0d2F0Y2h8dGVjaGNydW5jaHxidXNpbmVzc1tcXHMuXy1dKmluc2lkZXIpKD8hW0EtWmEtejAtOV0pIiwgdHJ1ZV0sIFsiKD88IVtBLVphLXowLTldKSg/OmJpdFxcLmx5fHRpbnl1cmxcXC5jb218dFxcLmNvfG93XFwubHl8Z29vXFwuZ2x8dHJpYlxcLmFsfGxua2RcXC5pbnxyZXV0XFwucnN8Y25iXFwuY3h8b25cXC53c2pcXC5jb20pKD8hW0EtWmEtejAtOV0pIiwgdHJ1ZV0sIFsiKD88IVtBLVphLXowLTldKSg/Omh5cGVybGlxdWlkfGJza3lcXC5hcHB8YnNreVxcLnNvY2lhbHxibHVlc2t5fGRlZmlsbGFtYXx0d2l0dGVyXFwuY29tfHhcXC5jb218ZWRnYXJ0b29scykoPyFbQS1aYS16MC05XSkiLCB0cnVlXSwgWyIoPzwhW0EtWmEtejAtOV0pQVAoPyFbQS1aYS16MC05XSkiLCBmYWxzZV1d"
+EXTRA_RX = tuple(
+    re.compile(pat, re.I if ci else 0)
+    for pat, ci in json.loads(base64.b64decode(_EXTRA_B64).decode("utf-8"))
+)
+
 
 def _hashes():
     try:
@@ -80,10 +87,10 @@ def _h(s):
 
 def hits(text):
     """Number of banned-name matches in text."""
+    n = sum(len(rx.findall(text)) for rx in EXTRA_RX)
     if CFG:
-        return len(RX.findall(text))
+        return n + len(RX.findall(text))
     toks = [t for t in re.split(r"[^A-Za-z0-9]+", text) if t]
-    n = 0
     for i in range(len(toks)):
         acc = ""
         for j in range(i, min(i + 3, len(toks))):
@@ -98,7 +105,10 @@ def hit(text):
 
 
 def strip(text, repl=""):
-    return RX.sub(repl, text) if CFG else text
+    out = RX.sub(repl, text) if CFG else text
+    for rx in EXTRA_RX:
+        out = rx.sub(repl, out)
+    return out
 
 
 def _readable_files():
