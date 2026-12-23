@@ -102,7 +102,7 @@ def bar(page, root):
     # No DESK tab — root redirects to command/
     # Tab order set by Everett 12/7: Terminal first, Study last (Indicators sits after Live Trades, 12/15).
     # 12/23: Attaché Fatui added as tab #1 ahead of Attaché Terminal (Everett approved).
-    tabs = [("fatui", LOCK + "ATTACHÉ FATUI", "fatui/"), ("terminal", LOCK + "ATTACHÉ TERMINAL", "terminal/"), ("command", "COMMAND CENTER", "command/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/"), ("daily", "DAILY", "daily/"), ("weekly", "WEEKLY", "weekly/"), ("exposure", "HEAT", "exposure/"), ("overnight", "OVERNIGHT", "overnight/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("indicators", "INDICATORS", "indicators/"), ("study", "STUDY", "study/")]
+    tabs = [("fatui", "ATTACHÉ FATUI", "fatui/"), ("terminal", "ATTACHÉ TERMINAL", "terminal/"), ("command", "COMMAND CENTER", "command/"), ("darkpool", "DARK POOL", "darkpool/"), ("gammamap", "GAMMA MAP", "gammamap/"), ("daily", "DAILY", "daily/"), ("weekly", "WEEKLY", "weekly/"), ("exposure", "HEAT", "exposure/"), ("overnight", "OVERNIGHT", "overnight/"), ("livetrades", "LIVE TRADES", "live-trades/"), ("indicators", "INDICATORS", "indicators/"), ("study", "STUDY", "study/")]
     cur = "study" if page in ("studylock", "study") else \
           "exposure" if page in ("exposurelock", "exposure") else \
           "darkpool" if page in ("darkpoollock", "darkpool") else \
