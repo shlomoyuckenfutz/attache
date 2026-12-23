@@ -1076,6 +1076,8 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
    <label><input type="checkbox" data-k="smt" checked> Session Sweep + SMT</label>
   </div>
   <div class="lc-act">
+   <button type="button" class="lc-mode" id="lcLvlMode" data-ch-levels aria-pressed="false" title="Toggle Key levels vs All levels">Key levels</button>
+   <button type="button" class="lc-mode" id="lcFitMode" data-ch-fit aria-pressed="false" title="Zoom out to fit distant levels">Fit levels</button>
    <button type="button" class="lc-abtn" id="lcAlertBtn" aria-expanded="false" aria-controls="lcAlertDrawer">Alerts <span class="lc-acnt" id="lcAlertCnt" hidden>0</span></button>
   </div>
  </div>
@@ -1111,7 +1113,10 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
  <div class="lc-rdet" id="lcRadarDet" hidden></div>
  <div class="lc-atoast" id="lcAlertToast" hidden></div>
  <div class="lc-cvw">
-  <button type="button" class="lc-sigban" id="lcSigBan" hidden></button>
+  <div class="lc-chead">
+   <div class="lc-ctitle"><span id="lcChartHead">ATTACHÉ</span><span class="lc-cohlc" id="lcChartOhlc"></span></div>
+   <button type="button" class="lc-sigban" id="lcSigBan" hidden></button>
+  </div>
   <canvas role="img" aria-label="Interactive live candlestick chart"></canvas>
  </div>
 </div>'''

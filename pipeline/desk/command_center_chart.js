@@ -12,15 +12,27 @@
     if (!SYMS.length) return;
 
     const C = {
-      bg: "#0d0f12",
-      grid: "#1b1f27",
-      axis: "#2a303c",
-      muted: "#8a93a6",
+      bg: "#090c11",
+      surface: "#0f131b",
+      surfaceElev: "#151b26",
+      grid: "rgba(148,163,184,0.055)",
+      axis: "rgba(148,163,184,0.14)",
+      axisText: "#647084",
+      muted: "#8592a6",
       bull: "#26a69a",
       bear: "#ef5350",
-      pivot: "#d9a441",
-      blue: "#5b8def",
-      white: "#e8ecf1",
+      res: "#f05a65",
+      sup: "#26b99a",
+      pivot: "#f0b90b",
+      ma: "#7d8fb3",
+      maAlt: "#8b88d8",
+      dp: "#9b7ed9",
+      blue: "#6d8fd8",
+      white: "#e6ebf4",
+      lastBg: "#f8fafc",
+      lastFg: "#090c11",
+      pillBg: "rgba(21,27,38,0.90)",
+      pillRing: "rgba(255,255,255,0.07)",
     };
     const BAR_MS = 300000;
     const FLASH_MS = 520;
@@ -573,8 +585,14 @@
 
     toggles.tags = true;
     toggles.ma = true;
+    toggles.allLevels = false;
+    toggles.fitLevels = false;
 
     // DOM elements
+    const elChartHead = document.getElementById("lcChartHead");
+    const elChartOhlc = document.getElementById("lcChartOhlc");
+    const elLvlMode = document.getElementById("lcLvlMode");
+    const elFitMode = document.getElementById("lcFitMode");
     const cv = root.querySelector("canvas");
     const symBtns = [...root.querySelectorAll(".lc-sym button")];
     const togInputs = [...root.querySelectorAll(".lc-tog input[data-k]")];
@@ -1035,6 +1053,16 @@
       g.closePath();
     }
 
+    function levelColor(l, stg) {
+      if (stg === "DP") return C.dp;
+      if (stg === "GEX" || stg === "KING") return C.pivot;
+      if (stg === "CW" || stg === "EMH") return C.res;
+      if (stg === "PW" || stg === "EML") return C.sup;
+      if (l.kind === "res") return C.res;
+      if (l.kind === "sup") return C.sup;
+      return C.pivot;
+    }
+
     function draw() {
       if (!cv) return;
       const parent = cv.parentElement;
@@ -1043,7 +1071,7 @@
       root.setAttribute("data-bars", String(state[active].candles.length));
       root.setAttribute("data-last-bar", String(state[active].candles.length ? state[active].candles[state[active].candles.length - 1].t : 0));
       const narrow = cssW < 580;
-      const cssH = narrow ? 370 : 490;
+      const cssH = narrow ? 376 : 492;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const pwPx = Math.round(cssW * dpr), phPx = Math.round(cssH * dpr);
       if (cv.width !== pwPx || cv.height !== phPx) {
@@ -1061,6 +1089,13 @@
       const W = cssW, H = cssH;
       const now = Date.now();
 
+      // Update dedicated chart header strip above canvas (keeps top of plot 100% unobstructed)
+      if (elChartHead) elChartHead.textContent = "ATTACHÉ · " + b.name + " · 5m";
+      if (elChartOhlc) {
+        const hc0 = cs.length ? cs[cs.length - 1] : null;
+        elChartOhlc.textContent = hc0 ? ("O " + fmt(hc0.o, b.dec) + "  H " + fmt(hc0.h, b.dec) + "  L " + fmt(hc0.l, b.dec) + "  C " + fmt(hc0.c, b.dec)) : "";
+      }
+
       g.fillStyle = C.bg;
       g.fillRect(0, 0, W, H);
 
@@ -1074,149 +1109,198 @@
       }
 
       const compact = cssW < 520;
-      const axisW = compact ? 92 : narrow ? 104 : 138;
+      const axisW = compact ? 84 : narrow ? 102 : 136;
       const timeH = 26;
-      const volH = Math.round(H * 0.14);
-      const left = 8;
+      const volH = Math.round(H * 0.16);
+      const left = 10;
       const right = W - axisW;
-      const hasBan = elSigBan && !elSigBan.hidden;
-      const top = hasBan ? 54 : 30;
-      const priceB = H - timeH - volH - 6;
+      const top = 12;
+      const priceB = H - timeH - volH - 8;
+      const volTop = priceB + 6;
       const volB = H - timeH;
       const pw = right - left;
-      const slot = pw / (cs.length + 3);
+      const futureBars = compact ? 10 : 14;
+      const slot = pw / (cs.length + futureBars);
       const xOf = i => left + slot * (i + 0.5);
 
+      // Smart Y-axis auto-zoom: fit visible candles cleanly by default; Fit levels expands for distant targets
       let lo = Infinity, hi = -Infinity;
       for (let i = 0; i < cs.length; i++) {
         lo = Math.min(lo, cs[i].l);
         hi = Math.max(hi, cs[i].h);
       }
       if (num(st.last)) { lo = Math.min(lo, st.last); hi = Math.max(hi, st.last); }
-      const baseSpan = (hi - lo) || 1;
-      if (toggles.levels || toggles.zones) {
+      const candleSpan = (hi - lo) || 1;
+      if (toggles.fitLevels) {
+        if (toggles.levels || toggles.zones) {
+          const lvls = (b.levels || []).filter(l => l.major);
+          for (let i = 0; i < lvls.length; i++) {
+            const p = lvls[i].p;
+            if (p > hi && p - hi < candleSpan * 0.85) hi = p;
+            if (p < lo && lo - p < candleSpan * 0.85) lo = p;
+          }
+        }
+        if (toggles.orb && !b.h24 && st.orb) {
+          if (num(st.orb.hi) && st.orb.hi > hi && st.orb.hi - hi < candleSpan * 0.85) hi = st.orb.hi;
+          if (num(st.orb.lo) && st.orb.lo < lo && lo - st.orb.lo < candleSpan * 0.85) lo = st.orb.lo;
+        }
+      } else if (toggles.levels) {
+        // Gentle nudge only for immediately adjacent levels within 12% of candle span
         const lvls = (b.levels || []).filter(l => l.major);
         for (let i = 0; i < lvls.length; i++) {
           const p = lvls[i].p;
-          if (p > hi && p - hi < baseSpan * 0.35) hi = p;
-          if (p < lo && lo - p < baseSpan * 0.35) lo = p;
+          if (p > hi && p - hi <= candleSpan * 0.12) hi = p;
+          if (p < lo && lo - p <= candleSpan * 0.12) lo = p;
         }
       }
-      if (toggles.orb && !b.h24 && st.orb) {
-        if (num(st.orb.hi) && st.orb.hi > hi && st.orb.hi - hi < baseSpan * 0.35) hi = st.orb.hi;
-        if (num(st.orb.lo) && st.orb.lo < lo && lo - st.orb.lo < baseSpan * 0.35) lo = st.orb.lo;
-      }
-      const pad = (hi - lo) * 0.08 || 1;
+      const pad = (hi - lo) * 0.085 || 1;
       lo -= pad; hi += pad;
       const yOf = p => top + ((hi - p) / (hi - lo)) * (priceB - top);
 
-      // Price grid + faint background axis ticks
-      g.font = "10.5px " + FONT;
+      // Subtle dark price grid (5 calm divisions) + muted axis ticks
+      g.font = "10px " + FONT;
       g.textBaseline = "middle";
       const span = hi - lo;
-      const rawStep = span / 7;
+      const rawStep = span / 5;
       const mag = Math.pow(10, Math.floor(Math.log10(Math.max(rawStep, 1e-6))));
       const cands = [1, 2, 2.5, 5, 10].map(m => m * mag);
       let gstep = cands.find(s => s >= rawStep) || mag * 10;
       if (active === "ES" && gstep < 1) gstep = 1;
       g.lineWidth = 1;
+      const axisTicks = [];
       const startP = Math.ceil(lo / gstep) * gstep;
-      for (let stepIdx = 0; stepIdx < 40; stepIdx++) {
+      for (let stepIdx = 0; stepIdx < 30; stepIdx++) {
         const p = startP + stepIdx * gstep;
         if (p > hi) break;
         const y = Math.round(yOf(p)) + 0.5;
         g.strokeStyle = C.grid;
         g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
-        g.fillStyle = "#5b6475";
-        g.textAlign = "right";
-        g.fillText(fmt(p, b.dec), W - 6, y);
+        axisTicks.push({ p, y });
       }
 
-      // Time axis (PT)
+      // Time axis (PT) + whisper-quiet vertical grid
       g.textAlign = "center";
-      const labelEvery = Math.max(1, Math.round((narrow ? 68 : 74) / Math.max(slot, 1)));
+      const labelEvery = Math.max(1, Math.round((narrow ? 76 : 86) / Math.max(slot, 1)));
       for (let i = 0; i < cs.length; i++) {
         if (i % labelEvery !== 0) continue;
         const x = Math.round(xOf(i)) + 0.5;
         g.strokeStyle = C.grid;
         g.beginPath(); g.moveTo(x, top); g.lineTo(x, volB); g.stroke();
-        g.fillStyle = C.muted;
+        g.fillStyle = C.axisText;
         g.fillText(ptLabel(cs[i].t), x, H - timeH / 2);
       }
 
-      // Session markers (6:30 open & 6:45 ORB close)
-      const rthIdx = b.rth_idx != null ? b.rth_idx : 0;
-      const orbEndIdx = b.orb_end_idx != null ? b.orb_end_idx : 3;
-      if (!b.h24) {
-        g.setLineDash([2, 3]);
-        [{ i: rthIdx }, { i: orbEndIdx }].forEach(m => {
-          if (m.i < 0 || m.i >= cs.length) return;
-          const x = Math.round(xOf(m.i) - slot / 2) + 0.5;
-          g.strokeStyle = "#3a4150";
-          g.beginPath(); g.moveTo(x, top); g.lineTo(x, volB); g.stroke();
-        });
-        g.setLineDash([]);
-        if (rthIdx >= 0 && rthIdx < cs.length) {
-          const xa = xOf(rthIdx) - slot / 2;
-          const xb = xOf(Math.min(orbEndIdx, cs.length) - 1) + slot / 2;
+      // Subtle separator above volume band
+      g.strokeStyle = "rgba(148,163,184,0.08)";
+      g.beginPath(); g.moveTo(left, Math.round(volTop) + 0.5); g.lineTo(right, Math.round(volTop) + 0.5); g.stroke();
+
+      // Premarket / RTH vertical shading (equities & ES only, never 24/7 BTC)
+      let rthIdx = 0;
+      if (!b.h24 && num(b.rth_open_ms)) {
+        for (let i = 0; i < cs.length; i++) {
+          if (cs[i].t >= b.rth_open_ms) { rthIdx = i; break; }
+        }
+        if (rthIdx > 0) {
+          const rx = Math.round(xOf(rthIdx) - slot / 2) + 0.5;
+          g.fillStyle = "rgba(148,163,184,0.025)";
+          g.fillRect(left, top, rx - left, volB - top);
+          g.setLineDash([2, 4]);
+          g.strokeStyle = "rgba(148,163,184,0.16)";
+          g.beginPath(); g.moveTo(rx, top); g.lineTo(rx, volB); g.stroke();
+          g.setLineDash([]);
+        }
+      }
+      const orbEndIdx = rthIdx + 3;
+      if (!b.h24 && rthIdx < cs.length) {
+        const xa = xOf(rthIdx) - slot / 2;
+        const xb = xOf(Math.min(orbEndIdx, cs.length) - 1) + slot / 2;
+        const w15 = Math.max(4, xb - xa);
+        g.fillStyle = "rgba(109,143,216,0.045)";
+        g.fillRect(xa, top, w15, priceB - top);
+        if (!compact) {
+          g.font = "9px " + FONT;
           const lab = "6:30–6:45";
-          g.font = "10px " + FONT;
           const lw = g.measureText(lab).width;
           const cx = Math.max(left + lw / 2 + 2, Math.min((xa + xb) / 2, right - lw / 2 - 2));
-          g.fillStyle = C.muted;
+          g.fillStyle = C.axisText;
           g.textAlign = "center";
-          g.fillText(lab, cx, priceB - 8);
-          g.font = "10.5px " + FONT;
+          g.fillText(lab, cx, priceB - 7);
+          g.font = "10px " + FONT;
           g.textAlign = "left";
         }
       }
 
-      // Right-axis pill collector
+      // Right-axis pill collector & collision tracking
       const tags = [];
       const healthSummary = [];
       const usedZoneY = [];
+      const usedBoxRects = [];
 
       // Attaché Perches (30m money boxes, 5m and 3m wick zones, A+ gold overlap) + Zone Health
       if (toggles.zones && st.perches) {
         const P = st.perches;
         const endIdx = st.livePx ? cs.length - 1 : cs.length;
-        const band = (z, side, fill, stroke, label, dash, isGold, addAxis) => {
+        const band = (z, side, fill, edgeCol, label, isGold, addAxis) => {
           if (!z || z.t < lo || z.b > hi) return;
           const y1 = yOf(Math.min(z.t, hi)), y2 = yOf(Math.max(z.b, lo));
           const zh = Math.max(3, y2 - y1);
-          g.fillStyle = fill; g.fillRect(left, y1, pw, zh);
-          g.strokeStyle = stroke; if (dash) g.setLineDash([5, 4]);
-          g.strokeRect(left + 0.5, Math.round(y1) + 0.5, pw - 1, Math.max(2, Math.round(zh)));
-          g.setLineDash([]);
+          // Soft-edged translucent fill across chart into future-padding zone
+          g.fillStyle = fill;
+          g.fillRect(left, y1, pw, zh);
+          // Subtle top & bottom hairlines (no heavy dashed box walls)
+          g.strokeStyle = edgeCol;
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(left, Math.round(y1) + 0.5); g.lineTo(right, Math.round(y1) + 0.5);
+          g.moveTo(left, Math.round(y1 + zh) + 0.5); g.lineTo(right, Math.round(y1 + zh) + 0.5);
+          g.stroke();
 
-          // Zone health computation & badge inside box
+          // Zone health computation & compact badge anchored in right-margin future-padding zone (off candles)
           const zhInfo = zoneHealth(z, side, cs, endIdx, b.tick);
           healthSummary.push({ label, side, pct: zhInfo.pct, dots: zhInfo.dots, visits: zhInfo.visits, t: z.t, b: z.b });
-          const hCol = zhInfo.pct >= 70 ? (isGold ? "#ffb300" : "#26a69a") : zhInfo.pct >= 40 ? "#ffb000" : "#ef5350";
-          const dotsStr = "●".repeat(zhInfo.dots) + "○".repeat(5 - zhInfo.dots);
-          const pillTxt = (compact ? (label.slice(0, 5) + " ") : ("• " + label + "  ")) + dotsStr + "  " + zhInfo.pct + "%";
-          g.font = "600 " + (compact ? "9px " : "9.5px ") + FONT;
-          const tw = g.measureText(pillTxt).width + 12;
-          const ph = 15;
+          const hCol = zhInfo.pct >= 70 ? (isGold ? C.pivot : C.sup) : zhInfo.pct >= 40 ? C.pivot : C.res;
+          const shortName = compact ? label.replace(" BOX", "") : label;
+          const pillTxt = shortName + " " + zhInfo.pct + "%";
+          g.font = "600 " + (compact ? "8.5px " : "9px ") + FONT;
+          const barW = compact ? 14 : 22;
+          const tw = g.measureText(pillTxt).width + barW + 16;
+          const ph = compact ? 14 : 15;
           const pxBox = Math.max(left + 4, right - tw - 6);
-          let pyBox = clamp(y1 + 3, top + 2, priceB - ph - 2);
+          let pyBox = clamp(y1 + (zh - ph) / 2, top + 2, priceB - ph - 2);
           for (let uy = 0; uy < usedZoneY.length; uy++) {
-            if (Math.abs(pyBox - usedZoneY[uy]) < ph + 2) pyBox = clamp(usedZoneY[uy] + ph + 2, top + 2, priceB - ph - 2);
+            if (Math.abs(pyBox - usedZoneY[uy]) < ph + 3) {
+              pyBox = clamp(usedZoneY[uy] + ph + 3, top + 2, priceB - ph - 2);
+            }
           }
           usedZoneY.push(pyBox);
-          g.fillStyle = "rgba(13,15,18,0.88)";
+          usedBoxRects.push({ x1: pxBox - 4, y1: pyBox - 3, x2: pxBox + tw + 4, y2: pyBox + ph + 3 });
+
+          g.fillStyle = "rgba(15,19,27,0.92)";
           roundRectPath(g, pxBox, pyBox, tw, ph, 4);
           g.fill();
           g.strokeStyle = hCol;
+          g.globalAlpha = 0.42;
           g.lineWidth = 1;
           g.stroke();
+          g.globalAlpha = 1;
+
+          // Mini health progress bar + crisp text
+          const bxBar = pxBox + 6;
+          const byBar = Math.round(pyBox + ph / 2 - 2);
+          g.fillStyle = "rgba(148,163,184,0.18)";
+          roundRectPath(g, bxBar, byBar, barW, 4, 2);
+          g.fill();
           g.fillStyle = hCol;
+          roundRectPath(g, bxBar, byBar, Math.max(2, Math.round((barW * zhInfo.pct) / 100)), 4, 2);
+          g.fill();
+
+          g.fillStyle = C.white;
           g.textAlign = "left";
           g.textBaseline = "middle";
-          g.fillText(pillTxt, pxBox + 6, pyBox + ph / 2);
+          g.fillText(pillTxt, bxBar + barW + 5, pyBox + ph / 2 + 0.5);
 
           if (addAxis) {
-            const pCol = isGold ? "#ffb300" : (side === "supply" ? C.bear : C.bull);
+            const pCol = isGold ? C.pivot : (side === "supply" ? C.res : C.sup);
             if (z.t >= lo && z.t <= hi) tags.push({ y: yOf(z.t), tag: isGold ? "GOLD" : "BOX", price: fmt(z.t, b.dec), color: pCol, kind: "box", prio: isGold ? 86 : 66 });
             if (z.b >= lo && z.b <= hi) tags.push({ y: yOf(z.b), tag: isGold ? "GOLD" : "BOX", price: fmt(z.b, b.dec), color: pCol, kind: "box", prio: isGold ? 85 : 64 });
           }
@@ -1224,50 +1308,53 @@
         const goldL = P.goldP.concat(P.goldC).map(z => z.l);
         const draw30 = (arr, red) => arr.forEach(z => {
           const isG = goldL.includes(z.l);
-          if (isG) band(z, red ? "supply" : "demand", "rgba(255,179,0,0.16)", "#ffb300", red ? "A+ PUTS" : "A+ CALLS", false, true, true);
-          else band(z, red ? "supply" : "demand", red ? "rgba(239,83,80,0.12)" : "rgba(38,166,154,0.12)", red ? "rgba(239,83,80,0.55)" : "rgba(38,166,154,0.55)", "30M BOX", true, false, true);
+          if (isG) band(z, red ? "supply" : "demand", "rgba(240,185,11,0.12)", "rgba(240,185,11,0.45)", red ? "A+ PUTS" : "A+ CALLS", true, true);
+          else band(z, red ? "supply" : "demand", red ? "rgba(240,90,101,0.085)" : "rgba(38,185,154,0.085)", red ? "rgba(240,90,101,0.34)" : "rgba(38,185,154,0.34)", "30M BOX", false, true);
         });
         draw30(P.r30, true); draw30(P.g30, false);
-        P.r5.forEach(z => band(z, "supply", "rgba(239,83,80,0.08)", "rgba(239,83,80,0.45)", "5M BOX", true, false, false));
-        P.g5.forEach(z => band(z, "demand", "rgba(38,166,154,0.08)", "rgba(38,166,154,0.45)", "5M BOX", true, false, false));
-        P.r3.forEach(z => band(z, "supply", "rgba(239,83,80,0.05)", "rgba(239,83,80,0.35)", "3M BOX", true, false, false));
-        P.g3.forEach(z => band(z, "demand", "rgba(38,166,154,0.05)", "rgba(38,166,154,0.35)", "3M BOX", true, false, false));
+        P.r5.forEach(z => band(z, "supply", "rgba(240,90,101,0.06)", "rgba(240,90,101,0.28)", "5M BOX", false, false));
+        P.g5.forEach(z => band(z, "demand", "rgba(38,185,154,0.06)", "rgba(38,185,154,0.28)", "5M BOX", false, false));
+        P.r3.forEach(z => band(z, "supply", "rgba(240,90,101,0.04)", "rgba(240,90,101,0.22)", "3M BOX", false, false));
+        P.g3.forEach(z => band(z, "demand", "rgba(38,185,154,0.04)", "rgba(38,185,154,0.22)", "3M BOX", false, false));
       }
       root.setAttribute("data-zone-health", JSON.stringify(healthSummary));
 
-      // 15m ORB box + dashed high/low extensions
+      // 15m ORB box + clean subtle extensions
       if (toggles.orb && !b.h24 && st.orb && num(st.orb.hi) && num(st.orb.lo)) {
         const o = st.orb;
         const x1 = xOf(rthIdx) - slot / 2;
         const x2 = xOf(Math.min(orbEndIdx, cs.length) - 1) + slot / 2;
         const y1 = yOf(o.hi);
         const y2 = yOf(o.lo);
-        g.fillStyle = "rgba(91,141,239,0.14)";
+        g.fillStyle = "rgba(109,143,216,0.09)";
         g.fillRect(x1, y1, Math.max(4, x2 - x1), Math.max(2, y2 - y1));
-        g.strokeStyle = "rgba(91,141,239,0.72)";
+        g.strokeStyle = "rgba(109,143,216,0.45)";
+        g.lineWidth = 1;
         g.strokeRect(Math.round(x1) + 0.5, Math.round(y1) + 0.5, Math.max(4, Math.round(x2 - x1)), Math.max(2, Math.round(y2 - y1)));
-        g.setLineDash([5, 4]);
-        g.strokeStyle = "rgba(91,141,239,0.72)";
+        g.setLineDash([4, 5]);
+        g.strokeStyle = "rgba(109,143,216,0.34)";
         [o.hi, o.lo].forEach(p => {
+          if (p < lo || p > hi) return;
           const y = Math.round(yOf(p)) + 0.5;
           g.beginPath(); g.moveTo(x1, y); g.lineTo(right, y); g.stroke();
         });
         g.setLineDash([]);
-        if (!narrow) {
-          g.fillStyle = C.blue;
+        if (!narrow && o.hi >= lo && o.hi <= hi) {
+          g.fillStyle = "rgba(139,165,224,0.85)";
           g.textAlign = "left";
-          g.font = "10px " + FONT;
-          g.fillText("15m ORB " + fmt(o.lo, b.dec) + "–" + fmt(o.hi, b.dec), x1 + 4, Math.max(top + 10, y1 - 8));
+          g.font = "500 9.5px " + FONT;
+          g.fillText("15m ORB " + fmt(o.lo, b.dec) + "–" + fmt(o.hi, b.dec), x1 + 4, Math.max(top + 8, y1 - 7));
         }
-        if (o.hi >= lo && o.hi <= hi) tags.push({ y: yOf(o.hi), tag: "ORBH", price: fmt(o.hi, b.dec), color: C.blue, kind: "orb", prio: 76 });
-        if (o.lo >= lo && o.lo <= hi) tags.push({ y: yOf(o.lo), tag: "ORBL", price: fmt(o.lo, b.dec), color: C.blue, kind: "orb", prio: 75 });
+        if (o.hi >= lo && o.hi <= hi) tags.push({ y: yOf(o.hi), tag: "ORBH", price: fmt(o.hi, b.dec), color: C.ma, kind: "orb", prio: 72 });
+        if (o.lo >= lo && o.lo <= hi) tags.push({ y: yOf(o.lo), tag: "ORBL", price: fmt(o.lo, b.dec), color: C.ma, kind: "orb", prio: 70 });
       }
 
       // VWAP & 1m/5m 200 MA curves + right-axis pills
       if (toggles.ma && st.ind) {
-        const drawLine = (arr, color, dash) => {
+        const drawLine = (arr, color, dash, width, alpha) => {
           g.strokeStyle = color;
-          g.lineWidth = 1.4;
+          g.globalAlpha = alpha;
+          g.lineWidth = width;
           if (dash) g.setLineDash(dash);
           g.beginPath();
           let started = false;
@@ -1281,50 +1368,112 @@
           if (started) g.stroke();
           g.setLineDash([]);
           g.lineWidth = 1;
+          g.globalAlpha = 1;
         };
         if (st.ind.vwap && st.ind.vwap.length) {
-          drawLine(st.ind.vwap, "#d9a441", [4, 2]);
+          drawLine(st.ind.vwap, C.pivot, [5, 3], 1.5, 0.9);
           const lastV = st.ind.vwap[st.ind.vwap.length - 1];
           if (num(lastV) && lastV >= lo && lastV <= hi) {
-            tags.push({ y: yOf(lastV), tag: "VWAP", price: fmt(lastV, b.dec), color: "#d9a441", kind: "ma", prio: 82 });
+            tags.push({ y: yOf(lastV), tag: "VWAP", price: fmt(lastV, b.dec), color: C.pivot, kind: "ma", prio: 86 });
           }
         }
         if (st.ind.ma5m && st.ind.ma5m.length) {
-          drawLine(st.ind.ma5m, "#7c83f7", null);
+          drawLine(st.ind.ma5m, C.maAlt, null, 1.3, 0.8);
           const lastE = st.ind.ma5m[st.ind.ma5m.length - 1];
           if (num(lastE) && lastE >= lo && lastE <= hi) {
-            tags.push({ y: yOf(lastE), tag: "5m200", price: fmt(lastE, b.dec), color: "#7c83f7", kind: "ma", prio: 78 });
+            tags.push({ y: yOf(lastE), tag: "5m200", price: fmt(lastE, b.dec), color: C.maAlt, kind: "ma", prio: 76 });
           }
         }
         if (num(st.ind.ma1m) && st.ind.ma1m >= lo && st.ind.ma1m <= hi) {
           const y1m = Math.round(yOf(st.ind.ma1m)) + 0.5;
-          g.strokeStyle = "#22c7e8";
-          g.setLineDash([2, 3]);
-          g.beginPath(); g.moveTo(left, y1m); g.lineTo(right, y1m); g.stroke();
+          g.strokeStyle = C.ma;
+          g.globalAlpha = toggles.allLevels ? 0.55 : 0.34;
+          g.setLineDash([2, 4]);
+          g.beginPath(); g.moveTo(toggles.allLevels ? left : right - (compact ? 26 : 44), y1m); g.lineTo(right, y1m); g.stroke();
           g.setLineDash([]);
-          tags.push({ y: y1m, tag: "1m200", price: fmt(st.ind.ma1m, b.dec), color: "#22c7e8", kind: "ma", prio: 79 });
+          g.globalAlpha = 1;
+          tags.push({ y: y1m, tag: "1m200", price: fmt(st.ind.ma1m, b.dec), color: C.ma, kind: "ma", prio: 74, dim: !toggles.allLevels });
         }
       }
 
-      // Key Levels (major solid + right-axis pills; minor tucked/dashed)
+      // Key Levels — eliminate line spaghetti:
+      // Key levels mode (default): nearest 2 active Res + nearest 2 active Sup draw clean full-width lines;
+      // distant/minor levels draw as short right-margin tick stubs (24–40px) + ultra-faint hairlines.
       if (toggles.levels && b.levels && b.levels.length) {
-        for (let i = 0; i < b.levels.length; i++) {
-          const l = b.levels[i];
-          if (l.p < lo || l.p > hi) continue;
+        const refPx = num(st.last) ? st.last : cs[cs.length - 1].c;
+        const visLvls = b.levels.filter(l => l.p >= lo && l.p <= hi);
+        const majorAbove = visLvls.filter(l => l.major && l.p >= refPx).sort((a, z) => a.p - z.p);
+        const majorBelow = visLvls.filter(l => l.major && l.p < refPx).sort((a, z) => z.p - a.p);
+        const primarySet = new Set();
+        const secondarySet = new Set();
+        if (majorAbove[0]) primarySet.add(majorAbove[0]);
+        if (majorBelow[0]) primarySet.add(majorBelow[0]);
+        if (majorAbove[1]) secondarySet.add(majorAbove[1]);
+        if (majorBelow[1]) secondarySet.add(majorBelow[1]);
+        if (majorAbove[2]) secondarySet.add(majorAbove[2]);
+        const stubW = compact ? 24 : 40;
+
+        for (let i = 0; i < visLvls.length; i++) {
+          const l = visLvls[i];
           const y = Math.round(yOf(l.p)) + 0.5;
-          const col = l.kind === "res" ? C.bear : l.kind === "sup" ? C.bull : C.pivot;
-          g.strokeStyle = col;
-          g.globalAlpha = l.major ? 0.72 : 0.35;
-          g.lineWidth = 1;
-          if (!l.major) g.setLineDash([2, 4]);
-          g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
-          g.setLineDash([]);
-          g.globalAlpha = 1;
-          if (l.major) {
-            const stg = shortLvlLabel(l.label);
-            const isKey = stg === "CW" || stg === "PW" || stg === "GEX" || stg === "KING" || stg === "PMH" || stg === "PML";
-            const distPrio = num(st.last) ? Math.max(0, 12 - Math.abs(l.p - st.last) / Math.max(span * 0.08, 1e-6)) : 0;
-            tags.push({ y, tag: stg, price: fmt(l.p, b.dec), color: col, kind: "level", prio: (isKey ? 68 : 48) + distPrio });
+          const stg = shortLvlLabel(l.label);
+          const col = levelColor(l, stg);
+          const isPrimary = primarySet.has(l);
+          const isSecondary = secondarySet.has(l);
+          const isKey = stg === "CW" || stg === "PW" || stg === "GEX" || stg === "KING" || stg === "PMH" || stg === "PML";
+
+          if (toggles.allLevels) {
+            g.strokeStyle = col;
+            g.globalAlpha = l.major ? 0.52 : 0.22;
+            g.lineWidth = isPrimary ? 1.2 : 1;
+            if (!l.major) g.setLineDash([2, 5]);
+            g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
+            g.setLineDash([]);
+            g.globalAlpha = 1;
+          } else if (isPrimary) {
+            // Immediate nearest Res / Sup: clean crisp full-width line
+            g.strokeStyle = col;
+            g.globalAlpha = 0.56;
+            g.lineWidth = 1.15;
+            g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
+            g.globalAlpha = 1;
+          } else if (isSecondary) {
+            // Next 1–2 nearby levels: subtle dashed full-width line
+            g.strokeStyle = col;
+            g.globalAlpha = 0.30;
+            g.lineWidth = 1;
+            g.setLineDash([4, 5]);
+            g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
+            g.setLineDash([]);
+            g.globalAlpha = 1;
+          } else {
+            // Distant / minor levels: short right-margin tick stub (+ whisper-faint hairline for major)
+            if (l.major) {
+              g.strokeStyle = col;
+              g.globalAlpha = 0.11;
+              g.lineWidth = 1;
+              g.beginPath(); g.moveTo(left, y); g.lineTo(right - stubW, y); g.stroke();
+            }
+            g.strokeStyle = col;
+            g.globalAlpha = l.major ? 0.42 : 0.24;
+            g.lineWidth = 1;
+            g.beginPath(); g.moveTo(right - stubW, y); g.lineTo(right, y); g.stroke();
+            g.globalAlpha = 1;
+          }
+
+          if (l.major || toggles.allLevels) {
+            const distPrio = num(refPx) ? Math.max(0, 14 - Math.abs(l.p - refPx) / Math.max(span * 0.08, 1e-6)) : 0;
+            const boost = isPrimary ? 24 : isSecondary ? 12 : 0;
+            const dim = !toggles.allLevels && !isPrimary && !isSecondary && !isKey;
+            tags.push({
+              y,
+              tag: stg,
+              price: fmt(l.p, b.dec),
+              color: col,
+              kind: "level",
+              prio: (l.major ? (isKey ? 68 : 48) : 20) + boost + distPrio,
+              dim,
+            });
           }
         }
       }
@@ -1333,35 +1482,36 @@
       alerts.forEach(a => {
         if (!a.armed || a.sym !== active || a.price < lo || a.price > hi) return;
         const ay = Math.round(yOf(a.price)) + 0.5;
-        g.strokeStyle = "#ffb000";
+        g.strokeStyle = C.pivot;
         g.setLineDash([6, 3]);
         g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(left, ay); g.lineTo(right, ay); g.stroke();
         g.setLineDash([]);
         g.lineWidth = 1;
-        tags.push({ y: ay, tag: "ALT", price: fmt(a.price, b.dec), color: "#ffb000", kind: "alert", prio: 94 });
+        tags.push({ y: ay, tag: "ALT", price: fmt(a.price, b.dec), color: C.pivot, kind: "alert", prio: 94 });
       });
 
-      // Bottom range/activity histogram
+      // Bottom range/activity histogram (calm muted alpha inside dedicated bottom band)
       let rmax = 1e-6;
       for (let i = 0; i < cs.length; i++) rmax = Math.max(rmax, cs[i].r);
-      const bw = Math.max(1.5, Math.min(12, slot * 0.68));
+      const bw = Math.max(2.2, Math.min(13, slot * 0.72));
+      const vbw = Math.max(1.8, bw * 0.88);
       for (let i = 0; i < cs.length; i++) {
         const c = cs[i];
         const up = c.c >= c.o;
-        g.fillStyle = up ? "rgba(38,166,154,0.45)" : "rgba(239,83,80,0.45)";
-        const vh = Math.max(1, (c.r / rmax) * (volH - 4));
-        g.fillRect(xOf(i) - bw / 2, volB - vh, bw, vh);
+        g.fillStyle = up ? "rgba(38,166,154,0.34)" : "rgba(239,83,80,0.34)";
+        const vh = Math.max(1.5, (c.r / rmax) * (volH - 6));
+        g.fillRect(xOf(i) - vbw / 2, volB - vh, vbw, vh);
       }
 
       // Highlighted signal bar glow (from clicking banner)
       if (highlightBar >= 0 && highlightBar < cs.length && now < highlightUntil) {
         const hx = xOf(highlightBar);
-        g.fillStyle = "rgba(255,176,0,0.14)";
+        g.fillStyle = "rgba(240,185,11,0.12)";
         g.fillRect(hx - slot, top, slot * 2, priceB - top);
       }
 
-      // Candlesticks
+      // Candlesticks (crisp 1px wicks + wider balanced bodies)
       for (let i = 0; i < cs.length; i++) {
         const c = cs[i];
         const x = Math.round(xOf(i)) + 0.5;
@@ -1372,100 +1522,157 @@
         g.lineWidth = 1;
         g.beginPath(); g.moveTo(x, yOf(c.h)); g.lineTo(x, yOf(c.l)); g.stroke();
         const yo = yOf(c.o), yc = yOf(c.c);
-        const bh = Math.max(1, Math.abs(yo - yc));
-        g.fillRect(xOf(i) - bw / 2, Math.min(yo, yc), bw, bh);
+        const bh = Math.max(1.5, Math.abs(yo - yc));
+        g.fillRect(Math.round(xOf(i) - bw / 2), Math.min(yo, yc), Math.max(2, Math.round(bw)), bh);
       }
 
-      // Signal Tags (CALLS / PUTS arrow labels)
+      // Signal Tags (CALLS / PUTS arrow labels) with explicit collision avoidance against Money Box badges
       if (toggles.tags && st.sigTags && st.sigTags.length) {
-        g.font = "700 9.5px " + FONT;
+        const rectsOverlap = (a, z) => !(a.x2 < z.x1 || a.x1 > z.x2 || a.y2 < z.y1 || a.y1 > z.y2);
+        const placedSig = [];
+        g.font = "700 " + (compact ? "8.5px " : "9px ") + FONT;
         for (let i = 0; i < st.sigTags.length; i++) {
           const tg = st.sigTags[i];
           if (tg.i >= cs.length) continue;
           const x = xOf(tg.i);
           const bull = tg.dir === "bull";
-          const col = tg.gold ? "#ffb300" : (bull ? C.bull : C.bear);
+          const col = tg.gold ? C.pivot : (bull ? C.sup : C.res);
           const y = yOf(tg.p);
-          const tip = bull ? y + 5 : y - 5;
-          const dSize = 4;
-          // Diamond pointer
+          const tip = bull ? y + 6 : y - 6;
+          const dSize = 3.5;
+
+          // Subtle triangle pointer
           g.fillStyle = col;
           g.beginPath();
           g.moveTo(x, tip);
-          g.lineTo(x - dSize, tip + (bull ? dSize : -dSize));
-          g.lineTo(x, tip + (bull ? dSize * 2 : -dSize * 2));
-          g.lineTo(x + dSize, tip + (bull ? dSize : -dSize));
+          g.lineTo(x - dSize, tip + (bull ? dSize * 1.4 : -dSize * 1.4));
+          g.lineTo(x + dSize, tip + (bull ? dSize * 1.4 : -dSize * 1.4));
           g.closePath();
           g.fill();
-          // Pill badge
+
           const lbl = tg.label;
-          const tw = g.measureText(lbl).width + 10;
-          const ph = 15;
-          const pxT = clamp(x - tw / 2, left + 2, right - tw - 2);
-          const pyT = clamp(bull ? tip + dSize * 2 + 2 : tip - dSize * 2 - ph - 2, top + 2, priceB - ph - 2);
-          g.fillStyle = "rgba(13,15,18,0.94)";
-          roundRectPath(g, pxT, pyT, tw, ph, 3);
+          const tw = g.measureText(lbl).width + 12;
+          const ph = compact ? 15 : 16;
+          let pxT = clamp(x - tw / 2, left + 2, right - tw - 4);
+          let pyT = clamp(bull ? tip + dSize * 1.4 + 4 : tip - dSize * 1.4 - ph - 4, top + 2, priceB - ph - 2);
+
+          // Avoid colliding with Money Box health badges or other signal tags
+          const obstacles = usedBoxRects.concat(placedSig);
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const cand = { x1: pxT - 2, y1: pyT - 2, x2: pxT + tw + 2, y2: pyT + ph + 2 };
+            const hit = obstacles.find(o => rectsOverlap(cand, o));
+            if (!hit) break;
+            if (bull) {
+              if (hit.y2 + 3 + ph <= priceB - 2) pyT = hit.y2 + 3;
+              else if (hit.x1 - tw - 6 >= left + 2) pxT = hit.x1 - tw - 6;
+              else pyT = clamp(hit.y1 - ph - 4, top + 2, priceB - ph - 2);
+            } else {
+              if (hit.y1 - ph - 3 >= top + 2) pyT = hit.y1 - ph - 3;
+              else if (hit.x1 - tw - 6 >= left + 2) pxT = hit.x1 - tw - 6;
+              else pyT = clamp(hit.y2 + 4, top + 2, priceB - ph - 2);
+            }
+          }
+          placedSig.push({ x1: pxT - 2, y1: pyT - 2, x2: pxT + tw + 2, y2: pyT + ph + 2 });
+
+          // Subtle connector line when badge shifted away from pointer to avoid collision
+          const anchorY = bull ? pyT : pyT + ph;
+          const ptrY = tip + (bull ? dSize * 1.4 : -dSize * 1.4);
+          if (Math.abs(anchorY - ptrY) > 10) {
+            g.strokeStyle = col;
+            g.globalAlpha = 0.35;
+            g.setLineDash([2, 2]);
+            g.beginPath();
+            g.moveTo(x, ptrY);
+            g.lineTo(clamp(x, pxT + 4, pxT + tw - 4), anchorY);
+            g.stroke();
+            g.setLineDash([]);
+            g.globalAlpha = 1;
+          }
+
+          g.fillStyle = "rgba(15,19,27,0.94)";
+          roundRectPath(g, pxT, pyT, tw, ph, 4);
           g.fill();
           g.strokeStyle = col;
+          g.globalAlpha = 0.72;
           g.lineWidth = 1;
           g.stroke();
+          g.globalAlpha = 1;
           g.fillStyle = col;
           g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText(lbl, pxT + tw / 2, pyT + ph / 2);
+          g.fillText(lbl, pxT + tw / 2, pyT + ph / 2 + 0.5);
         }
       }
 
-      // Session Sweep + SMT (completed bars only)
+      // Session Sweep + SMT (completed bars only) — clean translucent chip
       if (toggles.smt && st.smt && st.smt.length) {
-        g.font = "600 10px " + FONT;
+        g.font = "600 9.5px " + FONT;
         for (let i = 0; i < st.smt.length; i++) {
           const m = st.smt[i];
           if (m.i >= cs.length) continue;
           const x = xOf(m.i);
           const bull = m.dir === "bull";
-          const col = bull ? C.bull : C.bear;
+          const col = bull ? C.sup : C.res;
           const y = yOf(m.p);
           const tip = bull ? y + 6 : y - 6;
-          const base = bull ? y + 16 : y - 16;
+          const base = bull ? y + 14 : y - 14;
           g.fillStyle = col;
-          g.beginPath(); g.moveTo(x, tip); g.lineTo(x - 5, base); g.lineTo(x + 5, base); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(x, tip); g.lineTo(x - 4.5, base); g.lineTo(x + 4.5, base); g.closePath(); g.fill();
           if (narrow) continue;
           const label = m.kind ? m.tag : ("SMT · " + m.tag);
-          const tw = g.measureText(label).width + 10;
-          let ly = clamp(bull ? base + 10 : base - 10, top + 12, priceB - 10);
-          let lx = clamp(x - tw / 2, left + 2, right - tw - 2);
-          g.fillStyle = "rgba(13,15,18,0.92)";
+          const tw = g.measureText(label).width + 16;
+          const ch = 17;
+          const ly = clamp(bull ? base + 12 : base - 12, top + 12, priceB - 12);
+          const lx = clamp(x - tw / 2, left + 4, right - tw - 4);
+          // Thin connector line
           g.strokeStyle = col;
-          g.fillRect(lx, ly - 8, tw, 16);
-          g.strokeRect(lx + 0.5, ly - 7.5, tw, 16);
+          g.globalAlpha = 0.4;
+          g.beginPath(); g.moveTo(x, base); g.lineTo(x, bull ? ly - ch / 2 : ly + ch / 2); g.stroke();
+          g.globalAlpha = 1;
+          // Sleek rounded obsidian chip
+          g.fillStyle = "rgba(15,19,27,0.90)";
+          roundRectPath(g, lx, ly - ch / 2, tw, ch, 4);
+          g.fill();
+          g.strokeStyle = col;
+          g.globalAlpha = 0.42;
+          g.lineWidth = 1;
+          g.stroke();
+          g.globalAlpha = 1;
+          // Accent dot
+          g.fillStyle = col;
+          g.beginPath(); g.arc(lx + 7, ly, 2.3, 0, Math.PI * 2); g.fill();
           g.fillStyle = C.white;
           g.textAlign = "left";
-          g.fillText(label, lx + 5, ly);
+          g.textBaseline = "middle";
+          g.fillText(label, lx + 13, ly + 0.5);
         }
       }
 
-      // Last / Live price horizontal line + highest-priority pill
+      // Last / Live price horizontal line + highest-priority inverted pill
       if (num(st.last)) {
         const ly = Math.round(yOf(st.last)) + 0.5;
         const lastBar = cs[cs.length - 1];
         const lastUp = lastBar.c >= lastBar.o;
-        const pcol = st.isLast ? "#7b8496" : (lastUp ? C.bull : C.bear);
+        const lineCol = st.isLast ? "rgba(248,250,252,0.55)" : (lastUp ? C.bull : C.bear);
+        const pillBg = st.isLast ? C.lastBg : (lastUp ? C.bull : C.bear);
         g.setLineDash([3, 3]);
-        g.strokeStyle = pcol;
+        g.strokeStyle = lineCol;
+        g.lineWidth = 1;
         g.beginPath(); g.moveTo(left, ly); g.lineTo(right, ly); g.stroke();
         g.setLineDash([]);
-        tags.push({ y: ly, tag: st.isLast ? "LAST" : "LIVE", price: fmt(st.last, b.dec), color: pcol, kind: "price", prio: 100 });
+        tags.push({ y: ly, tag: st.isLast ? "LAST" : "LIVE", price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
       }
 
-      // Collision-free right-axis HUD pills (deterministic vertical avoidance, zero overlap)
-      const PILL_H = 17;
-      const PILL_GAP = 19;
+      // Collision-free right-axis HUD pills (upgraded visual hierarchy, capped ~8-9 by default)
+      const PILL_H = 18;
+      const PILL_GAP = 21;
       const minY = top + PILL_H / 2;
       const maxY = priceB - PILL_H / 2;
-      const maxPills = Math.max(4, Math.floor((maxY - minY) / PILL_GAP) + 1);
-      // Prioritize highest-value pills if more than maxPills fit cleanly
+      const fitMax = Math.max(4, Math.floor((maxY - minY) / PILL_GAP) + 1);
+      const defaultCap = compact ? 7 : 9;
+      const maxPills = toggles.allLevels ? Math.min(16, fitMax) : Math.min(defaultCap, fitMax);
       const kept = tags.slice().sort((a, z) => z.prio - a.prio).slice(0, maxPills);
+      const hiddenCount = Math.max(0, tags.length - kept.length);
       kept.sort((a, z) => a.y - z.y);
       for (let i = 0; i < kept.length; i++) {
         kept[i].y = clamp(kept[i].y, minY, maxY);
@@ -1481,85 +1688,92 @@
         if (kept[0].y < minY) kept[0].y = minY;
       }
 
+      // Draw muted background axis tick labels only where they won't peek behind a HUD pill
+      g.font = "10px " + FONT;
+      g.fillStyle = C.axisText;
+      g.textAlign = "right";
+      g.textBaseline = "middle";
+      for (let ti = 0; ti < axisTicks.length; ti++) {
+        const tk = axisTicks[ti];
+        const nearPill = kept.some(k => Math.abs(k.y - tk.y) < PILL_H * 0.85);
+        if (!nearPill) g.fillText(fmt(tk.p, b.dec), W - 7, tk.y);
+      }
+
       const pa = flashAlpha(st.pxFlash, now);
       const renderedPills = [];
-      // Draw non-live pills first, live price pill on top
       const drawOrder = kept.filter(t => t.kind !== "price").concat(kept.filter(t => t.kind === "price"));
       for (let i = 0; i < drawOrder.length; i++) {
         const t = drawOrder[i];
         const yy = Math.round(t.y);
         const pyTop = Math.round(yy - PILL_H / 2);
-        const pxX = right + 2;
-        const pxW = axisW - 5;
+        const pxX = right + 3;
+        const pxW = axisW - 6;
         renderedPills.push({ kind: t.kind, tag: t.tag, price: t.price, y: yy, top: pyTop, bottom: pyTop + PILL_H });
 
         if (t.kind === "price") {
+          // High-contrast inverted LAST / LIVE pill
           g.fillStyle = t.color;
           roundRectPath(g, pxX, pyTop, pxW, PILL_H, 3);
           g.fill();
           if (pa > 0) {
-            g.fillStyle = st.pxFlash.dir > 0 ? ("rgba(255,255,255," + (0.5 * pa).toFixed(3) + ")") : ("rgba(0,0,0," + (0.4 * pa).toFixed(3) + ")");
+            g.fillStyle = st.pxFlash.dir > 0 ? ("rgba(255,255,255," + (0.45 * pa).toFixed(3) + ")") : ("rgba(0,0,0," + (0.35 * pa).toFixed(3) + ")");
             roundRectPath(g, pxX, pyTop, pxW, PILL_H, 3);
             g.fill();
           }
-          g.fillStyle = "#0b0d10";
+          g.fillStyle = C.lastFg;
           g.textBaseline = "middle";
           if (!compact) {
-            g.font = "700 9.5px " + FONT;
+            g.font = "700 9px " + FONT;
             g.textAlign = "left";
-            g.fillText(t.tag, pxX + 5, yy);
+            g.fillText(t.tag, pxX + 6, yy + 0.5);
           }
           g.font = "700 10.5px " + FONT;
           g.textAlign = "right";
-          g.fillText(t.price, pxX + pxW - 4, yy);
+          g.fillText(t.price, pxX + pxW - 5, yy + 0.5);
         } else {
-          // Dark tinted pill with colored left accent bar & subtle border
-          g.fillStyle = "#141821";
+          // Sleek hairline obsidian pill with 2.5px semantic left accent bar
+          g.globalAlpha = t.dim ? 0.56 : 1;
+          g.fillStyle = C.pillBg;
           roundRectPath(g, pxX, pyTop, pxW, PILL_H, 3);
           g.fill();
-          g.strokeStyle = t.color;
-          g.globalAlpha = 0.65;
+          g.strokeStyle = C.pillRing;
           g.lineWidth = 1;
           g.stroke();
-          g.globalAlpha = 1;
+          // Semantic left accent strip
           g.fillStyle = t.color;
-          g.fillRect(pxX, pyTop + 1, 3, PILL_H - 2);
+          roundRectPath(g, pxX, pyTop + 1, 2.5, PILL_H - 2, 1.5);
+          g.fill();
           g.textBaseline = "middle";
           if (!compact) {
-            g.font = "600 9px " + FONT;
+            g.font = "600 8.5px " + FONT;
             g.fillStyle = t.color;
             g.textAlign = "left";
-            g.fillText(t.tag, pxX + 6, yy);
+            g.fillText(t.tag, pxX + 6.5, yy + 0.5);
           }
           g.font = "500 10px " + FONT;
-          g.fillStyle = C.white;
+          g.fillStyle = t.dim ? C.muted : C.white;
           g.textAlign = "right";
-          g.fillText(t.price, pxX + pxW - 4, yy);
+          g.fillText(t.price, pxX + pxW - 5, yy + 0.5);
+          g.globalAlpha = 1;
         }
       }
+      if (hiddenCount > 0 && !toggles.allLevels) {
+        g.font = "500 9px " + FONT;
+        g.fillStyle = C.axisText;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("+" + hiddenCount + " more", right + axisW / 2, volB - 8);
+      }
       window.__attacheHudPills = renderedPills;
+      root.setAttribute("data-pill-count", String(renderedPills.length));
 
-      // Axis borders
+      // Crisp hairline axis borders
       g.strokeStyle = C.axis;
+      g.lineWidth = 1;
       g.beginPath();
       g.moveTo(right + 0.5, 0); g.lineTo(right + 0.5, H - timeH);
       g.moveTo(0, H - timeH + 0.5); g.lineTo(W, H - timeH + 0.5);
       g.stroke();
-
-      // Top-left chart legend
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      g.font = "600 11.5px " + FONT;
-      g.fillStyle = C.white;
-      const head = "ATTACHÉ · " + b.name + " · 5m";
-      g.fillText(head, left + 4, 14);
-      const hc = cs[cs.length - 1];
-      if (!narrow && hc) {
-        const hw = g.measureText(head).width;
-        g.font = "10.5px " + FONT;
-        g.fillStyle = C.muted;
-        g.fillText("  O " + fmt(hc.o, b.dec) + "  H " + fmt(hc.h, b.dec) + "  L " + fmt(hc.l, b.dec) + "  C " + fmt(hc.c, b.dec), left + 4 + hw, 14);
-      }
 
       // Hover crosshair + CURSOR pill + enhanced OHLC readout (vs Live + ET timestamp)
       if (hover && hover.x >= left && hover.x <= right && hover.y >= top && hover.y <= volB) {
@@ -1568,7 +1782,7 @@
         const x = Math.round(xOf(idx)) + 0.5;
         const hy = Math.round(hover.y) + 0.5;
         g.setLineDash([3, 3]);
-        g.strokeStyle = "#6c788e";
+        g.strokeStyle = "rgba(148,163,184,0.45)";
         g.beginPath();
         g.moveTo(x, top); g.lineTo(x, volB);
         if (hover.y <= priceB) { g.moveTo(left, hy); g.lineTo(right, hy); }
@@ -1579,19 +1793,19 @@
         // CURSOR pill on right axis
         if (hover.y <= priceB) {
           const cyTop = Math.round(clamp(hy - 9, top - 4, priceB - 18));
-          g.fillStyle = "#e8ecf1";
-          roundRectPath(g, right + 2, cyTop, axisW - 5, 18, 3);
+          g.fillStyle = C.pivot;
+          roundRectPath(g, right + 3, cyTop, axisW - 6, 18, 3);
           g.fill();
-          g.fillStyle = "#0b0d10";
+          g.fillStyle = C.lastFg;
           g.textBaseline = "middle";
           if (!compact) {
             g.font = "700 8.5px " + FONT;
             g.textAlign = "left";
-            g.fillText("CURSOR", right + 6, cyTop + 9);
+            g.fillText("CURSOR", right + 7, cyTop + 9.5);
           }
           g.font = "700 10.5px " + FONT;
           g.textAlign = "right";
-          g.fillText(fmt(hp, b.dec), W - 7, cyTop + 9);
+          g.fillText(fmt(hp, b.dec), W - 7, cyTop + 9.5);
           root.setAttribute("data-cursor-px", fmt(hp, b.dec));
         } else {
           root.removeAttribute("data-cursor-px");
@@ -1599,16 +1813,16 @@
 
         // Time pill on bottom axis (ET)
         const etStr = etLabel(c.t, !!b.h24);
-        g.font = "10.5px " + FONT;
+        g.font = "600 10px " + FONT;
         const tw = g.measureText(etStr).width + 12;
         const tx = clamp(x - tw / 2, left, right - tw);
-        g.fillStyle = "#e8ecf1";
-        roundRectPath(g, tx, H - timeH + 3, tw, 18, 3);
+        g.fillStyle = C.lastBg;
+        roundRectPath(g, tx, H - timeH + 4, tw, 18, 3);
         g.fill();
-        g.fillStyle = "#0b0d10";
+        g.fillStyle = C.lastFg;
         g.textAlign = "center";
         g.textBaseline = "middle";
-        g.fillText(etStr, tx + tw / 2, H - timeH + 12);
+        g.fillText(etStr, tx + tw / 2, H - timeH + 13.5);
 
         // Floating OHLC readout box with vs Live & ET timestamp
         const chg = c.c - c.o;
@@ -1618,10 +1832,10 @@
         const vsPct = refPx ? (vsDiff / refPx) * 100 : 0;
         const lines = [
           { t: fmt(hp, b.dec) + "  " + etStr, col: C.white, bold: true },
-          { t: "vs Live " + fmtSigned(vsDiff, b.dec) + " (" + fmtSigned(vsPct, 2) + "%)", col: vsDiff >= 0 ? C.bull : C.bear, bold: true },
+          { t: "vs Live " + fmtSigned(vsDiff, b.dec) + " (" + fmtSigned(vsPct, 2) + "%)", col: vsDiff >= 0 ? C.sup : C.res, bold: true },
           { t: "O " + fmt(c.o, b.dec) + "   H " + fmt(c.h, b.dec), col: C.white },
           { t: "L " + fmt(c.l, b.dec) + "   C " + fmt(c.c, b.dec), col: C.white },
-          { t: "Bar " + fmtSigned(chg, b.dec) + " (" + fmtSigned(pct, 2) + "%)  Rng " + fmt(c.h - c.l, b.dec), col: chg >= 0 ? C.bull : C.bear },
+          { t: "Bar " + fmtSigned(chg, b.dec) + " (" + fmtSigned(pct, 2) + "%)  Rng " + fmt(c.h - c.l, b.dec), col: chg >= 0 ? C.sup : C.res },
         ];
         g.font = "10.5px " + FONT;
         let bwid = 0;
@@ -1631,9 +1845,9 @@
         let bx = x + 14;
         if (bx + bwid > right) bx = Math.max(left + 4, x - 14 - bwid);
         const by = top + 6;
-        g.fillStyle = "rgba(14,17,22,0.96)";
-        g.strokeStyle = "#3a4150";
-        roundRectPath(g, bx, by, bwid, bhh, 4);
+        g.fillStyle = "rgba(15,19,27,0.96)";
+        g.strokeStyle = "rgba(148,163,184,0.28)";
+        roundRectPath(g, bx, by, bwid, bhh, 5);
         g.fill();
         g.stroke();
         g.textAlign = "left";
@@ -1811,6 +2025,22 @@
         }
       });
     });
+
+    if (elLvlMode) {
+      elLvlMode.addEventListener("click", () => {
+        toggles.allLevels = !toggles.allLevels;
+        elLvlMode.setAttribute("aria-pressed", toggles.allLevels ? "true" : "false");
+        elLvlMode.textContent = toggles.allLevels ? "All levels" : "Key levels";
+        scheduleDraw();
+      });
+    }
+    if (elFitMode) {
+      elFitMode.addEventListener("click", () => {
+        toggles.fitLevels = !toggles.fitLevels;
+        elFitMode.setAttribute("aria-pressed", toggles.fitLevels ? "true" : "false");
+        scheduleDraw();
+      });
+    }
 
     if (elSigBan) {
       elSigBan.addEventListener("click", () => {
