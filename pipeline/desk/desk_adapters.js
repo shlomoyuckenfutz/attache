@@ -114,6 +114,7 @@
     let lastMsg = 0;
     let mode = "init";
     let msgTimes = [];
+    let focusSym = "";
 
     const ALIAS = {
       "/ES": "ES", "ES=F": "ES", "/NQ": "NQ", "NQ=F": "NQ",
@@ -174,7 +175,7 @@
       if (CFG.disableLiveWs || !global.WebSocket || ws) return;
       try {
         ws = new global.WebSocket(wsUrl);
-        ws.onopen = () => { tries = 0; connected = true; em.emit({ type: "status", connected: true }); };
+        ws.onopen = () => { tries = 0; connected = true; if (focusSym) { try { ws.send(JSON.stringify({ t: "focus", sym: focusSym })); } catch (e) {} } em.emit({ type: "status", connected: true }); };
         ws.onmessage = ev => {
           try { onFrame(JSON.parse(typeof ev.data === "string" ? ev.data : "")); } catch (e) {}
         };
@@ -211,34 +212,76 @@
         const recent = msgTimes.filter(t => t >= cut).length;
         return { connected, fresh: connected && lastMsg > 0 && (now - lastMsg) < 90000, mode, ratePerSec: +(recent / 5).toFixed(1), lastMsg };
       },
+      send(obj) {
+        if (obj && obj.t === "focus") focusSym = typeof obj.sym === "string" ? obj.sym : "";
+        if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); return true; } catch (e) {} }
+        return false;
+      },
       connect,
       disconnect,
       _injectFrame: onFrame, // clean hook for local verification without network
     };
   }
 
-  // 3) Indicative Perps adapter (4 core overnight symbols: SP500, XYZ100, GOLD, CL)
-  // Strictly namespaced as IND:<SYM> so they NEVER overwrite official ES/SPY/GOLD/CL quotes.
+  // 3) Indicative 24/7 Perps adapter (26 curated symbols: Indices/FX/Macro, Commodities, 24/7 Stocks)
+  // Strictly namespaced as IND:<SYM> so they NEVER overwrite official RTH SPY/SPX/NVDA/GOLD/CL quotes.
   const CORE_IND_META = [
-    { raw: "SP500", key: "IND:SP500", name: "S&P 500 Indicative (24/7)", dec: 2 },
-    { raw: "XYZ100", key: "IND:XYZ100", name: "US Tech 100 Indicative (24/7)", dec: 2 },
-    { raw: "GOLD", key: "IND:GOLD", name: "Gold Indicative (24/7)", dec: 2 },
-    { raw: "CL", key: "IND:CL", name: "WTI Crude Indicative (24/7)", dec: 3 },
+    { raw: "SP500",    key: "IND:SP500",    name: "S&P 500 24/7",      cat: "Indices",     dec: 2 },
+    { raw: "XYZ100",   key: "IND:XYZ100",   name: "US Tech 100 24/7",  cat: "Indices",     dec: 2 },
+    { raw: "JP225",    key: "IND:JP225",    name: "Nikkei 225 24/7",   cat: "Indices",     dec: 1 },
+    { raw: "KR200",    key: "IND:KR200",    name: "KOSPI 200 24/7",    cat: "Indices",     dec: 2 },
+    { raw: "VIX",      key: "IND:VIX",      name: "Volatility 24/7",   cat: "Macro",       dec: 2 },
+    { raw: "DXY",      key: "IND:DXY",      name: "US Dollar 24/7",    cat: "FX",          dec: 2 },
+    { raw: "EUR",      key: "IND:EUR",      name: "Euro FX 24/7",      cat: "FX",          dec: 4 },
+    { raw: "GOLD",     key: "IND:GOLD",     name: "Gold 24/7",         cat: "Commodities", dec: 2 },
+    { raw: "SILVER",   key: "IND:SILVER",   name: "Silver 24/7",       cat: "Commodities", dec: 3 },
+    { raw: "PLATINUM", key: "IND:PLATINUM", name: "Platinum 24/7",     cat: "Commodities", dec: 2 },
+    { raw: "COPPER",   key: "IND:COPPER",   name: "Copper 24/7",       cat: "Commodities", dec: 4 },
+    { raw: "CL",       key: "IND:CL",       name: "WTI Crude 24/7",    cat: "Commodities", dec: 3 },
+    { raw: "BRENTOIL", key: "IND:BRENTOIL", name: "Brent Crude 24/7",  cat: "Commodities", dec: 3 },
+    { raw: "NATGAS",   key: "IND:NATGAS",   name: "Natural Gas 24/7",  cat: "Commodities", dec: 4 },
+    { raw: "NVDA",     key: "IND:NVDA",     name: "NVIDIA 24/7",       cat: "Stocks",      dec: 2 },
+    { raw: "AAPL",     key: "IND:AAPL",     name: "Apple 24/7",        cat: "Stocks",      dec: 2 },
+    { raw: "MSFT",     key: "IND:MSFT",     name: "Microsoft 24/7",    cat: "Stocks",      dec: 2 },
+    { raw: "GOOGL",    key: "IND:GOOGL",    name: "Alphabet 24/7",     cat: "Stocks",      dec: 2 },
+    { raw: "AMZN",     key: "IND:AMZN",     name: "Amazon 24/7",       cat: "Stocks",      dec: 2 },
+    { raw: "META",     key: "IND:META",     name: "Meta 24/7",         cat: "Stocks",      dec: 2 },
+    { raw: "TSLA",     key: "IND:TSLA",     name: "Tesla 24/7",        cat: "Stocks",      dec: 2 },
+    { raw: "AMD",      key: "IND:AMD",      name: "AMD 24/7",          cat: "Stocks",      dec: 2 },
+    { raw: "AVGO",     key: "IND:AVGO",     name: "Broadcom 24/7",     cat: "Stocks",      dec: 2 },
+    { raw: "PLTR",     key: "IND:PLTR",     name: "Palantir 24/7",     cat: "Stocks",      dec: 2 },
+    { raw: "COIN",     key: "IND:COIN",     name: "COIN 24/7",     cat: "Stocks",      dec: 2 },
+    { raw: "MU",       key: "IND:MU",       name: "Micron 24/7",       cat: "Stocks",      dec: 2 },
   ];
-  const CORE_IND_SET = new Set(CORE_IND_META.map(m => m.raw));
+  const CORE_IND_MAP = new Map(CORE_IND_META.map(m => [m.raw, m]));
 
   function createIndicativePerpsAdapter(mode, relayAdapter) {
     const em = makeEmitter();
     const quotes = {};
+    const books = {};
     let indUp = false;
     let lastRx = 0;
     let unsub = null;
 
     function handleRelayFrame(m) {
       if (!m || typeof m !== "object") return;
+      if (m.t === "book" && typeof m.raw === "string") {
+        const raw = m.raw.trim().toUpperCase().replace(/^IND:/, "");
+        if (CORE_IND_MAP.has(raw)) {
+          const nKey = "IND:" + raw;
+          books[nKey] = {
+            k: nKey,
+            raw,
+            ts: typeof m.ts === "number" ? m.ts : Date.now(),
+            b: Array.isArray(m.b) ? m.b : [],
+            a: Array.isArray(m.a) ? m.a : [],
+          };
+          em.emit({ type: "book", sym: nKey, book: books[nKey] });
+        }
+        return;
+      }
       if (typeof m.ind_up === "boolean") indUp = m.ind_up;
       if (!m.s || typeof m.s !== "object") {
-        // Heartbeat without quotes: still degrade stored indicative rows when the stream caps out
         if (indUp === false) {
           let flipped = false;
           for (const k of Object.keys(quotes)) {
@@ -251,34 +294,38 @@
       const now = Date.now();
       let changed = false;
       for (const [rawKey, v] of Object.entries(m.s)) {
-        const sym = String(rawKey).trim().toUpperCase();
-        if (!CORE_IND_SET.has(sym)) continue;
         if (!v || typeof v !== "object" || typeof v.p !== "number" || !isFinite(v.p) || v.p <= 0) continue;
         if (v.fc !== "indicative" && v.k !== "indicative") continue;
-        const nKey = "IND:" + sym;
+        const raw = String(rawKey).trim().toUpperCase().replace(/^IND:/, "");
+        const meta = CORE_IND_MAP.get(raw);
+        if (!meta) continue;
+        const nKey = meta.key;
         const isLast = v.k === "last" || indUp === false;
         const prev = quotes[nKey] ? quotes[nKey].p : null;
-        const meta = CORE_IND_META.find(x => x.raw === sym);
-        const dec = meta ? meta.dec : 2;
-        const b = typeof v.b === "number" && isFinite(v.b) && v.b > 0 ? v.b : null;
-        const a = typeof v.a === "number" && isFinite(v.a) && v.a > 0 ? v.a : null;
-        // Live top-of-book mid keeps Last consistent with Bid/Ask on thin overnight perps (v.p is last trade print)
+        const dec = meta.dec;
+        const b = typeof v.b === "number" && isFinite(v.b) && v.b > 0 ? v.b : (quotes[nKey] ? quotes[nKey].b : null);
+        const a = typeof v.a === "number" && isFinite(v.a) && v.a > 0 ? v.a : (quotes[nKey] ? quotes[nKey].a : null);
+        // Live top-of-book mid keeps Last consistent with Bid/Ask on thin overnight perps
         const mid = (b !== null && a !== null && a >= b) ? +(((b + a) / 2).toFixed(dec)) : null;
         const px = mid !== null ? mid : v.p;
         const o24 = typeof v.o24 === "number" && v.o24 > 0 ? v.o24 : (quotes[nKey] ? quotes[nKey].o24 : null);
+        const v24 = typeof v.v24 === "number" && v.v24 > 0 ? v.v24 : (quotes[nKey] ? quotes[nKey].v24 : null);
         const d1 = o24 ? +(((px - o24) / o24) * 100).toFixed(2) : null;
+        const tradeStale = !(typeof v.t === "number" && v.t > 1e12 && now - v.t < 60000);
         quotes[nKey] = {
           k: nKey,
-          raw: sym,
+          raw,
           p: px,
           last: px,
           tradePx: v.p,
+          tradeStale,
           prev: o24,
           o24,
+          v24,
           d1,
           b,
           a,
-          t: typeof v.t === "number" ? v.t : now,
+          t: typeof v.t === "number" && v.t > 1e12 ? v.t : now,
           kind: isLast ? "last" : "indicative",
           stale: isLast,
           fc: "indicative",
@@ -294,11 +341,16 @@
       }
     }
 
+    function focus(sym) {
+      if (!relayAdapter || typeof relayAdapter.send !== "function") return;
+      const raw = typeof sym === "string" && sym.startsWith("IND:") ? sym.slice(4).toUpperCase() : "";
+      relayAdapter.send({ t: "focus", sym: CORE_IND_MAP.has(raw) ? raw : "" });
+    }
+
     function connect() {
       if (mode === "proxy" && relayAdapter && !unsub) {
         unsub = relayAdapter.subscribeRaw(handleRelayFrame);
       }
-      // "hold", "off", and unconfigured "direct" open zero external connections
     }
 
     function disconnect() {
@@ -315,12 +367,14 @@
       catalog: CORE_IND_META,
       subscribe: em.subscribe,
       snapshot: () => quotes,
+      books: () => books,
+      focus,
       status: () => {
         if (mode === "hold") return { active: false, label: "On hold" };
         if (mode === "off") return { active: false, label: "Disabled" };
         if (mode === "proxy") {
           const hasData = Object.keys(quotes).length > 0;
-          if (indUp && hasData) return { active: true, label: "Overnight proxy live" };
+          if (indUp && hasData) return { active: true, label: "Overnight proxy live (26 symbols)" };
           if (!indUp && hasData) return { active: false, label: "Overnight stream paused · showing last indicative prints" };
           return { active: false, label: "Awaiting overnight stream" };
         }

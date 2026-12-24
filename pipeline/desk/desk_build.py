@@ -113,7 +113,7 @@ def build(site_root: Path) -> Path:
             <th class="col-m">Time</th>
             <th class="col-m">Bid</th>
             <th class="col-m">Ask</th>
-            <th class="col-m">52W / 24h</th>
+            <th id="monExtraHdr" class="col-m">52W / $ Value</th>
           </tr>
         </thead>
         <tbody id="monBody"></tbody>
@@ -169,10 +169,10 @@ def build(site_root: Path) -> Path:
               <th class="l">Calculation</th>
               <th>VWAP / Avg</th>
               <th>Volume</th>
-              <th>Value</th>
-              <th>Bars</th>
+              <th>$ Value</th>
+              <th>Trades</th>
+              <th>Avg Size</th>
               <th>Range</th>
-              <th>Std Dev</th>
             </tr>
           </thead>
           <tbody id="calcBody"></tbody>
@@ -199,7 +199,6 @@ def build(site_root: Path) -> Path:
           <div id="tradesTop" class="fill"></div>
         </div>
       </div>
-      <div id="anStrip" class="an-grid an-strip" aria-label="Analyst Desk summary"></div>
     </div>
 
     <!-- 2) Heatmap -->

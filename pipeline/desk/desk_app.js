@@ -18,7 +18,7 @@
     stocks: ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AMD", "SPY", "QQQ", "IWM", "XLK", "XLF", "XLE"],
     indices: ["ES", "NQ", "YM", "RTY", "SPX", "NDX", "VIX", "GOLD", "SILVER", "COPPER", "PLAT", "WTI", "BRENT", "NG"],
     crypto: ["BTC", "ETH"],
-    overnight: ["IND:SP500", "IND:XYZ100", "IND:GOLD", "IND:CL"],
+    overnight: REG.indicativePerps.catalog.map(x => x.key),
   };
   const TAPE_SYMS = ["ES", "NQ", "SPY", "QQQ", "IWM", "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AMD", "GOLD", "WTI", "BTC", "ETH", "VIX"];
 
@@ -45,7 +45,10 @@
     monPrev: {},
     liveRows: [],
     bigRows: [],
-    bigMin: 25000,
+    bigMin: 10000,
+    indTrades: {},
+    indBars: {},
+    symVal24: {},
     obPrev: {},
     profCache: {},
     chartSig: "",
@@ -75,6 +78,14 @@
     if (!num(v)) return "—";
     const sign = v > 0 ? "+" : v < 0 ? "-" : "";
     return sign + fmtPx(Math.abs(v), dec) + (suffix || "");
+  }
+
+  function fmtUsd(v) {
+    if (!num(v) || v <= 0) return "—";
+    if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+    if (v >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+    if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+    return "$" + Math.round(v).toLocaleString("en-US");
   }
 
   function fmtTime(secOrMs) {
@@ -338,6 +349,9 @@
     state.rowMap = {};
     const tbody = $("monBody");
     const isOvernight = state.monTab === "overnight";
+    const showValCol = isOvernight || state.monTab === "indices" || state.monTab === "crypto";
+    const exHdr = $("monExtraHdr");
+    if (exHdr) exHdr.textContent = showValCol ? "$ Value" : "52W High";
     const iSt = REG.indicativePerps.status();
     const snapLoaded = REG.snapshotJson.snapshot().loaded;
     const key = state.monTab + "|" + syms.join(",") + "|" + (isOvernight && !iSt.active ? "o" : "");
@@ -409,7 +423,7 @@
         const td = tr.querySelector('td[data-c="' + c + '"]');
         if (td.textContent !== txt[c]) td.textContent = txt[c];
         if (c === "last" || c === "chg" || c === "pct") td.className = cls;
-        if (prev && num(vals[c]) && num(prev[c]) && vals[c] !== prev[c]) flashEl(td, vals[c] > prev[c] ? 1 : -1);
+        if (prev && num(vals[c]) && num(prev[c]) && vals[c] !== prev[c]) { flashEl(td, vals[c] > prev[c] ? 1 : -1); flashOrange(td); }
       });
       const tm = tr.querySelector('td[data-c="time"]');
       const tmTxt = q ? fmtTime(q.ts) : "—";
@@ -418,7 +432,12 @@
         if (prev) { tm.classList.remove("tm-tick"); void tm.offsetWidth; tm.classList.add("tm-tick"); }
       }
       const ex = tr.querySelector('td[data-c="extra"]');
-      const exTxt = isOvernight ? (q && num(q.prev) ? fmtPx(q.prev, dec) : "—") : (q && num(q.hi52) ? fmtPx(q.hi52, dec) : "—");
+      const valUsd = isOvernight
+        ? (q && num(q.v24) ? q.v24 : (state.indTrades[sym] ? state.indTrades[sym].usd : null))
+        : showValCol
+          ? (state.symVal24[sym] || (q && num(q.vol) && num(q.last) ? q.vol * q.last : null))
+          : null;
+      const exTxt = showValCol ? fmtUsd(valUsd) : (q && num(q.hi52) ? fmtPx(q.hi52, dec) : "—");
       if (ex.textContent !== exTxt) ex.textContent = exTxt;
       state.monPrev[pk] = vals;
     });
@@ -547,12 +566,22 @@
     el._flT = setTimeout(() => el.classList.remove("ft-up", "ft-dn"), 480);
   }
 
+  function flashOrange(el) {
+    if (!el) return;
+    el.classList.remove("fl-or");
+    void el.offsetWidth;
+    el.classList.add("fl-or");
+    clearTimeout(el._orT);
+    el._orT = setTimeout(() => el.classList.remove("fl-or"), 680);
+  }
+
   // ---- Bottom-left Navy Area / Candle Chart ----
   function getChartBars() {
     const sym = state.sym;
     const series = state.seriesCache[sym];
     const pv = pvBars(sym);
-    const sIntra = series && Array.isArray(series.i) ? series.i : [];
+    const indB = sym.startsWith("IND:") && Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
+    const sIntra = indB.length ? indB : (series && Array.isArray(series.i) ? series.i : []);
     const daily = series && Array.isArray(series.d) ? series.d : [];
     const intra = pv.length ? pv : sIntra;
     const partial = pv.length > 0;
@@ -850,103 +879,132 @@
   }
 
   function renderSummary() {
-    const series = state.seriesCache[state.sym];
-    const pv = pvBars(state.sym);
-    const sIntra = series && Array.isArray(series.i) ? series.i : [];
+    const sym = state.sym;
+    const series = state.seriesCache[sym];
+    const pv = pvBars(sym);
+    const indB = sym.startsWith("IND:") && Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
+    const sIntra = indB.length ? indB : (series && Array.isArray(series.i) ? series.i : []);
     const intra = pv.length ? latestSession(pv) : sIntra;
     const daily = series && Array.isArray(series.d) ? series.d : [];
-    const dec = decFor(state.sym);
+    const dec = decFor(sym);
     const src = intra.length ? intra : daily;
     const isIntra = intra.length > 0;
-    const pvTag = pv.length ? ' <span class="fc fc-partial" title="Volume from one trading venue">PARTIAL VENUE VOLUME</span>' : "";
+    const pvTag = pv.length ? ' <span class="fc fc-partial" title="Volume from one trading venue">PARTIAL VENUE VOLUME</span>' : (sym.startsWith("IND:") ? ' <span class="fc fc-indicative">24/7 LIVE</span>' : "");
 
-    // 1) Calculation table
+    // 1) Calculation table: VWAP / Avg | Volume | $ Value | Trades | Avg Size | Range
+    const trStat = state.indTrades[sym] || null;
     const w24 = calcWindowStats(src, pv.length ? intra.length : (isIntra ? 78 : 5));
     const w1h = isIntra ? calcWindowStats(intra, 12) : null;
     const w15 = isIntra ? calcWindowStats(intra, 3) : null;
 
-    const row = (lbl, st) => {
+    const row = (lbl, st, liveTr) => {
+      if (liveTr && liveTr.count > 0) {
+        const vwap = liveTr.vol > 0 ? liveTr.sumPV / liveTr.vol : (st ? st.vwap : null);
+        const avgSz = liveTr.vol / liveTr.count;
+        const rng = isFinite(liveTr.hi) && isFinite(liveTr.lo) ? (liveTr.hi - liveTr.lo) : (st ? st.range : null);
+        return '<tr>' +
+          '<td class="l">' + lbl + '</td>' +
+          '<td class="w">' + fmtPx(vwap, dec) + '</td>' +
+          '<td>' + (liveTr.vol >= 100 ? Math.round(liveTr.vol).toLocaleString("en-US") : (+liveTr.vol.toFixed(3))) + '</td>' +
+          '<td class="w">' + fmtUsd(liveTr.usd) + '</td>' +
+          '<td>' + liveTr.count.toLocaleString("en-US") + '</td>' +
+          '<td>' + (avgSz >= 100 ? Math.round(avgSz).toLocaleString("en-US") : (+avgSz.toFixed(3))) + '</td>' +
+          '<td>' + fmtPx(rng, dec) + '</td>' +
+        '</tr>';
+      }
       if (!st) return '<tr><td class="l">' + lbl + '</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>';
+      const avgSz = st.hasVol && st.bars > 0 ? st.vol / st.bars : null;
       return '<tr>' +
         '<td class="l">' + lbl + '</td>' +
         '<td class="w" title="' + (st.hasVol ? "Volume-weighted average price" : "Typical price average (OHLC-only bars)") + '">' + fmtPx(st.vwap, dec) + '</td>' +
         '<td>' + (st.hasVol ? Math.round(st.vol).toLocaleString("en-US") : "—") + '</td>' +
-        '<td>' + (st.hasVol ? ("$" + (st.val / 1e6).toFixed(2) + "M") : "—") + '</td>' +
+        '<td>' + (st.hasVol ? fmtUsd(st.val) : "—") + '</td>' +
         '<td>' + st.bars + '</td>' +
+        '<td>' + (num(avgSz) ? Math.round(avgSz).toLocaleString("en-US") : "—") + '</td>' +
         '<td>' + fmtPx(st.range, dec) + '</td>' +
-        '<td>' + fmtPx(st.std, dec) + '</td>' +
       '</tr>';
     };
+    const q = getQuote(sym);
+    const v24Row = sym.startsWith("IND:") && q && num(q.v24)
+      ? '<tr><td class="l">24h Indicative' + pvTag + '</td><td class="w">' + fmtPx(q.last, dec) + '</td><td>—</td><td class="w">' + fmtUsd(q.v24) + '</td><td>' + (trStat ? trStat.count : "—") + '</td><td>' + (trStat && trStat.count ? (+(trStat.vol / trStat.count).toFixed(3)) : "—") + '</td><td>' + (trStat && isFinite(trStat.hi) ? fmtPx(trStat.hi - trStat.lo, dec) : "—") + '</td></tr>'
+      : row((isIntra ? "Last session" : "Last 5 days") + pvTag, w24, null);
     $("calcBody").innerHTML =
-      row((isIntra ? "Last session" : "Last 5 days") + pvTag, w24) +
-      row("Last hour", w1h) +
-      row("Last 15 min", w15);
+      v24Row +
+      (sym.startsWith("IND:") ? row("Live session tape", w1h, trStat) : row("Last hour", w1h, null)) +
+      row("Last 15 min", w15, null);
 
-    // 2) Price Profile / VAP Histogram
-    const prof = profileFor(state.sym);
-    state.profCache[state.sym] = prof;
+    // 2) Price Profile / VAP Histogram (with now line)
+    const prof = profileFor(sym);
+    state.profCache[sym] = prof;
     if (prof) renderVolumeProfile(prof, dec);
-    else renderVapHistogram(intra.length ? (pv.length ? intra : intra.slice(-78)) : daily.slice(-30), dec, pv.length ? false : null);
+    else renderVapHistogram(intra.length ? (pv.length ? intra : intra.slice(-78)) : daily.slice(-30), dec);
 
-    // 3) Order Book + 4) Trades (fixed rows, updated in place)
+    // 3) Order Book + 4) Trades (fixed rows, updated in place; Analyst Desk lives ONLY in 7) Analyst tab)
     renderOrderBook();
     renderLiveTrades();
     renderTopTrades();
-    renderAnalystStrip();
   }
 
-  // Order Book: Bid | Size | Ask | Size from real top-of-book when the feed carries it.
-  function obSource() {
-    const sym = state.sym;
-    const q = getQuote(sym);
-    if (q && num(q.b) && num(q.a) && q.b > 0 && q.a > 0) {
-      return { sym, b: q.b, a: q.a, bs: num(q.bs) ? q.bs : null, as: num(q.as) ? q.as : null, fc: q.feedClass, ts: q.ts };
-    }
-    return null;
-  }
+  // Order Book: 11-level L2 Order Book for 24/7 indicative tickers; honest "L2 depth unavailable on current feed" for RTH SPY/SPX.
   function renderOrderBook() {
     const obEl = $("obBody"), obHdr = $("obHdr");
     if (!obEl) return;
-    const src = obSource();
-    const dec = decFor(state.sym);
-    if (!src) {
-      obHdr.textContent = "Adapter ready";
-      if (obEl.dataset.mode !== "empty") {
-        obEl.dataset.mode = "empty";
-        obEl.innerHTML = '<div class="empty-state"><strong>Order Book</strong>Top-of-book bid/ask not carried for ' + esc(state.sym.replace(/^IND:/, "")) + ' on the current feed — depth adapter ready</div>';
-      } else {
-        const st = obEl.querySelector(".empty-state");
-        if (st) st.innerHTML = '<strong>Order Book</strong>Top-of-book bid/ask not carried for ' + esc(state.sym.replace(/^IND:/, "")) + ' on the current feed — depth adapter ready';
+    const sym = state.sym;
+    const dec = decFor(sym);
+    const isInd = sym.startsWith("IND:");
+    const books = REG.indicativePerps.books ? REG.indicativePerps.books() : {};
+    const bk = isInd ? books[sym] : null;
+
+    if (isInd && bk && ((bk.b && bk.b.length) || (bk.a && bk.a.length))) {
+      const bids = (bk.b || []).slice(0, 11);
+      const asks = (bk.a || []).slice(0, 11);
+      const rowsN = Math.max(bids.length, asks.length, 1);
+      let bTot = 0, aTot = 0, maxSz = 0;
+      for (const x of bids) { bTot += x[1]; if (x[1] > maxSz) maxSz = x[1]; }
+      for (const x of asks) { aTot += x[1]; if (x[1] > maxSz) maxSz = x[1]; }
+      const tot = bTot + aTot;
+      const buyPct = tot > 0 ? Math.round((bTot / tot) * 100) : 50;
+      const imCls = buyPct >= 50 ? "up" : "dn";
+      const sp = bids[0] && asks[0] ? fmtPx(asks[0][0] - bids[0][0], dec) : "—";
+      obHdr.innerHTML = '<span class="fc fc-indicative">INDICATIVE</span> <span class="ob-imbal ' + imCls + '">buyers hold ' + buyPct + '%</span>';
+      const fmtSz = v => !num(v) ? "—" : (v >= 100 ? Math.round(v).toLocaleString("en-US") : String(+v.toFixed(3)));
+      let rows = "";
+      for (let i = 0; i < rowsN; i++) {
+        const b = bids[i], a = asks[i];
+        const bp = b && maxSz > 0 ? Math.min(100, Math.round((b[1] / maxSz) * 100)) : 0;
+        const ap = a && maxSz > 0 ? Math.min(100, Math.round((a[1] / maxSz) * 100)) : 0;
+        const bBg = bp ? 'background-image:linear-gradient(to left, rgba(34,224,90,0.28) ' + bp + '%, transparent ' + bp + '%)' : "";
+        const aBg = ap ? 'background-image:linear-gradient(to right, rgba(255,74,61,0.28) ' + ap + '%, transparent ' + ap + '%)' : "";
+        rows += '<tr>' +
+          '<td class="ob-bsz" style="' + bBg + '">' + (b ? fmtSz(b[1]) : "—") + '</td>' +
+          '<td class="ob-bid">' + (b ? fmtPx(b[0], dec) : "—") + '</td>' +
+          '<td class="ob-ask">' + (a ? fmtPx(a[0], dec) : "—") + '</td>' +
+          '<td class="ob-asz" style="' + aBg + '">' + (a ? fmtSz(a[1]) : "—") + '</td>' +
+        '</tr>';
       }
-      state.obPrev = {};
+      obEl.dataset.mode = "l2:" + sym;
+      obEl.innerHTML = '<div class="ob-wrap">' +
+        '<div class="ob-top"><span>11-Level L2 · ' + esc(sym.replace(/^IND:/, "")) + '</span><span>Spread <b>' + sp + '</b> · ' + fmtTime(bk.ts) + '</span></div>' +
+        '<table class="ob-tbl"><thead><tr><th>Size</th><th>Bid</th><th>Ask</th><th>Size</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '</div>';
       return;
     }
-    const fc = FEED_META[src.fc] || FEED_META.delayed;
-    obHdr.innerHTML = '<span class="fc ' + fc.cls + '">' + esc(fc.badge) + '</span> Top of book';
-    if (obEl.dataset.mode !== "book:" + src.sym) {
-      obEl.dataset.mode = "book:" + src.sym;
-      obEl.innerHTML = '<table class="t ob"><thead><tr><th>Bid</th><th>Size</th><th>Ask</th><th>Size</th></tr></thead><tbody>' +
-        '<tr><td class="up" data-o="b">—</td><td data-o="bs" class="mut">—</td><td class="dn" data-o="a">—</td><td data-o="as" class="mut">—</td></tr>' +
-        '</tbody></table>' +
-        '<div class="ob-meta"><span>Spread <b data-o="sp">—</b></span><span>Mid <b data-o="mid">—</b></span><span class="mut" data-o="tm">—</span></div>' +
-        '<div class="ob-note mut">Sizes shown only when the feed carries them; L2 depth not on current feed.</div>';
-      state.obPrev = {};
+
+    if (isInd) {
+      const q = getQuote(sym);
+      obHdr.innerHTML = '<span class="fc fc-indicative">INDICATIVE</span> Loading 11-level L2...';
+      obEl.dataset.mode = "wait:" + sym;
+      const topLine = q && num(q.b) && num(q.a)
+        ? 'Top of book: Bid ' + fmtPx(q.b, dec) + ' / Ask ' + fmtPx(q.a, dec) + ' · subscribing to 11-level depth...'
+        : 'Subscribing to 11-level L2 depth for ' + esc(sym.replace(/^IND:/, "")) + '...';
+      obEl.innerHTML = '<div class="empty-state"><strong>Order Book</strong>' + topLine + '</div>';
+      return;
     }
-    const set = (k, txt, val, flash) => {
-      const el = obEl.querySelector('[data-o="' + k + '"]');
-      if (!el) return;
-      if (el.textContent !== txt) el.textContent = txt;
-      const pv = state.obPrev[k];
-      if (flash && num(val) && num(pv) && val !== pv) flashText(el, val > pv ? 1 : -1);
-      if (num(val)) state.obPrev[k] = val;
-    };
-    set("b", fmtPx(src.b, dec), src.b, true);
-    set("a", fmtPx(src.a, dec), src.a, true);
-    set("bs", num(src.bs) ? fmtPx(src.bs, 0) : "n/a", src.bs, true);
-    set("as", num(src.as) ? fmtPx(src.as, 0) : "n/a", src.as, true);
-    set("sp", fmtPx(src.a - src.b, dec), null, false);
-    set("mid", fmtPx((src.a + src.b) / 2, dec), null, false);
-    set("tm", fmtTime(src.ts), null, false);
+
+    // Real RTH equities/indices (SPY, SPX, etc.): honest L2 depth unavailable notice
+    obHdr.textContent = "L2 depth unavailable";
+    obEl.dataset.mode = "rth:" + sym;
+    obEl.innerHTML = '<div class="empty-state"><strong>Order Book · ' + esc(sym) + '</strong>L2 depth unavailable on current feed</div>';
   }
 
   const LIVE_ROWS = 12;
@@ -961,7 +1019,7 @@
     state.liveRows.unshift(row);
     if (state.liveRows.length > LIVE_ROWS) state.liveRows.length = LIVE_ROWS;
   }
-  // Trades, Live: multi-ticker stream updates in fixed rows (no scroll jump)
+  // Trades, Live: solid green/red row fills with Time / Sym / Price / Value ($)
   function renderLiveTrades() {
     const el = $("tradesLive");
     if (!el) return;
@@ -970,24 +1028,24 @@
       return;
     }
     if (el.dataset.fixed === "empty") el.dataset.fixed = "";
-    ensureRows(el, LIVE_ROWS, ["l mut", "l w", "", "", ""], '<th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Delta</th><th>Size</th>');
+    ensureRows(el, LIVE_ROWS, ["l mut", "l w", "px-c", ""], '<th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Value ($)</th>');
     const trs = el.querySelectorAll("tbody tr");
     for (let i = 0; i < LIVE_ROWS; i++) {
       const tr = trs[i], r = state.liveRows[i];
       if (!tr) continue;
       const tds = tr.children;
-      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; for (const td of tds) td.textContent = "—"; } continue; }
-      const key = r.sym + "|" + r.t + "|" + r.p;
+      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; tr.className = ""; for (const td of tds) td.textContent = "—"; } continue; }
+      const key = r.sym + "|" + r.t + "|" + r.p + "|" + (r.usd || 0) + "|" + (r.side || r.dir);
       if (tr.dataset.k === key) continue;
       tr.dataset.k = key;
       const d = decFor(r.sym);
-      const c = r.dir > 0 ? "up" : r.dir < 0 ? "dn" : "mut";
+      const isBuy = r.side === "B" || (!r.side && r.dir > 0);
+      const isSell = r.side === "S" || (!r.side && r.dir < 0);
+      tr.className = isBuy ? "tr-buy" : (isSell ? "tr-sell" : "");
       tds[0].textContent = fmtTime(r.t);
-      tds[1].textContent = r.sym.replace(/^IND:/, "") + (r.sym.startsWith("IND:") ? " IND" : "");
-      tds[2].textContent = fmtPx(r.p, d); tds[2].className = c;
-      tds[3].textContent = num(r.prev) ? fmtSigned(r.p - r.prev, d) : "—"; tds[3].className = c;
-      tds[4].textContent = num(r.sz) ? (r.sz >= 100 ? fmtPx(r.sz, 0) : String(+r.sz.toFixed(4))) : "—";
-      flashEl(tds[2], r.dir);
+      tds[1].textContent = r.sym.replace(/^IND:/, "");
+      tds[2].textContent = fmtPx(r.p, d);
+      tds[3].textContent = num(r.usd) && r.usd > 0 ? fmtUsd(r.usd) : (num(r.sz) && r.sz > 0 ? fmtUsd(r.p * r.sz) : "—");
     }
   }
 
@@ -999,38 +1057,40 @@
     const hd = cell && cell.querySelector("h2 small");
     if (hd) {
       if (!hd.querySelector("select")) {
-        hd.innerHTML = 'sized prints ≥ <select id="bigMin" aria-label="Minimum trade value"><option value="10000">$10K</option><option value="25000">$25K</option><option value="50000">$50K</option><option value="100000">$100K</option><option value="250000">$250K</option></select>';
+        hd.innerHTML = 'whale ≥ <select id="bigMin" aria-label="Minimum trade value"><option value="5000">$5K</option><option value="10000">$10K</option><option value="25000">$25K</option><option value="50000">$50K</option><option value="100000">$100K</option><option value="250000">$250K</option></select>';
         const sel = hd.querySelector("select");
         sel.value = String(state.bigMin);
-        sel.addEventListener("change", () => { state.bigMin = +sel.value || 25000; renderTopTrades(); });
+        sel.addEventListener("change", () => { state.bigMin = +sel.value || 10000; renderTopTrades(); });
       }
     }
     const rows = state.bigRows.filter(r => r.usd >= state.bigMin).sort((x, y) => y.usd - x.usd).slice(0, TOP_ROWS);
     if (!rows.length) {
       const msg = state.bigRows.length
-        ? "No sized prints ≥ $" + (state.bigMin / 1000) + "K yet this session"
-        : "Awaiting sized prints from the live stream (sizes arrive only while the stream is live)";
+        ? "No prints ≥ $" + (state.bigMin / 1000) + "K yet this session"
+        : "Awaiting sized prints from the live stream...";
       if (el.dataset.fixed !== "empty") { el.dataset.fixed = "empty"; el.innerHTML = '<div class="empty-state"></div>'; }
       const d = el.querySelector(".empty-state");
       if (d && d.textContent !== msg) d.textContent = msg;
       return;
     }
     if (el.dataset.fixed === "empty") el.dataset.fixed = "";
-    ensureRows(el, TOP_ROWS, ["l mut", "l w", "", "", ""], '<th class="l">Time</th><th class="l">Stock</th><th>Price</th><th>Size</th><th>Value</th>');
+    ensureRows(el, TOP_ROWS, ["l mut", "l w", "px-c", ""], '<th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Value ($)</th>');
     const trs = el.querySelectorAll("tbody tr");
     for (let i = 0; i < TOP_ROWS; i++) {
       const tr = trs[i], r = rows[i];
       if (!tr) continue;
       const tds = tr.children;
-      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; for (const td of tds) td.textContent = "—"; } continue; }
+      if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; tr.className = ""; for (const td of tds) td.textContent = "—"; } continue; }
       const key = r.sym + "|" + r.t + "|" + r.usd;
       if (tr.dataset.k === key) continue;
       tr.dataset.k = key;
+      const isBuy = r.side === "B";
+      const isSell = r.side === "S";
+      tr.className = isBuy ? "tr-buy" : (isSell ? "tr-sell" : "");
       tds[0].textContent = fmtTime(r.t);
-      tds[1].textContent = r.sym;
+      tds[1].textContent = r.sym.replace(/^IND:/, "");
       tds[2].textContent = fmtPx(r.p, decFor(r.sym));
-      tds[3].textContent = r.sz >= 100 ? fmtPx(r.sz, 0) : String(+r.sz.toFixed(4));
-      tds[4].textContent = "$" + (r.usd >= 1e6 ? (r.usd / 1e6).toFixed(2) + "M" : Math.round(r.usd / 1000) + "K");
+      tds[3].textContent = fmtUsd(r.usd);
     }
   }
 
@@ -1076,7 +1136,7 @@
       { px: pr.pocPx, col: "#ff4a3d", lbl: "POC " + fmtPx(pr.pocPx, dec) },
       { px: pr.vwap, col: "#49c8f5", lbl: "VWAP " + fmtPx(pr.vwap, dec) },
     ];
-    if (last) marks.push({ px: last, col: "#ffffff", lbl: "Last " + fmtPx(last, dec) });
+    if (last) marks.push({ px: last, col: "#ffffff", lbl: "now " + fmtPx(last, dec) });
     ctx.font = "9.5px IBM Plex Mono, monospace";
     marks.forEach((mk, i) => {
       if (mk.px < pr.lo - pr.w || mk.px > pr.hi + pr.w) return;
@@ -1186,6 +1246,20 @@
       const px = lo + span * f;
       ctx.textAlign = t === 0 ? "left" : (t === 3 ? "right" : "center");
       ctx.fillText(fmtPx(px, dec), padL + pw * f, h - 5);
+    }
+    // Crisp "now" price marker line
+    const qNow = getQuote(state.sym);
+    if (qNow && num(qNow.last) && qNow.last >= lo && qNow.last <= hi) {
+      const nx = padL + ((qNow.last - lo) / span) * pw;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath(); ctx.moveTo(nx, padT); ctx.lineTo(nx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#ffe93b";
+      ctx.font = "bold 9.5px IBM Plex Mono, monospace";
+      ctx.textAlign = nx > w - padR - 28 ? "right" : "left";
+      ctx.fillText("now", nx + (nx > w - padR - 28 ? -3 : 3), padT + 9);
     }
   }
 
@@ -1705,6 +1779,7 @@
         break;
       }
     }
+    if (REG.indicativePerps.focus) REG.indicativePerps.focus(sym);
     renderQuoteHeaders();
     buildMonitorRows();
     if (!sym.startsWith("IND:") && !state.seriesCache[sym]) {
@@ -1740,7 +1815,9 @@
     };
     if (tabMap[cmd]) { switchRightTab(tabMap[cmd]); showToast("View: " + tabMap[cmd].toUpperCase()); return; }
     if (state.rowMap[cmd]) { selectSymbol(state.rowMap[cmd]); return; }
-    if (["SP500", "XYZ100", "IND:SP500", "IND:XYZ100", "IND:GOLD", "IND:CL"].includes(cmd)) {
+    const indHit = REG.indicativePerps.catalog.find(x => x.raw === cmd || x.key === cmd);
+    if (indHit) { selectSymbol(indHit.key); return; }
+    if (false) {
       const key = cmd.startsWith("IND:") ? cmd : "IND:" + cmd;
       selectSymbol(key);
       return;
@@ -1803,7 +1880,7 @@
     $("rpForm").addEventListener("submit", e => { e.preventDefault(); renderReplay(); });
     $("rpRule").addEventListener("change", () => renderReplay());
     $("rpSrc").addEventListener("change", () => renderReplay());
-    $("anStrip").addEventListener("click", e => { if (e.target.closest("[data-go-analyst]")) switchRightTab("analyst"); });
+    if ($("anStrip")) $("anStrip").addEventListener("click", e => { if (e.target.closest("[data-go-analyst]")) switchRightTab("analyst"); });
     $("rightTabs").addEventListener("click", e => {
       const btn = e.target.closest("button[data-tab]");
       if (btn) switchRightTab(btn.dataset.tab);
@@ -1912,31 +1989,94 @@
       if (state.rightTab === "summary") { renderOrderBook(); renderLiveTrades(); renderTopTrades(); }
     });
 
-    // Real single-trade prints pr:[sym, price, ms, size] carried on the same single socket
+    // Real single-trade prints pr:[sym, px, ms, sz] AND ipr:[wireKey, px, ms, sz, side] on the same single socket
     if (REG.relay.subscribeRaw) REG.relay.subscribeRaw(m => {
-      if (!m || !Array.isArray(m.pr)) return;
-      let added = false;
-      for (const pr of m.pr) {
-        if (!Array.isArray(pr) || pr.length < 4) continue;
-        const sym = String(pr[0] || "").toUpperCase(), px = +pr[1], t = +pr[2], z = +pr[3];
-        if (!sym || !(px > 0) || !(z > 0)) continue;
-        const key = sym + "|" + px + "|" + t + "|" + z;
-        if (state.printSeen[key]) continue;
+      if (!m || typeof m !== "object") return;
+      let addedTop = false, addedLive = false, alertAdded = false, chartDirty = false;
+      const ingestPrint = (sym, px, t, z, side, isInd) => {
+        if (!sym || !(px > 0) || !(z > 0)) return;
+        const key = sym + "|" + px + "|" + t + "|" + z + "|" + (side || "");
+        if (state.printSeen[key]) return;
         state.printSeen[key] = 1;
-        state.bigRows.push({ sym, p: px, t, sz: z, usd: px * z });
+        const usd = px * z;
+        state.bigRows.push({ sym, p: px, t, sz: z, usd, side: side || "" });
         if (state.bigRows.length > 400) state.bigRows.shift();
-        added = true;
+        addedTop = true;
+        pushLiveRow({ sym, p: px, prev: null, t, dir: side === "B" ? 1 : side === "S" ? -1 : 0, sz: z, usd, side: side || "" });
+        addedLive = true;
+        if (!isInd) state.symVal24[sym] = (state.symVal24[sym] || 0) + usd;
+        if (isInd) {
+          const st = state.indTrades[sym] || (state.indTrades[sym] = { count: 0, vol: 0, usd: 0, sumPV: 0, hi: -Infinity, lo: Infinity });
+          st.count++; st.vol += z; st.usd += usd; st.sumPV += px * z;
+          if (px > st.hi) st.hi = px;
+          if (px < st.lo) st.lo = px;
+          const minSec = Math.floor((t > 1e12 ? t / 1000 : t) / 60) * 60;
+          const bars = state.indBars[sym] || (state.indBars[sym] = []);
+          const lastB = bars[bars.length - 1];
+          if (lastB && lastB[0] === minSec) {
+            if (px > lastB[2]) lastB[2] = px;
+            if (px < lastB[3]) lastB[3] = px;
+            lastB[4] = px;
+            lastB[5] += z;
+          } else if (!lastB || minSec > lastB[0]) {
+            bars.push([minSec, px, px, px, px, z]);
+            if (bars.length > 1440) bars.shift();
+          }
+          if (sym === state.sym) chartDirty = true;
+        }
+        if (usd >= 5000) {
+          const verb = side === "B" ? "bought" : (side === "S" ? "sold" : "printed");
+          const cleanSym = sym.replace(/^IND:/, "");
+          state.alerts.unshift({ text: fmtUsd(usd) + " " + verb + " at " + fmtPx(px, decFor(sym)) + " (" + cleanSym + ")", t });
+          if (state.alerts.length > 25) state.alerts.length = 25;
+          alertAdded = true;
+        }
+      };
+      if (Array.isArray(m.pr)) {
+        for (const pr of m.pr) {
+          if (!Array.isArray(pr) || pr.length < 4) continue;
+          ingestPrint(String(pr[0] || "").toUpperCase(), +pr[1], +pr[2], +pr[3], pr[4] || "", false);
+        }
       }
-      if (added && state.rightTab === "summary") renderTopTrades();
+      if (Array.isArray(m.ipr)) {
+        for (const pr of m.ipr) {
+          if (!Array.isArray(pr) || pr.length < 4) continue;
+          const raw = String(pr[0] || "").toUpperCase().replace(/^IND:/, "");
+          ingestPrint("IND:" + raw, +pr[1], +pr[2], +pr[3], pr[4] || "", true);
+        }
+      }
+      if (alertAdded) renderAlertStrip();
+      if (chartDirty) renderMainChart();
+      if (state.rightTab === "summary") {
+        if (addedLive) renderLiveTrades();
+        if (addedTop) renderTopTrades();
+        if (chartDirty) renderSummary();
+      }
     });
 
     REG.indicativePerps.subscribe(ev => {
+      if (ev && ev.type === "book") {
+        if (ev.sym === state.sym && state.rightTab === "summary") renderOrderBook();
+        return;
+      }
       const qs = REG.indicativePerps.snapshot();
       for (const k of Object.keys(qs)) {
         const iq = qs[k];
-        const prev = state.indPrev[k];
-        if (prev && prev.p !== iq.p) pushLiveRow({ sym: k, p: iq.p, prev: prev.p, t: iq.t, dir: iq.p > prev.p ? 1 : -1, sz: null });
-        else if (!prev) pushLiveRow({ sym: k, p: iq.p, prev: null, t: iq.t, dir: 0, sz: null });
+        // Seed continuous 1m bar point even before prints arrive so 24/7 charts stay alive
+        if (num(iq.p) && iq.p > 0) {
+          const minSec = Math.floor(Date.now() / 60000) * 60;
+          const bars = state.indBars[k] || (state.indBars[k] = []);
+          const lastB = bars[bars.length - 1];
+          if (!lastB) bars.push([minSec, iq.o24 || iq.p, Math.max(iq.o24 || iq.p, iq.p), Math.min(iq.o24 || iq.p, iq.p), iq.p, 0]);
+          else if (lastB[0] === minSec) {
+            if (iq.p > lastB[2]) lastB[2] = iq.p;
+            if (iq.p < lastB[3]) lastB[3] = iq.p;
+            lastB[4] = iq.p;
+          } else if (minSec > lastB[0]) {
+            bars.push([minSec, iq.p, iq.p, iq.p, iq.p, 0]);
+            if (bars.length > 1440) bars.shift();
+          }
+        }
         state.indPrev[k] = { p: iq.p };
       }
       buildMonitorRows();
