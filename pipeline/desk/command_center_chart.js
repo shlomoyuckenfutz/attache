@@ -2883,6 +2883,60 @@
       }
     })();
 
+    // Isolated bad-print scrub for stored 1m bars: an extended-hours print far off the market can land in a
+    // bar's open, high, low or close. A value is a bad print only when it is more than 0.6% away from the
+    // neighbouring closes on both sides, is not on the path between those two sides, and is not a level that
+    // other nearby bars closed at. Such values are pulled back to the bar's own sound prices. Real moves hold:
+    // trend bars, fast drops that continue, session gaps, opening drives and ordinary sweep wicks stay untouched.
+    function scrubBadPrints(m1) {
+      const n = m1.length;
+      if (n < 7) return;
+      const LIM = 0.006;
+      const O = m1.map(r => r.slice());
+      const closes = O.map(r => r[4]);
+      const median = a => { const s = a.slice().sort((x, y) => x - y); const m = s.length; return m % 2 ? s[(m - 1) / 2] : (s[m / 2 - 1] + s[m / 2]) / 2; };
+      const sides = (i, src) => {
+        const L = [], R = [];
+        for (let q = i - 1; q >= Math.max(0, i - 3); q--) if (src[q] > 0) L.push(src[q]);
+        for (let q = i + 1; q <= Math.min(n - 1, i + 3); q++) if (src[q] > 0) R.push(src[q]);
+        return [L.length ? median(L) : null, R.length ? median(R) : null];
+      };
+      const clean = closes.slice();
+      for (let i = 0; i < n; i++) {
+        const [L0, R0] = sides(i, closes);
+        const refs = [L0, R0].filter(x => x);
+        const onPath = L0 && R0 && closes[i] >= Math.min(L0, R0) * 0.999 && closes[i] <= Math.max(L0, R0) * 1.001;
+        if (refs.length && !onPath && refs.every(ref => Math.abs(closes[i] - ref) > ref * LIM)) clean[i] = 0;
+      }
+      const heldElsewhere = (i, x) => {
+        let hits = 0;
+        for (let q = Math.max(0, i - 5); q <= Math.min(n - 1, i + 5); q++) {
+          if (q !== i && Math.abs(O[q][4] - x) <= x * 0.0015) hits++;
+        }
+        return hits >= 2;
+      };
+      for (let i = 0; i < n; i++) {
+        let [L, R] = sides(i, clean);
+        if (!L && !R) [L, R] = sides(i, closes);
+        const refs = [L, R].filter(x => x);
+        if (!refs.length) continue;
+        const r = m1[i];
+        // On the path between the two sides (a fast real move or a gap) is never a bad print
+        const between = x => L && R && x >= Math.min(L, R) - Math.min(L, R) * 0.001 && x <= Math.max(L, R) + Math.max(L, R) * 0.001;
+        const far = x => refs.every(ref => Math.abs(x - ref) > ref * LIM) && !between(x) && !heldElsewhere(i, x);
+        let o = O[i][1], h = O[i][2], l = O[i][3], c = O[i][4];
+        if (!far(o) && !far(h) && !far(l) && !far(c)) continue;
+        const anchor = refs.reduce((b, ref) => Math.abs(ref - c) < Math.abs(b - c) ? ref : b, refs[0]);
+        let pc = null;
+        for (let p = i - 1; p >= 0; p--) if (clean[p] > 0) { pc = m1[p][4]; break; }
+        if (far(o)) o = (pc && !far(pc)) ? pc : anchor;
+        if (far(c)) c = !far(o) ? o : anchor;
+        if (far(h)) h = Math.max(o, c);
+        if (far(l)) l = Math.min(o, c);
+        r[1] = o; r[2] = Math.max(h, o, c); r[3] = Math.min(l, o, c); r[4] = c;
+      }
+    }
+
     // Companion full-session 1m OHLCV + basis_anchors loader (graceful silent fallback if absent)
     (function hydrateCcBarsFull() {
       function applyCcBarsFull(j) {
@@ -2918,6 +2972,7 @@
           }
           if (m1.length < 10) return;
           m1.sort((a, z) => a[0] - z[0]);
+          scrubBadPrints(m1);
           const b = st.base;
           b.m1 = m1;
           b.mx = m1;
