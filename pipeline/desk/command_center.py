@@ -1071,13 +1071,15 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
    <label><input type="checkbox" data-k="levels" checked> Key Levels</label>
    <label><input type="checkbox" data-k="orb" checked> 15m ORB</label>
    <label><input type="checkbox" data-k="zones" checked> Attaché Perches</label>
-   <label><input type="checkbox" data-k="tags" checked> Signal Tags</label>
+   <label><input type="checkbox" data-k="tags" checked> Gold Touches</label>
+   <label><input type="checkbox" data-k="topsBottoms" checked> Tops &amp; Bottoms</label>
    <label><input type="checkbox" data-k="ma" checked> VWAP / 200 MA</label>
    <label><input type="checkbox" data-k="smt" checked> Session Sweep + SMT</label>
   </div>
   <div class="lc-act">
    <button type="button" class="lc-mode" id="lcLvlMode" data-ch-levels aria-pressed="false" title="Toggle Key levels vs All levels">Key levels</button>
    <button type="button" class="lc-mode" id="lcFitMode" data-ch-fit aria-pressed="false" title="Zoom out to fit distant levels">Fit levels</button>
+   <button type="button" class="lc-mode" id="lcV17Btn" aria-expanded="false" aria-controls="lcV17Drawer" title="Rolling VWAP, Wall/King health &amp; Perches v17 controls">Perches v17</button>
    <button type="button" class="lc-abtn" id="lcAlertBtn" aria-expanded="false" aria-controls="lcAlertDrawer">Alerts <span class="lc-acnt" id="lcAlertCnt" hidden>0</span></button>
   </div>
  </div>
@@ -1105,6 +1107,44 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
   </form>
   <div class="lc-astat" id="lcAlertStat" hidden></div>
   <div class="lc-alist" id="lcAlertList"></div>
+ </div>
+ <div class="lc-v17drawer" id="lcV17Drawer" hidden>
+  <div class="lc-v17h">
+   <b>ATTACHÉ PERCHES v17</b>
+   <span class="lc-v17sub">swL/swR 3/1 · 200 EMA · Zone Health 60/30 · Rolling VWAP · Wall/King Health</span>
+   <button type="button" class="lc-aclose" id="lcV17Close" aria-label="Close Perches v17">×</button>
+  </div>
+  <div class="lc-v17grid">
+   <div class="lc-v17sec">
+    <h4>Rolling VWAP &amp; Bar Close</h4>
+    <div class="lc-v17row">
+     <label><input type="checkbox" id="lcRvwapOn"> Rolling VWAP</label>
+     <select id="lcRvwapWin" aria-label="Rolling VWAP window">
+      <option value="1" selected>1 day</option>
+      <option value="2">2 days</option>
+      <option value="3">3 days</option>
+      <option value="5">5 days</option>
+     </select>
+     <label><input type="checkbox" id="lcRvwapBands"> ±1σ / ±2σ Bands</label>
+    </div>
+    <div class="lc-v17row">
+     <label><input type="checkbox" id="lcBarCloseOn" checked> Bar-close countdown</label>
+     <span class="lc-v17sub" id="lcRthPdhNote"></span>
+    </div>
+   </div>
+   <div class="lc-v17sec">
+    <h4>Wall / King Health (0 = off)</h4>
+    <div class="lc-v17row">
+     <label><input type="checkbox" id="lcWallOn" checked> Show Wall/King badges</label>
+    </div>
+    <div class="lc-v17row">
+     <label>CW <input type="number" step="any" min="0" id="lcManCw" placeholder="0" aria-label="Manual Call Wall"></label>
+     <label>PW <input type="number" step="any" min="0" id="lcManPw" placeholder="0" aria-label="Manual Put Wall"></label>
+     <label>KING <input type="number" step="any" min="0" id="lcManKing" placeholder="0" aria-label="Manual King Level"></label>
+    </div>
+    <div class="lc-wlist" id="lcWallList"></div>
+   </div>
+  </div>
  </div>
  <div class="lc-radar" id="lcRadar" hidden>
   <span class="lc-rlbl">CLOSEST TO A LEVEL</span>

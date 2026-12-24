@@ -97,11 +97,37 @@
     let rafId = 0;
 
 
-    // ===== Attaché Perches: multi-timeframe wick money boxes + A+ gold overlap =====
-    // Port of the published Attaché Perches zone math (defaults): swing 5 left / 3 right, min wick 35% of the
-    // candle, 5m/3m cap 0.50 x ATR, 30m cap 0.50 x 30m ATR, max 1 merged zone per side, today only,
-    // zones removed on a confirmed close through them, gold where an active 5m box overlaps an active 30m box.
-    const PQ = { swL: 5, swR: 3, wickMin: 0.35, cap30: 0.5, wzCap: 0.5, maxN: 1 };
+    // ===== Attaché Perches v17: multi-timeframe wick money boxes + A+ gold overlap =====
+    // Exact port of Attaché Perches v17 zone math: swing 3 left / 1 right, min wick 35% of the candle,
+    // 5m/3m cap 0.50 x ATR, 30m cap 0.50 x 30m ATR, max 1 merged zone per side, today only,
+    // close-through pruning on first confirmed close past far edge (Pine line 870),
+    // Zone Health = clamp(round(100 - tests * 12 - maxPen * 35), 0, 100), tiers >=60 / 30-59 / <30,
+    // merged zones & Gold overlaps take min(hp_a, hp_b).
+    const PQ = { swL: 3, swR: 1, wickMin: 0.35, cap30: 0.5, wzCap: 0.5, maxN: 1 };
+    function calcZoneHp(tests, maxPen) {
+      return clamp(Math.round(100 - tests * 12 - maxPen * 35), 0, 100);
+    }
+    function zoneHpDots(hp) {
+      const filled = clamp(Math.round(hp / 20), 0, 5);
+      return "●".repeat(filled) + "○".repeat(5 - filled);
+    }
+    function zoneHpColor(hp, baseCol) {
+      return hp >= 60 ? baseCol : hp >= 30 ? "#ffb300" : "#ff1744";
+    }
+    function ordStr(n) {
+      const r100 = n % 100, r10 = n % 10;
+      const suf = (r100 >= 11 && r100 <= 13) ? "th" : r10 === 1 ? "st" : r10 === 2 ? "nd" : r10 === 3 ? "rd" : "th";
+      return n + suf;
+    }
+    function calcWallHp(tests, maxPenAtr) {
+      return clamp(Math.round(100 - tests * 12 - maxPenAtr * 18), 0, 100);
+    }
+    function wallHpTier(tag, hp, tests) {
+      const ord = ordStr(tests) + " test";
+      if (hp < 25) return { tier: "rd", bg: "#ff1744", fg: "#ffffff", text: tag + " " + hp + "% · CRITICAL (" + ord + ")" };
+      if (hp < 60) return { tier: "am", bg: "#ffb300", fg: "#090c11", text: tag + " " + hp + "% · WEAKENING (" + ord + ")" };
+      return { tier: "cy", bg: "#0d2b36", fg: "#00e5ff", text: tag + " " + ord };
+    }
     function aggTF(m1, mins) {
       const span = mins * 60000, out = [];
       let cur = null;
@@ -147,7 +173,7 @@
     function pushZ(a, t, b, l) {
       if (!(t > b)) return;
       for (let i = 0; i < a.length; i++) if (a[i].l === l) return;
-      a.push({ t, b, l });
+      a.push({ t, b, l, tc: 0, mp: 0, inZ: false });
       if (a.length > 40) a.shift();
     }
     function addPivZone(R, G, e, cap, close) {
@@ -166,21 +192,33 @@
       const o = [];
       for (let k = 0; k < a.length; k++) {
         const z = a[a.length - 1 - k];
+        const zHp = calcZoneHp(z.tc || 0, z.mp || 0);
         let merged = false;
         for (let j = 0; j < o.length; j++) {
           if (!merged && z.b <= o[j].t && z.t >= o[j].b) {
-            o[j] = { t: Math.max(z.t, o[j].t), b: Math.min(z.b, o[j].b), l: Math.min(z.l, o[j].l) };
+            o[j] = {
+              t: Math.max(z.t, o[j].t),
+              b: Math.min(z.b, o[j].b),
+              l: Math.min(z.l, o[j].l),
+              hp: Math.min(zHp, o[j].hp),
+              tc: Math.max(z.tc || 0, o[j].tc || 0),
+              mp: Math.max(z.mp || 0, o[j].mp || 0),
+            };
             merged = true;
           }
         }
-        if (!merged && o.length < maxN) o.push({ t: z.t, b: z.b, l: z.l });
+        if (!merged && o.length < maxN) o.push({ t: z.t, b: z.b, l: z.l, hp: zHp, tc: z.tc || 0, mp: z.mp || 0 });
       }
       return o;
     }
     function goldOvl(a5, a30) {
       const g = [];
       for (let i = 0; i < a5.length; i++) for (let j = 0; j < a30.length; j++) {
-        if (a5[i].b <= a30[j].t && a5[i].t >= a30[j].b && !g.some(x => x.l === a30[j].l)) g.push({ t: a30[j].t, b: a30[j].b, l: a30[j].l });
+        if (a5[i].b <= a30[j].t && a5[i].t >= a30[j].b && !g.some(x => x.l === a30[j].l)) {
+          const hp5 = num(a5[i].hp) ? a5[i].hp : 100;
+          const hp30 = num(a30[j].hp) ? a30[j].hp : 100;
+          g.push({ t: a30[j].t, b: a30[j].b, l: a30[j].l, hp: Math.min(hp5, hp30) });
+        }
       }
       return g;
     }
@@ -200,8 +238,9 @@
       if (m1.length < 20) return empty;
       const cs = st.candles;
       if (!cs.length) return empty;
-      // Chart bars = real 5m candles (pipeline + live). Each chart bar's close is the chart "close" used by the zone math.
-      const chart = cs.map((c, i) => ({ t: c.t, c: c.c, end: c.t + BAR_MS }));
+      // Chart bars = real 5m candles (pipeline + live). Each chart bar's OHLC drives exact Pine v17 f_updateHpAndPrune.
+      const chart = cs.map((c, i) => ({ t: c.t, h: c.h, l: c.l, c: c.c, end: c.t + BAR_MS }));
+      const tick = b.tick || 0.01;
       const dataEnd = m1[m1.length - 1].t + 60000;
       const mk = (mins) => {
         const bars = aggTF(m1, mins);
@@ -249,7 +288,24 @@
         if (confirmed) {
           const cl = cb.c;
           [[Z.eR, true], [Z.d5R, true], [Z.d3R, true], [Z.eG, false], [Z.d5G, false], [Z.d3G, false]].forEach(([a, red]) => {
-            for (let k = a.length - 1; k >= 0; k--) if ((red && cl > a[k].t) || (!red && cl < a[k].b)) a.splice(k, 1);
+            for (let k = a.length - 1; k >= 0; k--) {
+              const z = a[k];
+              if ((red && cl > z.t) || (!red && cl < z.b)) {
+                a.splice(k, 1);
+                continue;
+              }
+              if (cb.t > z.l) {
+                const overlaps = cb.l <= z.t && cb.h >= z.b;
+                if (overlaps) {
+                  if (!z.inZ) { z.tc += 1; z.inZ = true; }
+                  const zh = Math.max(z.t - z.b, tick);
+                  const barPen = red ? clamp((cb.h - z.b) / zh, 0, 1) : clamp((z.t - cb.l) / zh, 0, 1);
+                  if (barPen > z.mp) z.mp = barPen;
+                } else {
+                  z.inZ = false;
+                }
+              }
+            }
           });
         }
       }
@@ -410,13 +466,13 @@
       return out;
     }
 
-    function etLabel(ms, multiDay) {
+    function ptFullLabel(ms, multiDay) {
       try {
         const d = new Date(ms);
-        const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/New_York" });
-        if (!multiDay) return t + " ET";
-        const md = d.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "America/New_York" });
-        return md + " " + t + " ET";
+        const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Los_Angeles" });
+        if (!multiDay) return t + " PT";
+        const md = d.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "America/Los_Angeles" });
+        return md + " " + t + " PT";
       } catch (e) { return ""; }
     }
 
@@ -440,10 +496,120 @@
       return s.slice(0, 6).toUpperCase();
     }
 
-    // ===== Intraday VWAP + 1m 200 SMA + 5m 200 EMA (computed from existing bars) =====
+    // ===== Rolling VWAP (exact Pine v17 bounded time-window ring queue, 1/2/3/5 days, +-1sd & +-2sd) =====
+    function computeRollingVwap(bars, days, minBars, tick) {
+      const rvDays = (days === 5 || days === 3 || days === 2) ? days : 1;
+      const rvWinMs = rvDays * 86400000;
+      const minB = minBars || 10;
+      const rvT = [], rvPV = [], rvP2V = [], rvV = [];
+      let sumPV = 0, sumP2V = 0, sumV = 0;
+      const vwap = [], up1 = [], dn1 = [], up2 = [], dn2 = [];
+      for (let i = 0; i < bars.length; i++) {
+        const c = bars[i];
+        const tp = (c.h + c.l + c.c) / 3;
+        const v = (num(c.v) && c.v > 0) ? c.v : Math.max(c.r || (c.h - c.l), tick || 0.01);
+        const pv = tp * v, p2v = tp * tp * v;
+        rvT.push(c.t); rvPV.push(pv); rvP2V.push(p2v); rvV.push(v);
+        sumPV += pv; sumP2V += p2v; sumV += v;
+        while (rvT.length > minB && (c.t - rvT[0]) > rvWinMs) {
+          rvT.shift();
+          sumPV -= rvPV.shift();
+          sumP2V -= rvP2V.shift();
+          sumV -= rvV.shift();
+        }
+        if (rvT.length > 4000) {
+          rvT.shift();
+          sumPV -= rvPV.shift();
+          sumP2V -= rvP2V.shift();
+          sumV -= rvV.shift();
+        }
+        if (rvT.length >= minB && sumV > 0) {
+          const val = sumPV / sumV;
+          const vari = Math.max(sumP2V / sumV - val * val, 0);
+          const sd = Math.sqrt(vari);
+          vwap.push(val);
+          up1.push(val + sd); dn1.push(val - sd);
+          up2.push(val + 2 * sd); dn2.push(val - 2 * sd);
+        } else {
+          vwap.push(null); up1.push(null); dn1.push(null); up2.push(null); dn2.push(null);
+        }
+      }
+      return { vwap, up1, dn1, up2, dn2, days: rvDays };
+    }
+
+    // ===== Separate RTH PDH/PDL, PMH/PML, HOD/LOD derivation from available bar data =====
+    // When multi-day 1m/mx bars exist (e.g. ES), separates prior-day RTH (9:30-16:00 ET) PDH/PDL
+    // from extended-hours/globex prior day. When payload carries only 1 RTH day (e.g. SPY/QQQ),
+    // falls back to b.levels for PDH/PDL/PMH/PML and computes HOD/LOD from today's bars.
+    function deriveSessionLevels(sym) {
+      const st = state[sym], b = st.base, cs = st.candles;
+      const res = { pdh: null, pdl: null, pmh: null, pml: null, hod: null, lod: null, rthPdhSeparate: false };
+      if (!cs.length) return res;
+      const covers = b.mx && b.mx.length && cs.length && b.mx[0][0] <= cs[0].t;
+      const src = (sym === "ES" && covers ? b.mx : b.m1) || [];
+      const m1 = mergedM1(st, src);
+      const barsForSess = m1.length ? m1 : cs;
+      const byDayRth = {}, byDayExt = {}, pmByDay = {};
+      for (let i = 0; i < barsForSess.length; i++) {
+        const x = barsForSess[i];
+        const dk = dayKeyOf(x.t, false);
+        if (!dk) continue;
+        const m = etMin(x.t);
+        if (!byDayExt[dk]) byDayExt[dk] = { hi: x.h, lo: x.l };
+        else { byDayExt[dk].hi = Math.max(byDayExt[dk].hi, x.h); byDayExt[dk].lo = Math.min(byDayExt[dk].lo, x.l); }
+        if (m >= 570 && m < 960) {
+          if (!byDayRth[dk]) byDayRth[dk] = { hi: x.h, lo: x.l };
+          else { byDayRth[dk].hi = Math.max(byDayRth[dk].hi, x.h); byDayRth[dk].lo = Math.min(byDayRth[dk].lo, x.l); }
+        } else if (m >= 240 && m < 570) {
+          if (!pmByDay[dk]) pmByDay[dk] = { hi: x.h, lo: x.l };
+          else { pmByDay[dk].hi = Math.max(pmByDay[dk].hi, x.h); pmByDay[dk].lo = Math.min(pmByDay[dk].lo, x.l); }
+        }
+      }
+      const rthDays = Object.keys(byDayRth).sort();
+      if (rthDays.length >= 2) {
+        const prevRth = byDayRth[rthDays[rthDays.length - 2]];
+        res.pdh = prevRth.hi; res.pdl = prevRth.lo; res.rthPdhSeparate = true;
+      }
+      if (rthDays.length >= 1 && !b.h24) {
+        const curRth = byDayRth[rthDays[rthDays.length - 1]];
+        res.hod = curRth.hi; res.lod = curRth.lo;
+        const curPm = pmByDay[rthDays[rthDays.length - 1]];
+        if (curPm) { res.pmh = curPm.hi; res.pml = curPm.lo; }
+      } else {
+        let hi = -Infinity, lo = Infinity;
+        for (let i = 0; i < cs.length; i++) { hi = Math.max(hi, cs[i].h); lo = Math.min(lo, cs[i].l); }
+        if (isFinite(hi)) { res.hod = hi; res.lod = lo; }
+      }
+      (b.levels || []).forEach(l => {
+        if (!l || !num(l.p)) return;
+        const u = String(l.label || "").toUpperCase();
+        if (res.pdh == null && (u === "PDH" || u.indexOf("PRIOR DAY HIGH") >= 0)) res.pdh = l.p;
+        if (res.pdl == null && (u === "PDL" || u.indexOf("PRIOR DAY LOW") >= 0)) res.pdl = l.p;
+        if (res.pmh == null && (u === "PMH" || u.indexOf("PM HIGH") >= 0)) res.pmh = l.p;
+        if (res.pml == null && (u === "PML" || u.indexOf("PM LOW") >= 0)) res.pml = l.p;
+      });
+      return res;
+    }
+
+    // ===== Intraday VWAP + 1m 200 EMA (v17 default) + 1m 200 SMA + 5m 200 EMA + Rolling VWAP =====
+    const v17State = { rvwap: false, rvwapDays: 1, rvwapBands: false, barClose: true, wallHealth: true, manWalls: {} };
+    const V17_KEY = "attache_cc_v17_prefs_v1";
+    try {
+      const sv = JSON.parse(localStorage.getItem(V17_KEY) || "{}");
+      if (sv && typeof sv === "object") {
+        if (typeof sv.rvwap === "boolean") v17State.rvwap = sv.rvwap;
+        if ([1, 2, 3, 5].includes(sv.rvwapDays)) v17State.rvwapDays = sv.rvwapDays;
+        if (typeof sv.rvwapBands === "boolean") v17State.rvwapBands = sv.rvwapBands;
+        if (typeof sv.barClose === "boolean") v17State.barClose = sv.barClose;
+        if (typeof sv.wallHealth === "boolean") v17State.wallHealth = sv.wallHealth;
+        if (sv.manWalls && typeof sv.manWalls === "object") v17State.manWalls = sv.manWalls;
+      }
+    } catch (e) {}
+    function saveV17() { try { localStorage.setItem(V17_KEY, JSON.stringify(v17State)); } catch (e) {} }
+
     function computeIndicators(sym) {
       const st = state[sym], b = st.base, cs = st.candles;
-      const out = { vwap: [], ma1m: null, ma5m: [] };
+      const out = { vwap: [], ma1m: null, ma1mSma: null, ma5m: [], rvwap: null, sess: deriveSessionLevels(sym) };
       if (!cs.length) return out;
       const startIdx = (!b.h24 && b.rth_idx != null && b.rth_idx >= 0) ? b.rth_idx : 0;
       let sumPV = 0, sumV = 0;
@@ -456,7 +622,7 @@
         sumV += w;
         out.vwap.push(sumV > 0 ? sumPV / sumV : null);
       }
-      // 5m 200 EMA (uses EMA 200 when >= 20 bars; seeded from first close)
+      // 5m 200 EMA (cyan EMA)
       if (cs.length >= 20) {
         const k = 2 / (200 + 1);
         let ema = cs[0].c;
@@ -465,50 +631,100 @@
           out.ma5m.push(ema);
         }
       }
-      // 1m 200 SMA from merged 1m bars if >= 200 bars exist
+      // 1m 200 EMA (v17 c200Type="EMA" default) + 1m 200 SMA (1m-on-5m extra line)
       const covers = b.mx && b.mx.length && cs.length && b.mx[0][0] <= cs[0].t;
       const src = (sym === "ES" && covers ? b.mx : b.m1) || [];
       const m1 = mergedM1(st, src);
       if (m1.length >= 200) {
-        let s200 = 0;
-        for (let i = m1.length - 200; i < m1.length; i++) s200 += m1[i].c;
-        out.ma1m = s200 / 200;
+        let sFirst = 0;
+        for (let i = 0; i < 200; i++) sFirst += m1[i].c;
+        let ema1 = sFirst / 200;
+        const k1 = 2 / (200 + 1);
+        for (let i = 200; i < m1.length; i++) ema1 = m1[i].c * k1 + ema1 * (1 - k1);
+        out.ma1m = ema1;
+        let sLast = 0;
+        for (let i = m1.length - 200; i < m1.length; i++) sLast += m1[i].c;
+        out.ma1mSma = sLast / 200;
+      }
+      out.rvwap = computeRollingVwap(cs, v17State.rvwapDays, 10, b.tick || 0.01);
+      return out;
+    }
+
+    // ===== Wall / King Test Count & Health (exact Pine v17 showWallHealth) =====
+    function computeWallHealth(sym) {
+      const st = state[sym], b = st.base, cs = st.candles;
+      if (!cs.length) return [];
+      const end = st.livePx ? cs.length - 1 : cs.length;
+      const tick = b.tick || 0.01;
+      const atr = atrW(cs, 14);
+      const sess = (st.ind && st.ind.sess) || deriveSessionLevels(sym);
+      const man = (v17State.manWalls && v17State.manWalls[sym]) || {};
+      const defs = [
+        { tag: "PMH", lvl: sess.pmh, manual: false, col: "#ff4d79" },
+        { tag: "PML", lvl: sess.pml, manual: false, col: "#00e676" },
+        { tag: "PDH", lvl: sess.pdh, manual: false, col: "#b026ff" },
+        { tag: "PDL", lvl: sess.pdl, manual: false, col: "#c084fc" },
+        { tag: "HOD", lvl: sess.hod, manual: false, col: "#ff4d79" },
+        { tag: "LOD", lvl: sess.lod, manual: false, col: "#00e676" },
+        { tag: "CW", lvl: num(man.cw) && man.cw > 0 ? man.cw : null, manual: true, col: "#ff3b5c" },
+        { tag: "PW", lvl: num(man.pw) && man.pw > 0 ? man.pw : null, manual: true, col: "#22e39a" },
+        { tag: "KING", lvl: num(man.king) && man.king > 0 ? man.king : null, manual: true, col: "#ffd700" },
+      ];
+      const out = [];
+      for (let d = 0; d < defs.length; d++) {
+        const w = defs[d];
+        if (!num(w.lvl) || w.lvl <= 0) continue;
+        let tests = 0, maxPenAtr = 0, inBand = false;
+        for (let i = 0; i < end; i++) {
+          const c = cs[i];
+          const a = num(atr[i]) ? atr[i] : Math.max(c.h - c.l, tick);
+          const tol = Math.max(a * 0.15, tick * 2);
+          if (c.l <= w.lvl + tol && c.h >= w.lvl - tol) {
+            if (!inBand) { tests += 1; inBand = true; }
+            const penAtr = clamp(Math.max(c.h - w.lvl, w.lvl - c.l) / Math.max(a, tick), 0, 2.0);
+            if (penAtr > maxPenAtr) maxPenAtr = penAtr;
+          } else {
+            inBand = false;
+          }
+        }
+        const hp = calcWallHp(tests, maxPenAtr);
+        const tier = tests >= 1 ? wallHpTier(w.tag, hp, tests) : { tier: "idle", bg: "rgba(21,27,38,0.8)", fg: "#8592a6", text: w.tag + " · untouched" };
+        out.push({ tag: w.tag, lvl: w.lvl, manual: w.manual, col: w.col, tests, maxPenAtr: Number(maxPenAtr.toFixed(2)), hp, tier });
       }
       return out;
     }
 
-    // ===== Zone Health (deterministic decay from existing bars after box forms) =====
-    // Formula: health = clamp(round(100 - 14 * visits - 35 * maxPen - 30 * closeThroughs), 0, 100)
-    // - visits: distinct re-entry visits after leaving the box (on bars with c.t > z.l)
-    // - maxPen: deepest penetration ratio into box height H = max(z.t - z.b, tick), clamped [0, 1]
-    // - closeThroughs: completed bars closing beyond the far edge of the box
+    // ===== Zone Health (exact Pine v17 formula; close-throughs pruned structurally = 0) =====
+    // Formula: hp = clamp(round(100 - tests * 12 - maxPen * 35), 0, 100)
+    // Tiers: >= 60 zone color, 30-59 #ffb300, < 30 #ff1744. Merged & Gold zones carry precomputed min(hp_a, hp_b).
     function zoneHealth(z, side, cs, endIdx, tick) {
+      if (z && num(z.hp)) {
+        const pct = clamp(Math.round(z.hp), 0, 100);
+        return { pct, dots: Math.round(pct / 20), dotStr: zoneHpDots(pct), visits: z.tc || 0, maxPen: Number((z.mp || 0).toFixed(2)) };
+      }
       const H = Math.max(z.t - z.b, tick || 0.01);
-      let inside = false, visits = 0, maxPen = 0, closeThroughs = 0;
+      let inside = false, visits = 0, maxPen = 0;
       for (let i = 0; i < endIdx; i++) {
         const c = cs[i];
         if (c.t <= z.l) continue;
-        const touched = side === "demand" ? (c.l <= z.t && c.h >= z.b) : (c.h >= z.b && c.l <= z.t);
+        const touched = c.l <= z.t && c.h >= z.b;
         if (touched) {
           if (!inside) { visits++; inside = true; }
           const pen = side === "demand"
-            ? clamp((z.t - Math.max(c.l, z.b)) / H, 0, 1)
-            : clamp((Math.min(c.h, z.t) - z.b) / H, 0, 1);
+            ? clamp((z.t - c.l) / H, 0, 1)
+            : clamp((c.h - z.b) / H, 0, 1);
           if (pen > maxPen) maxPen = pen;
-          const through = side === "demand" ? (c.c < z.b) : (c.c > z.t);
-          if (through) closeThroughs++;
         } else {
           inside = false;
         }
       }
-      const pct = clamp(Math.round(100 - 14 * visits - 35 * maxPen - 30 * closeThroughs), 0, 100);
-      const dots = Math.round(pct / 20);
-      return { pct, dots, visits, maxPen: Number(maxPen.toFixed(2)), closeThroughs };
+      const pct = calcZoneHp(visits, maxPen);
+      return { pct, dots: Math.round(pct / 20), dotStr: zoneHpDots(pct), visits, maxPen: Number(maxPen.toFixed(2)) };
     }
 
-    // ===== Signal Tags (CALLS / PUTS ported from Attaché Perches Pine logic) =====
-    // Primary: A+ Gold Money Zone fresh touch (nowIn && !prevIn).
-    // Secondary: Active 30m/5m money box fresh touch with rejection candle (spaced >= 5 bars).
+    // ===== Signal Tags (CALLS / PUTS ported from Attaché Perches v17) =====
+    // Primary (gated by Gold Touches / toggles.tags): A+ Gold Money Zone fresh touch (1:1 with Pine goldCallTouch / goldPutTouch).
+    // Secondary (gated by Tops & Bottoms / toggles.topsBottoms): Web approximation using 30m/5m box fresh touch + rejection wick (spaced >= 5 bars).
     function detectSignalTags(sym) {
       const st = state[sym], cs = st.candles, P = st.perches;
       if (!P || !cs.length) return [];
@@ -578,12 +794,14 @@
       const st = state[sym];
       try { st.smt = sessionSweepOf(sym); } catch (e) { st.smt = []; }
       try { st.perches = perchesOf(sym); } catch (e) { st.perches = null; }
-      try { st.ind = computeIndicators(sym); } catch (e) { st.ind = { vwap: [], ma1m: null, ma5m: [] }; }
+      try { st.ind = computeIndicators(sym); } catch (e) { st.ind = { vwap: [], ma1m: null, ma1mSma: null, ma5m: [], rvwap: null, sess: {} }; }
+      try { st.walls = computeWallHealth(sym); } catch (e) { st.walls = []; }
       try { st.sigTags = detectSignalTags(sym); } catch (e) { st.sigTags = []; }
     }
-    SYMS.forEach(s => { state[s].perches = null; state[s].ind = { vwap: [], ma1m: null, ma5m: [] }; state[s].sigTags = []; recompute(s); });
+    SYMS.forEach(s => { state[s].perches = null; state[s].ind = { vwap: [], ma1m: null, ma1mSma: null, ma5m: [], rvwap: null, sess: {} }; state[s].walls = []; state[s].sigTags = []; recompute(s); });
 
     toggles.tags = true;
+    toggles.topsBottoms = true;
     toggles.ma = true;
     toggles.allLevels = false;
     toggles.fitLevels = false;
@@ -902,11 +1120,16 @@
       });
     }
 
-    // ===== Signal Banner (BOTTOM · CALLS / TOP · PUTS) =====
+    function visibleSignalTags(st) {
+      const raw = st.sigTags || [];
+      return raw.filter(tg => tg.gold ? toggles.tags : toggles.topsBottoms);
+    }
+
+    // ===== Signal Banner (BOTTOM · CALLS / TOP · PUTS, PT timestamp) =====
     function updateSignalBanner() {
       if (!elSigBan) return;
       const st = state[active], b = st.base;
-      const tags = (toggles.tags && st.sigTags) ? st.sigTags : [];
+      const tags = visibleSignalTags(st);
       if (!tags.length) {
         elSigBan.hidden = true;
         return;
@@ -927,17 +1150,20 @@
       }
       const tm = document.createElement("span");
       tm.className = "sb-tm";
-      tm.textContent = etLabel(latest.t, !!b.h24);
+      tm.textContent = ptFullLabel(latest.t, !!b.h24);
       elSigBan.appendChild(tm);
       elSigBan.setAttribute("data-sig-bar", String(latest.i));
       elSigBan.hidden = false;
     }
 
-    function fmtCountdown() {
-      const now = Date.now();
-      const rem = Math.max(0, Math.ceil((Math.ceil(now / BAR_MS) * BAR_MS - now) / 1000));
-      const m = Math.floor(rem / 60);
-      const s = rem % 60;
+    // Exact Pine v17 bar-close countdown: H:MM:SS if >= 1h, else MM:SS, else "CLOSED"
+    function fmtBarCountdown(remMs) {
+      if (!num(remMs) || remMs <= 0) return "CLOSED";
+      const totSec = Math.floor(remMs / 1000);
+      const h = Math.floor(totSec / 3600);
+      const m = Math.floor((totSec % 3600) / 60);
+      const s = totSec % 60;
+      if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
       return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     }
 
@@ -946,8 +1172,10 @@
       const st = state[active], b = st.base;
       const showLive = !!((liveSig || b.h24) && !st.isLast && st.livePx);
       elLive.hidden = !showLive;
-      if (showLive) {
-        elCd.textContent = " · " + fmtCountdown();
+      if (showLive && v17State.barClose) {
+        const now = Date.now();
+        const timeClose = (Math.floor(now / BAR_MS) + 1) * BAR_MS;
+        elCd.textContent = " · " + fmtBarCountdown(timeClose - now);
       } else {
         elCd.textContent = "";
       }
@@ -1120,8 +1348,12 @@
       const volB = H - timeH;
       const pw = right - left;
       const futureBars = compact ? 10 : 14;
-      const slot = pw / (cs.length + futureBars);
+      const minFuturePx = compact ? 98 : 138;
+      const baseSlot = pw / (cs.length + futureBars);
+      const futurePadPx = Math.max(baseSlot * futureBars, Math.min(pw * 0.34, minFuturePx));
+      const slot = Math.max(0.35, (pw - futurePadPx) / Math.max(cs.length, 1));
       const xOf = i => left + slot * (i + 0.5);
+      const lastCandleRight = left + cs.length * slot;
 
       // Smart Y-axis auto-zoom: fit visible candles cleanly by default; Fit levels expands for distant targets
       let lo = Infinity, hi = -Infinity;
@@ -1236,18 +1468,49 @@
       const usedZoneY = [];
       const usedBoxRects = [];
 
-      // Attaché Perches (30m money boxes, 5m and 3m wick zones, A+ gold overlap) + Zone Health
+      // Attaché Perches v17 (30m money boxes, 5m & 3m wick zones, A+ gold overlap) + Zone Health (60/30 tiers, 5-dot readout)
       if (toggles.zones && st.perches) {
         const P = st.perches;
         const endIdx = st.livePx ? cs.length - 1 : cs.length;
-        const band = (z, side, fill, edgeCol, label, isGold, addAxis) => {
+        const refPxZ = num(st.last) ? st.last : cs[cs.length - 1].c;
+        const goldByL = {};
+        P.goldP.concat(P.goldC).forEach(gz => { goldByL[gz.l] = gz; });
+        const boxSpecs = [];
+        const addSpec = (z, side, fill, edgeCol, label, shortTag, isGold, addAxis, prio) => {
           if (!z || z.t < lo || z.b > hi) return;
+          const gz = isGold ? goldByL[z.l] : null;
+          const zForHp = gz ? { t: z.t, b: z.b, l: z.l, hp: gz.hp, tc: z.tc, mp: z.mp } : z;
+          const zhInfo = zoneHealth(zForHp, side, cs, endIdx, b.tick);
+          const mid = (z.t + z.b) / 2;
+          const dist = Math.abs(mid - refPxZ);
+          boxSpecs.push({ z, side, fill, edgeCol, label, shortTag, isGold, addAxis, prio, dist, zhInfo });
+        };
+        const push30 = (arr, red) => arr.forEach(z => {
+          const isG = !!goldByL[z.l];
+          if (isG) addSpec(z, red ? "supply" : "demand", "rgba(240,185,11,0.12)", "rgba(240,185,11,0.45)", red ? "A+ SELL" : "A+ BUY", "A+", true, true, 100);
+          else addSpec(z, red ? "supply" : "demand", red ? "rgba(240,90,101,0.085)" : "rgba(38,185,154,0.085)", red ? "rgba(240,90,101,0.34)" : "rgba(38,185,154,0.34)", red ? "30M SELL" : "30M BUY", "30M", false, true, 70);
+        });
+        push30(P.r30, true); push30(P.g30, false);
+        P.r5.forEach(z => addSpec(z, "supply", "rgba(240,90,101,0.06)", "rgba(240,90,101,0.28)", "5M SELL", "5M", false, false, 60));
+        P.g5.forEach(z => addSpec(z, "demand", "rgba(38,185,154,0.06)", "rgba(38,185,154,0.28)", "5M BUY", "5M", false, false, 60));
+        P.r3.forEach(z => addSpec(z, "supply", "rgba(240,90,101,0.04)", "rgba(240,90,101,0.22)", "3M SELL", "3M", false, false, 40));
+        P.g3.forEach(z => addSpec(z, "demand", "rgba(38,185,154,0.04)", "rgba(38,185,154,0.22)", "3M BUY", "3M", false, false, 40));
+
+        // Sort: Gold A+ first, then closest to current price
+        boxSpecs.sort((a, z) => (z.isGold ? 1 : 0) - (a.isGold ? 1 : 0) || a.dist - z.dist || z.prio - a.prio);
+        const maxBoxes = toggles.allLevels ? boxSpecs.length : 3;
+        const shownBoxes = boxSpecs.slice(0, maxBoxes);
+        const hiddenBoxes = Math.max(0, boxSpecs.length - shownBoxes.length);
+
+        const badgeMinX = Math.ceil(lastCandleRight) + 8;
+        const maxBadgeW = Math.max(68, right - badgeMinX - 4);
+
+        shownBoxes.forEach(sp => {
+          const { z, side, fill, edgeCol, label, shortTag, isGold, addAxis, zhInfo } = sp;
           const y1 = yOf(Math.min(z.t, hi)), y2 = yOf(Math.max(z.b, lo));
           const zh = Math.max(3, y2 - y1);
-          // Soft-edged translucent fill across chart into future-padding zone
           g.fillStyle = fill;
           g.fillRect(left, y1, pw, zh);
-          // Subtle top & bottom hairlines (no heavy dashed box walls)
           g.strokeStyle = edgeCol;
           g.lineWidth = 1;
           g.beginPath();
@@ -1255,17 +1518,22 @@
           g.moveTo(left, Math.round(y1 + zh) + 0.5); g.lineTo(right, Math.round(y1 + zh) + 0.5);
           g.stroke();
 
-          // Zone health computation & compact badge anchored in right-margin future-padding zone (off candles)
-          const zhInfo = zoneHealth(z, side, cs, endIdx, b.tick);
-          healthSummary.push({ label, side, pct: zhInfo.pct, dots: zhInfo.dots, visits: zhInfo.visits, t: z.t, b: z.b });
-          const hCol = zhInfo.pct >= 70 ? (isGold ? C.pivot : C.sup) : zhInfo.pct >= 40 ? C.pivot : C.res;
-          const shortName = compact ? label.replace(" BOX", "") : label;
-          const pillTxt = shortName + " " + zhInfo.pct + "%";
-          g.font = "600 " + (compact ? "8.5px " : "9px ") + FONT;
-          const barW = compact ? 14 : 22;
-          const tw = g.measureText(pillTxt).width + barW + 16;
+          healthSummary.push({ label, side, pct: zhInfo.pct, dots: zhInfo.dots, dotStr: zhInfo.dotStr, visits: zhInfo.visits, t: z.t, b: z.b });
+          const baseCol = isGold ? C.pivot : (side === "supply" ? C.res : C.sup);
+          const hCol = zoneHpColor(zhInfo.pct, baseCol);
+
+          // Compact Perches v17 5-dot badge strictly inside future-padding zone (never overlapping candles)
+          g.font = "600 " + (compact ? "8px " : "8.5px ") + FONT;
+          let pillTxt = compact
+            ? (shortTag + " " + zhInfo.pct + "%")
+            : (shortTag + " " + zhInfo.dotStr + " " + zhInfo.pct + "%");
+          let tw = g.measureText(pillTxt).width + 14;
+          if (tw > maxBadgeW) {
+            pillTxt = shortTag + " " + zhInfo.pct + "%";
+            tw = Math.min(maxBadgeW, g.measureText(pillTxt).width + 12);
+          }
           const ph = compact ? 14 : 15;
-          const pxBox = Math.max(left + 4, right - tw - 6);
+          const pxBox = Math.max(badgeMinX, right - tw - 5);
           let pyBox = clamp(y1 + (zh - ph) / 2, top + 2, priceB - ph - 2);
           for (let uy = 0; uy < usedZoneY.length; uy++) {
             if (Math.abs(pyBox - usedZoneY[uy]) < ph + 3) {
@@ -1275,47 +1543,49 @@
           usedZoneY.push(pyBox);
           usedBoxRects.push({ x1: pxBox - 4, y1: pyBox - 3, x2: pxBox + tw + 4, y2: pyBox + ph + 3 });
 
-          g.fillStyle = "rgba(15,19,27,0.92)";
+          g.fillStyle = "rgba(15,19,27,0.94)";
           roundRectPath(g, pxBox, pyBox, tw, ph, 4);
           g.fill();
           g.strokeStyle = hCol;
-          g.globalAlpha = 0.42;
+          g.globalAlpha = 0.55;
           g.lineWidth = 1;
           g.stroke();
           g.globalAlpha = 1;
 
-          // Mini health progress bar + crisp text
-          const bxBar = pxBox + 6;
-          const byBar = Math.round(pyBox + ph / 2 - 2);
-          g.fillStyle = "rgba(148,163,184,0.18)";
-          roundRectPath(g, bxBar, byBar, barW, 4, 2);
-          g.fill();
           g.fillStyle = hCol;
-          roundRectPath(g, bxBar, byBar, Math.max(2, Math.round((barW * zhInfo.pct) / 100)), 4, 2);
-          g.fill();
-
-          g.fillStyle = C.white;
-          g.textAlign = "left";
+          g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText(pillTxt, bxBar + barW + 5, pyBox + ph / 2 + 0.5);
+          g.fillText(pillTxt, pxBox + tw / 2, pyBox + ph / 2 + 0.5);
 
           if (addAxis) {
             const pCol = isGold ? C.pivot : (side === "supply" ? C.res : C.sup);
-            if (z.t >= lo && z.t <= hi) tags.push({ y: yOf(z.t), tag: isGold ? "GOLD" : "BOX", price: fmt(z.t, b.dec), color: pCol, kind: "box", prio: isGold ? 86 : 66 });
-            if (z.b >= lo && z.b <= hi) tags.push({ y: yOf(z.b), tag: isGold ? "GOLD" : "BOX", price: fmt(z.b, b.dec), color: pCol, kind: "box", prio: isGold ? 85 : 64 });
+            const hiTag = isGold ? "G-HI" : "BX-HI";
+            const loTag = isGold ? "G-LO" : "BX-LO";
+            if (z.t >= lo && z.t <= hi) tags.push({ y: yOf(z.t), tag: hiTag, price: fmt(z.t, b.dec), color: pCol, kind: "box", prio: isGold ? 86 : 66 });
+            if (z.b >= lo && z.b <= hi) tags.push({ y: yOf(z.b), tag: loTag, price: fmt(z.b, b.dec), color: pCol, kind: "box", prio: isGold ? 85 : 64 });
           }
-        };
-        const goldL = P.goldP.concat(P.goldC).map(z => z.l);
-        const draw30 = (arr, red) => arr.forEach(z => {
-          const isG = goldL.includes(z.l);
-          if (isG) band(z, red ? "supply" : "demand", "rgba(240,185,11,0.12)", "rgba(240,185,11,0.45)", red ? "A+ PUTS" : "A+ CALLS", true, true);
-          else band(z, red ? "supply" : "demand", red ? "rgba(240,90,101,0.085)" : "rgba(38,185,154,0.085)", red ? "rgba(240,90,101,0.34)" : "rgba(38,185,154,0.34)", "30M BOX", false, true);
         });
-        draw30(P.r30, true); draw30(P.g30, false);
-        P.r5.forEach(z => band(z, "supply", "rgba(240,90,101,0.06)", "rgba(240,90,101,0.28)", "5M BOX", false, false));
-        P.g5.forEach(z => band(z, "demand", "rgba(38,185,154,0.06)", "rgba(38,185,154,0.28)", "5M BOX", false, false));
-        P.r3.forEach(z => band(z, "supply", "rgba(240,90,101,0.04)", "rgba(240,90,101,0.22)", "3M BOX", false, false));
-        P.g3.forEach(z => band(z, "demand", "rgba(38,185,154,0.04)", "rgba(38,185,154,0.22)", "3M BOX", false, false));
+
+        if (hiddenBoxes > 0 && !toggles.allLevels) {
+          g.font = "500 8.5px " + FONT;
+          const mTxt = "+" + hiddenBoxes + (hiddenBoxes === 1 ? " box" : " boxes");
+          const mw = g.measureText(mTxt).width + 12;
+          const mh = 13;
+          const mx = Math.max(badgeMinX, right - mw - 5);
+          const lastY = usedZoneY.length ? usedZoneY[usedZoneY.length - 1] + 18 : top + 6;
+          const my = clamp(lastY, top + 2, priceB - mh - 2);
+          g.fillStyle = "rgba(15,19,27,0.86)";
+          roundRectPath(g, mx, my, mw, mh, 3);
+          g.fill();
+          g.strokeStyle = "rgba(148,163,184,0.22)";
+          g.lineWidth = 1;
+          g.stroke();
+          g.fillStyle = C.muted;
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(mTxt, mx + mw / 2, my + mh / 2 + 0.5);
+          usedBoxRects.push({ x1: mx - 3, y1: my - 2, x2: mx + mw + 3, y2: my + mh + 2 });
+        }
       }
       root.setAttribute("data-zone-health", JSON.stringify(healthSummary));
 
@@ -1340,10 +1610,12 @@
         });
         g.setLineDash([]);
         if (!narrow && o.hi >= lo && o.hi <= hi) {
-          g.fillStyle = "rgba(139,165,224,0.85)";
+          g.fillStyle = "rgba(139,165,224,0.88)";
           g.textAlign = "left";
           g.font = "500 9.5px " + FONT;
-          g.fillText("15m ORB " + fmt(o.lo, b.dec) + "–" + fmt(o.hi, b.dec), x1 + 4, Math.max(top + 8, y1 - 7));
+          const orbLbl = "15m ORB " + fmt(o.lo, b.dec) + "–" + fmt(o.hi, b.dec);
+          const orbLblX = (x1 - left < 18) ? Math.min(x2 + 6, right - 150) : (x1 + 8);
+          g.fillText(orbLbl, orbLblX, Math.max(top + 10, y1 - 8));
         }
         if (o.hi >= lo && o.hi <= hi) tags.push({ y: yOf(o.hi), tag: "ORBH", price: fmt(o.hi, b.dec), color: C.ma, kind: "orb", prio: 72 });
         if (o.lo >= lo && o.lo <= hi) tags.push({ y: yOf(o.lo), tag: "ORBL", price: fmt(o.lo, b.dec), color: C.ma, kind: "orb", prio: 70 });
@@ -1375,6 +1647,20 @@
           const lastV = st.ind.vwap[st.ind.vwap.length - 1];
           if (num(lastV) && lastV >= lo && lastV <= hi) {
             tags.push({ y: yOf(lastV), tag: "VWAP", price: fmt(lastV, b.dec), color: C.pivot, kind: "ma", prio: 86 });
+          }
+        }
+        if (v17State.rvwap && st.ind.rvwap && st.ind.rvwap.vwap.length) {
+          const rv = st.ind.rvwap;
+          drawLine(rv.vwap, C.white, null, 1.4, 0.85);
+          if (v17State.rvwapBands) {
+            drawLine(rv.up1, "rgba(230,235,244,0.34)", [4, 4], 1, 0.85);
+            drawLine(rv.dn1, "rgba(230,235,244,0.34)", [4, 4], 1, 0.85);
+            drawLine(rv.up2, "rgba(230,235,244,0.18)", [2, 4], 1, 0.85);
+            drawLine(rv.dn2, "rgba(230,235,244,0.18)", [2, 4], 1, 0.85);
+          }
+          const lastRv = rv.vwap[rv.vwap.length - 1];
+          if (num(lastRv) && lastRv >= lo && lastRv <= hi) {
+            tags.push({ y: yOf(lastRv), tag: "RVWAP", price: fmt(lastRv, b.dec), color: C.white, kind: "ma", prio: 84 });
           }
         }
         if (st.ind.ma5m && st.ind.ma5m.length) {
@@ -1526,13 +1812,71 @@
         g.fillRect(Math.round(xOf(i) - bw / 2), Math.min(yo, yc), Math.max(2, Math.round(bw)), bh);
       }
 
-      // Signal Tags (CALLS / PUTS arrow labels) with explicit collision avoidance against Money Box badges
-      if (toggles.tags && st.sigTags && st.sigTags.length) {
+      // Wall / King Health badges (exact Pine v17 showWallHealth, rendered subtly along left-inner margin)
+      const wallSummary = (st.walls || []).map(w => ({ tag: w.tag, lvl: w.lvl, tests: w.tests, hp: w.hp, text: w.tier.text, tier: w.tier.tier }));
+      root.setAttribute("data-wall-health", JSON.stringify(wallSummary));
+      if (v17State.wallHealth && st.walls && st.walls.length) {
+        const testedWalls = st.walls.filter(w => w.lvl >= lo && w.lvl <= hi && (w.tests >= 1 || w.manual));
+        testedWalls.forEach(w => {
+          if (!w.manual) return;
+          const wy = Math.round(yOf(w.lvl)) + 0.5;
+          g.setLineDash([5, 4]);
+          g.strokeStyle = w.col;
+          g.globalAlpha = 0.65;
+          g.lineWidth = 1.1;
+          g.beginPath(); g.moveTo(left, wy); g.lineTo(right, wy); g.stroke();
+          g.setLineDash([]);
+          g.globalAlpha = 1;
+          tags.push({ y: wy, tag: w.tag, price: fmt(w.lvl, b.dec), color: w.col, kind: "level", prio: 88 });
+        });
+        const badgeWalls = testedWalls.filter(w => w.tests >= 1);
+        const maxWallBadges = toggles.allLevels ? badgeWalls.length : (compact ? 2 : 3);
+        const usedWallY = [];
+        g.font = "600 " + (compact ? "8px " : "8.5px ") + FONT;
+        badgeWalls.slice(0, maxWallBadges).forEach(w => {
+          const txt = compact ? (w.tag + " " + w.hp + "% (" + ordStr(w.tests) + ")") : w.tier.text;
+          const tw = g.measureText(txt).width + 12;
+          const ph = 14;
+          const wx = left + 6;
+          let wy = clamp(yOf(w.lvl) - ph / 2, top + 16, priceB - ph - 4);
+          for (let k = 0; k < usedWallY.length; k++) {
+            if (Math.abs(wy - usedWallY[k]) < ph + 3) wy = clamp(usedWallY[k] + ph + 3, top + 16, priceB - ph - 4);
+          }
+          usedWallY.push(wy);
+          g.fillStyle = w.tier.bg;
+          g.globalAlpha = 0.90;
+          roundRectPath(g, wx, wy, tw, ph, 3);
+          g.fill();
+          g.globalAlpha = 1;
+          g.fillStyle = w.tier.fg;
+          g.textAlign = "left";
+          g.textBaseline = "middle";
+          g.fillText(txt, wx + 6, wy + ph / 2 + 0.5);
+        });
+      }
+
+      // Signal Tags (Gold Touches + Tops & Bottoms) with same-side cluster dedupe in Key levels mode
+      const visTagsRaw = visibleSignalTags(st);
+      const visTags = toggles.allLevels ? visTagsRaw : (() => {
+        const minGap = cs.length > 150 ? 14 : 10;
+        const keptT = [];
+        for (let i = 0; i < visTagsRaw.length; i++) {
+          const tg = visTagsRaw[i];
+          const prevIdx = keptT.findIndex(k => k.dir === tg.dir && Math.abs(tg.i - k.i) < minGap);
+          if (prevIdx >= 0) {
+            if (tg.gold || !keptT[prevIdx].gold) keptT[prevIdx] = tg;
+          } else {
+            keptT.push(tg);
+          }
+        }
+        return keptT;
+      })();
+      if (visTags.length) {
         const rectsOverlap = (a, z) => !(a.x2 < z.x1 || a.x1 > z.x2 || a.y2 < z.y1 || a.y1 > z.y2);
         const placedSig = [];
         g.font = "700 " + (compact ? "8.5px " : "9px ") + FONT;
-        for (let i = 0; i < st.sigTags.length; i++) {
-          const tg = st.sigTags[i];
+        for (let i = 0; i < visTags.length; i++) {
+          const tg = visTags[i];
           if (tg.i >= cs.length) continue;
           const x = xOf(tg.i);
           const bull = tg.dir === "bull";
@@ -1663,15 +2007,23 @@
         tags.push({ y: ly, tag: st.isLast ? "LAST" : "LIVE", price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
       }
 
-      // Collision-free right-axis HUD pills (upgraded visual hierarchy, capped ~8-9 by default)
+      // Collision-free right-axis HUD pills (clean spacing; folds dim MINOR/1m200 pills when tight in Key levels mode)
       const PILL_H = 18;
-      const PILL_GAP = 21;
+      const PILL_GAP = 23;
       const minY = top + PILL_H / 2;
       const maxY = priceB - PILL_H / 2;
       const fitMax = Math.max(4, Math.floor((maxY - minY) / PILL_GAP) + 1);
-      const defaultCap = compact ? 7 : 9;
+      const defaultCap = compact ? 6 : 8;
       const maxPills = toggles.allLevels ? Math.min(16, fitMax) : Math.min(defaultCap, fitMax);
-      const kept = tags.slice().sort((a, z) => z.prio - a.prio).slice(0, maxPills);
+      const sortedTags = tags.slice().sort((a, z) => z.prio - a.prio);
+      const kept = [];
+      for (let i = 0; i < sortedTags.length && kept.length < maxPills; i++) {
+        const cand = sortedTags[i];
+        if (!toggles.allLevels && (cand.dim || cand.tag === "MINOR" || cand.tag === "1m200")) {
+          if (kept.some(k => Math.abs(k.y - cand.y) < PILL_GAP * 1.15)) continue;
+        }
+        kept.push(cand);
+      }
       const hiddenCount = Math.max(0, tags.length - kept.length);
       kept.sort((a, z) => a.y - z.y);
       for (let i = 0; i < kept.length; i++) {
@@ -1811,8 +2163,8 @@
           root.removeAttribute("data-cursor-px");
         }
 
-        // Time pill on bottom axis (ET)
-        const etStr = etLabel(c.t, !!b.h24);
+        // Time pill on bottom axis (PT)
+        const etStr = ptFullLabel(c.t, !!b.h24);
         g.font = "600 10px " + FONT;
         const tw = g.measureText(etStr).width + 12;
         const tx = clamp(x - tw / 2, left, right - tw);
@@ -1858,7 +2210,7 @@
           g.fillText(ln.t, bx + 9, by + 13 + k * 16);
         });
         root.setAttribute("data-hover-bar", String(idx));
-        root.setAttribute("data-hover-info", JSON.stringify({ et: etStr, hp: Number(hp.toFixed(b.dec)), vsLive: Number(vsDiff.toFixed(b.dec)), vsLivePct: Number(vsPct.toFixed(2)) }));
+        root.setAttribute("data-hover-info", JSON.stringify({ pt: etStr, hp: Number(hp.toFixed(b.dec)), vsLive: Number(vsDiff.toFixed(b.dec)), vsLivePct: Number(vsPct.toFixed(2)) }));
       } else {
         root.removeAttribute("data-hover-bar");
         root.removeAttribute("data-cursor-px");
@@ -2020,7 +2372,7 @@
         const k = inp.getAttribute("data-k");
         if (k && Object.prototype.hasOwnProperty.call(toggles, k)) {
           toggles[k] = !!inp.checked;
-          if (k === "tags") updateSignalBanner();
+          if (k === "tags" || k === "topsBottoms") updateSignalBanner();
           scheduleDraw();
         }
       });
@@ -2118,8 +2470,94 @@
     window.addEventListener("resize", scheduleDraw);
     setInterval(updateCountdown, 1000);
 
+    // Wire Perches v17 controls drawer (Rolling VWAP, Wall/King manual inputs, Bar-close countdown)
+    const elV17Btn = document.getElementById("lcV17Btn");
+    const elV17Drawer = document.getElementById("lcV17Drawer");
+    const elV17Close = document.getElementById("lcV17Close");
+    const elRvwapOn = document.getElementById("lcRvwapOn");
+    const elRvwapWin = document.getElementById("lcRvwapWin");
+    const elRvwapBands = document.getElementById("lcRvwapBands");
+    const elBarCloseOn = document.getElementById("lcBarCloseOn");
+    const elWallOn = document.getElementById("lcWallOn");
+    const elManCw = document.getElementById("lcManCw");
+    const elManPw = document.getElementById("lcManPw");
+    const elManKing = document.getElementById("lcManKing");
+    const elWallList = document.getElementById("lcWallList");
+    const elRthPdhNote = document.getElementById("lcRthPdhNote");
+
+    function renderV17Drawer() {
+      if (elRvwapOn) elRvwapOn.checked = !!v17State.rvwap;
+      if (elRvwapWin) elRvwapWin.value = String(v17State.rvwapDays);
+      if (elRvwapBands) elRvwapBands.checked = !!v17State.rvwapBands;
+      if (elBarCloseOn) elBarCloseOn.checked = !!v17State.barClose;
+      if (elWallOn) elWallOn.checked = !!v17State.wallHealth;
+      const man = (v17State.manWalls && v17State.manWalls[active]) || {};
+      if (elManCw) elManCw.value = man.cw > 0 ? String(man.cw) : "";
+      if (elManPw) elManPw.value = man.pw > 0 ? String(man.pw) : "";
+      if (elManKing) elManKing.value = man.king > 0 ? String(man.king) : "";
+      const st = state[active];
+      if (elRthPdhNote) {
+        const s = st && st.ind && st.ind.sess;
+        elRthPdhNote.textContent = (s && s.rthPdhSeparate)
+          ? ("RTH PDH " + fmt(s.pdh, st.base.dec) + " / PDL " + fmt(s.pdl, st.base.dec))
+          : "1-day payload (PDH/PDL from plan levels)";
+      }
+      if (elWallList && st) {
+        elWallList.textContent = "";
+        (st.walls || []).forEach(w => {
+          const sp = document.createElement("span");
+          sp.className = "lc-wchip " + w.tier.tier;
+          sp.textContent = w.tier.text + " @ " + fmt(w.lvl, st.base.dec);
+          elWallList.appendChild(sp);
+        });
+        if (!elWallList.childNodes.length) {
+          const sp = document.createElement("span");
+          sp.className = "lc-wchip idle";
+          sp.textContent = "No active walls in session";
+          elWallList.appendChild(sp);
+        }
+      }
+    }
+    if (elV17Btn && elV17Drawer) {
+      const togV17 = force => {
+        const next = typeof force === "boolean" ? force : elV17Drawer.hidden;
+        elV17Drawer.hidden = !next;
+        elV17Btn.setAttribute("aria-expanded", next ? "true" : "false");
+        elV17Btn.setAttribute("aria-pressed", next ? "true" : "false");
+        if (next) renderV17Drawer();
+      };
+      elV17Btn.addEventListener("click", () => togV17());
+      if (elV17Close) elV17Close.addEventListener("click", () => togV17(false));
+    }
+    if (elRvwapOn) elRvwapOn.addEventListener("change", () => { v17State.rvwap = !!elRvwapOn.checked; saveV17(); scheduleDraw(); });
+    if (elRvwapBands) elRvwapBands.addEventListener("change", () => { v17State.rvwapBands = !!elRvwapBands.checked; saveV17(); scheduleDraw(); });
+    if (elRvwapWin) elRvwapWin.addEventListener("change", () => {
+      v17State.rvwapDays = parseInt(elRvwapWin.value, 10) || 1;
+      saveV17();
+      SYMS.forEach(s => { state[s].ind = computeIndicators(s); });
+      scheduleDraw();
+    });
+    if (elBarCloseOn) elBarCloseOn.addEventListener("change", () => { v17State.barClose = !!elBarCloseOn.checked; saveV17(); updateCountdown(); });
+    if (elWallOn) elWallOn.addEventListener("change", () => { v17State.wallHealth = !!elWallOn.checked; saveV17(); scheduleDraw(); });
+    const onManWall = () => {
+      const cw = parseFloat(elManCw ? elManCw.value : "0") || 0;
+      const pw = parseFloat(elManPw ? elManPw.value : "0") || 0;
+      const king = parseFloat(elManKing ? elManKing.value : "0") || 0;
+      if (!v17State.manWalls) v17State.manWalls = {};
+      v17State.manWalls[active] = { cw: cw > 0 ? cw : 0, pw: pw > 0 ? pw : 0, king: king > 0 ? king : 0 };
+      saveV17();
+      state[active].walls = computeWallHealth(active);
+      renderV17Drawer();
+      scheduleDraw();
+    };
+    [elManCw, elManPw, elManKing].forEach(el => { if (el) el.addEventListener("change", onManWall); });
+    symBtns.forEach(btn => btn.addEventListener("click", () => { if (elV17Drawer && !elV17Drawer.hidden) renderV17Drawer(); }));
+
+    window.__attacheV17 = { PQ, calcZoneHp, zoneHpDots, zoneHpColor, calcWallHp, wallHpTier, computeRollingVwap, fmtBarCountdown };
+
     // Initial render
     renderAlerts();
+    renderV17Drawer();
     updateHeader(0, 0);
     if (window.__attacheSig) onSignal({ detail: { type: "snap", sig: window.__attacheSig } });
     else scheduleDraw();
