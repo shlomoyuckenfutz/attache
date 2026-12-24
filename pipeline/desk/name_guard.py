@@ -70,6 +70,14 @@ EXTRA_RX = tuple(
     for pat, ci in json.loads(base64.b64decode(_EXTRA_B64).decode("utf-8"))
 )
 
+# Built-in wording rules, active in plain, hashed and no-list modes alike (encoded so this file carries no literal wording).
+# Blocks the retired zone wording named in the report (any case, optional space, underscore or hyphen, plural too).
+_WORDING_B64 = "W1siKD88IVtBLVphLXowLTldKW1vbmV5W1xcc19cXC1dKmJveCg/OmVzKT8oPyFbQS1aYS16XSkiLCB0cnVlXSwgWyIoPzwhW0EtWmEtejAtOV0pbW9uZXlbXFxzX1xcLV0qem9uZXM/KD8hW0EtWmEtel0pIiwgdHJ1ZV1d"
+EXTRA_RX = EXTRA_RX + tuple(
+    re.compile(pat, re.I if ci else 0)
+    for pat, ci in json.loads(base64.b64decode(_WORDING_B64).decode("utf-8"))
+)
+
 
 def _hashes():
     try:

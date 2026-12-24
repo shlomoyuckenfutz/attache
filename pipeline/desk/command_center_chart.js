@@ -94,7 +94,7 @@
     let rafId = 0;
 
 
-    // ===== Attaché Perches v17: multi-timeframe wick money boxes + A+ gold overlap =====
+    // ===== Attaché Perches v17: multi-timeframe wick Attaché Zones + A+ gold overlap =====
     // Exact port of Attaché Perches v17 zone math: swing 3 left / 1 right, min wick 35% of the candle,
     // 5m/3m cap 0.50 x ATR, 30m cap 0.50 x 30m ATR, max 1 merged zone per side, today only,
     // close-through pruning on first confirmed close past far edge (Pine line 870),
@@ -773,7 +773,7 @@
     }
 
     // ===== Signal Tags (CALLS / PUTS exact port of live DZ TEST v18/v17) =====
-    // 1. Gold A+ Money Zone fresh touch (Pine 1100-1110, 24h, no c.t > z.l mismatch).
+    // 1. Gold A+ Attaché Zone fresh touch (Pine 1100-1110, 24h, no c.t > z.l mismatch).
     // 2. Exact RTH Tops & Bottoms reversal rules (Pine 1359-1413: pPMH/cPML/cPDL, pREV/cREV, pW/cW, pZT, p30/c30).
     function detectSignalTagsFor(sym, cs, P, ind, tick, endIdx) {
       if (!P || !cs.length) return [];
@@ -781,7 +781,7 @@
       const out = [];
       const taggedBar = {};
 
-      // 1. Gold A+ Money Zone touches (exact Pine 1100-1110: no c.t > z.l filter)
+      // 1. Gold A+ Attaché Zone touches (exact Pine 1100-1110: no c.t > z.l filter)
       let prevGC = false, prevGP = false;
       for (let i = 0; i < end; i++) {
         const c = cs[i];
@@ -1194,7 +1194,7 @@
           }
         }
         if (inBox) {
-          items.push({ sym, name: b.name, px, absPct: 0, pct: 0, label: "Money Box", inBox: true, isChart: true, lvlPx: px });
+          items.push({ sym, name: b.name, px, absPct: 0, pct: 0, label: "Attaché Zone", inBox: true, isChart: true, lvlPx: px });
           return;
         }
         const lvls = (b.levels || []).filter(l => l && num(l.p));
@@ -1648,7 +1648,7 @@
       const usedZoneY = [];
       const usedBoxRects = [];
 
-      // Attaché Perches v17 (30m money boxes, 5m & 3m wick zones, A+ gold overlap) + Zone Health (60/30 tiers, 5-dot readout)
+      // Attaché Perches v17 (30m Attaché Zones, 5m & 3m wick zones, A+ gold overlap) + Zone Health (60/30 tiers, 5-dot readout)
       if (toggles.zones && st.perches) {
         const P = st.perches;
         const endIdx = st.livePx ? cs.length - 1 : cs.length;
@@ -2114,7 +2114,7 @@
           let pxT = clamp(x - tw / 2, left + 2, right - tw - 4);
           let pyT = clamp(bull ? tip + dSize * 1.4 + 4 : tip - dSize * 1.4 - ph - 4, top + 2, priceB - ph - 2);
 
-          // Avoid colliding with Money Box health badges or other signal tags
+          // Avoid colliding with Attaché Zone health badges or other signal tags
           const obstacles = usedBoxRects.concat(placedSig);
           for (let attempt = 0; attempt < 8; attempt++) {
             const cand = { x1: pxT - 2, y1: pyT - 2, x2: pxT + tw + 2, y2: pyT + ph + 2 };
