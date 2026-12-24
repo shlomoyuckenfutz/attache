@@ -447,15 +447,17 @@ def inject_live():
     """Inline terminal_live.js (live tick client) into terminal/index.html between markers. Idempotent:
     replaces the previous block, otherwise inserts before the closing body tag. Never touches the page otherwise."""
     page, src = SITE / "terminal" / "index.html", HERE / "terminal_live.js"
+    basis_src = HERE / "indicative_basis.js"
     if not page.exists() or not src.exists():
         return
     try:
         html, js = page.read_text(encoding="utf-8"), src.read_text(encoding="utf-8").strip()
+        basis_js = basis_src.read_text(encoding="utf-8").strip() if basis_src.exists() else ""
     except Exception as e:
         print(f"WARN terminal_live: {type(e).__name__}", file=sys.stderr); return
     if "attache-lock" in html[:200]:
         print("WARN terminal_live: page is locked; skipped", file=sys.stderr); return
-    block = LIVE_A + "<script>\n" + js + "\n</script>" + LIVE_B
+    block = LIVE_A + ("<script>\n" + basis_js + "\n</script>\n" if basis_js else "") + "<script>\n" + js + "\n</script>" + LIVE_B
     if LIVE_A in html and LIVE_B in html:
         a, b = html.index(LIVE_A), html.index(LIVE_B) + len(LIVE_B)
         out = html[:a] + block + html[b:]

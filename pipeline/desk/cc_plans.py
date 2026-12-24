@@ -472,7 +472,7 @@ st.textContent='.pl-p.pl-live-on .pl-px{display:none}'+
 '@keyframes plp{50%{opacity:.3}}'+
 '.pl-near{font-size:11px;color:var(--mut,#857d6a)}.pl-near b{color:var(--amb,#ffb000);font-weight:600}'+
 '.pl-t tr.pl-hit td{background:rgba(255,176,0,.14)}'+
-'.pl-dist small{opacity:.75;font-size:10px}';
+'.pl-dist{white-space:nowrap}.pl-dist small{opacity:.75;font-size:10px}.pl-lst.ind{color:var(--amb,#ffb000);font-weight:700}';
 document.head.appendChild(st);
 const DEC={ES:2,NQ:2,SPX:2,SPY:2,QQQ:2,VIX:2,GC:1,BTC:0};
 const DDEC={ES:1,NQ:1,SPX:1,SPY:2,QQQ:2,VIX:2,GC:1,BTC:0};
@@ -495,7 +495,7 @@ function restorePanel(p){
 function paintPanel(p,doFlash){
   const k=p.dataset.k,v=Q[k];if(!v||!num(v.p))return;
   const el=p.querySelector('.pl-live');if(!el)return;
-  const now=Date.now(),isLive=(v.k==='live'||v.k==='derived')&&(now-v.rx<=FRESH);
+  const now=Date.now(),isInd=(v.k==='indicative'||v.fc==='indicative'),isLive=(v.k==='live'||v.k==='derived'||isInd)&&(now-v.rx<=FRESH);
   const qt=+(el.dataset.qt||0);
   if(!isLive&&!(num(v.t)&&v.t>qt)){if(p.classList.contains('pl-live-on'))restorePanel(p);return}
   p.classList.add('pl-live-on');el.hidden=false;
@@ -515,8 +515,8 @@ function paintPanel(p,doFlash){
       lpx.classList.add(v.p>PREV[k]?'pl-fu':'pl-fd');
     }
   }
-  const stCls=isLive?(v.k==='derived'?'derived':'live'):'last';
-  const stHtml=isLive?(v.k==='derived'?'LIVE · derived':'<i></i>LIVE'):('last · '+tlab(v.t||now));
+  const stCls=isLive?(isInd?'ind':(v.k==='derived'?'derived':'live')):'last';
+  const stHtml=isLive?(isInd?'INDICATIVE':(v.k==='derived'?'LIVE · derived':'<i></i>LIVE')):('last · '+tlab(v.t||now));
   if(lst.className!=='pl-lst '+stCls)lst.className='pl-lst '+stCls;
   if(lst.innerHTML!==stHtml)lst.innerHTML=stHtml;
   let best=null;
@@ -556,9 +556,10 @@ function onSig(ev){
       const now=Date.now();
       for(const[rk,v]of Object.entries(raw.s)){
         if(!v||typeof v!=='object'||!num(v.p)||v.p<=0)continue;
-        if(v.fc==='indicative'||v.k==='indicative'||String(rk).startsWith('IND:'))continue;
+        if(String(rk).startsWith('IND:'))continue;
         const k=norm(rk);if(!(k in DEC))continue;
-        Q[k]={p:v.p,t:num(v.t)?v.t:now,k:v.k==='last'?'last':(v.k==='derived'?'derived':'live'),rx:now};
+        const isInd=(v.k==='indicative'||v.fc==='indicative'||!!v.ind);
+        Q[k]={p:v.p,t:num(v.t)?v.t:now,k:isInd?'indicative':(v.k==='last'?'last':(v.k==='derived'?'derived':'live')),fc:isInd?'indicative':'',rx:now};
       }
       paintAll(d.type==='tick');
     }

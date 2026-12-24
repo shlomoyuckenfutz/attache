@@ -614,8 +614,8 @@
       const startIdx = (!b.h24 && b.rth_idx != null && b.rth_idx >= 0) ? b.rth_idx : 0;
       let sumPV = 0, sumV = 0;
       for (let i = 0; i < cs.length; i++) {
-        if (i < startIdx) { out.vwap.push(null); continue; }
         const c = cs[i];
+        if (i < startIdx || c.ind) { out.vwap.push(null); continue; }
         const tp = (c.h + c.l + c.c) / 3;
         const w = Math.max(c.r || (c.h - c.l), b.tick || 0.01);
         sumPV += tp * w;
@@ -646,7 +646,7 @@
         for (let i = m1.length - 200; i < m1.length; i++) sLast += m1[i].c;
         out.ma1mSma = sLast / 200;
       }
-      out.rvwap = computeRollingVwap(cs, v17State.rvwapDays, 10, b.tick || 0.01);
+      out.rvwap = computeRollingVwap(cs.filter(c => !c.ind), v17State.rvwapDays, 10, b.tick || 0.01);
       return out;
     }
 
@@ -1197,7 +1197,21 @@
         if (pxDir && !st.isLast) pulseEl(elPx, pxDir);
         else elPx.classList.remove("lc-fu", "lc-fd");
       }
-      if (elLast) elLast.hidden = !st.isLast;
+      if (elLast) {
+        if (st.isInd) {
+          elLast.hidden = false;
+          elLast.textContent = "INDICATIVE";
+          elLast.style.background = "rgba(255,176,0,0.16)";
+          elLast.style.borderColor = "rgba(255,176,0,0.55)";
+          elLast.style.color = "#ffb000";
+        } else {
+          elLast.textContent = "LAST";
+          elLast.style.background = "";
+          elLast.style.borderColor = "";
+          elLast.style.color = "";
+          elLast.hidden = !st.isLast;
+        }
+      }
       updateCountdown();
       // Bias & score
       const biasTxt = (liveSig && BIAS_CLS[liveSig.bias]) ? liveSig.bias : (DATA.bias_label || "NEUTRAL");
@@ -1797,19 +1811,52 @@
         g.fillRect(hx - slot, top, slot * 2, priceB - top);
       }
 
-      // Candlesticks (crisp 1px wicks + wider balanced bodies)
+      // Post-RTH INDICATIVE shaded backdrop + subtle divider
+      const firstIndIdx = cs.findIndex(c => c.ind);
+      if (firstIndIdx >= 0) {
+        const indX = Math.max(left, Math.round(xOf(firstIndIdx) - slot / 2) + 0.5);
+        g.fillStyle = "rgba(255,176,0,0.045)";
+        g.fillRect(indX, top, Math.max(0, right - indX), volB - top);
+        g.save();
+        g.setLineDash([3, 3]);
+        g.strokeStyle = "rgba(255,176,0,0.42)";
+        g.lineWidth = 1;
+        g.beginPath(); g.moveTo(indX, top); g.lineTo(indX, volB); g.stroke();
+        g.setLineDash([]);
+        g.font = "700 9px " + FONT;
+        g.fillStyle = "rgba(255,176,0,0.85)";
+        g.textAlign = "left";
+        g.textBaseline = "top";
+        g.fillText("POST-RTH · INDICATIVE", Math.min(indX + 6, right - 125), top + 4);
+        g.restore();
+      }
+
+      // Candlesticks (crisp 1px wicks + wider balanced bodies; post-RTH INDICATIVE bars shaded & dashed)
       for (let i = 0; i < cs.length; i++) {
         const c = cs[i];
         const x = Math.round(xOf(i)) + 0.5;
         const up = c.c >= c.o;
         const col = up ? C.bull : C.bear;
-        g.strokeStyle = col;
-        g.fillStyle = col;
-        g.lineWidth = 1;
-        g.beginPath(); g.moveTo(x, yOf(c.h)); g.lineTo(x, yOf(c.l)); g.stroke();
         const yo = yOf(c.o), yc = yOf(c.c);
         const bh = Math.max(1.5, Math.abs(yo - yc));
-        g.fillRect(Math.round(xOf(i) - bw / 2), Math.min(yo, yc), Math.max(2, Math.round(bw)), bh);
+        const rx = Math.round(xOf(i) - bw / 2), rw = Math.max(2, Math.round(bw));
+        if (c.ind) {
+          g.save();
+          g.strokeStyle = up ? "rgba(38,166,154,0.75)" : "rgba(239,83,80,0.75)";
+          g.fillStyle = up ? "rgba(38,166,154,0.34)" : "rgba(239,83,80,0.34)";
+          g.lineWidth = 1;
+          g.setLineDash([2, 2]);
+          g.beginPath(); g.moveTo(x, yOf(c.h)); g.lineTo(x, yOf(c.l)); g.stroke();
+          g.fillRect(rx, Math.min(yo, yc), rw, bh);
+          g.strokeRect(rx + 0.5, Math.min(yo, yc) + 0.5, Math.max(1, rw - 1), Math.max(1, bh - 1));
+          g.restore();
+        } else {
+          g.strokeStyle = col;
+          g.fillStyle = col;
+          g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x, yOf(c.h)); g.lineTo(x, yOf(c.l)); g.stroke();
+          g.fillRect(rx, Math.min(yo, yc), rw, bh);
+        }
       }
 
       // Wall / King Health badges (exact Pine v17 showWallHealth, rendered subtly along left-inner margin)
@@ -1997,14 +2044,14 @@
         const ly = Math.round(yOf(st.last)) + 0.5;
         const lastBar = cs[cs.length - 1];
         const lastUp = lastBar.c >= lastBar.o;
-        const lineCol = st.isLast ? "rgba(248,250,252,0.55)" : (lastUp ? C.bull : C.bear);
-        const pillBg = st.isLast ? C.lastBg : (lastUp ? C.bull : C.bear);
-        g.setLineDash([3, 3]);
+        const lineCol = st.isInd ? "#ffb000" : (st.isLast ? "rgba(248,250,252,0.55)" : (lastUp ? C.bull : C.bear));
+        const pillBg = st.isInd ? "#b87a00" : (st.isLast ? C.lastBg : (lastUp ? C.bull : C.bear));
+        g.setLineDash(st.isInd ? [5, 3] : [3, 3]);
         g.strokeStyle = lineCol;
         g.lineWidth = 1;
         g.beginPath(); g.moveTo(left, ly); g.lineTo(right, ly); g.stroke();
         g.setLineDash([]);
-        tags.push({ y: ly, tag: st.isLast ? "LAST" : "LIVE", price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
+        tags.push({ y: ly, tag: st.isInd ? "INDICATIVE" : (st.isLast ? "LAST" : "LIVE"), price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
       }
 
       // Collision-free right-axis HUD pills (clean spacing; folds dim MINOR/1m200 pills when tight in Key levels mode)
@@ -2127,7 +2174,7 @@
       g.moveTo(0, H - timeH + 0.5); g.lineTo(W, H - timeH + 0.5);
       g.stroke();
 
-      // Hover crosshair + CURSOR pill + enhanced OHLC readout (vs Live + ET timestamp)
+      // Hover crosshair + CURSOR pill + enhanced OHLC readout (vs Live + PT timestamp)
       if (hover && hover.x >= left && hover.x <= right && hover.y >= top && hover.y <= volB) {
         const idx = clamp(Math.floor((hover.x - left) / slot), 0, cs.length - 1);
         const c = cs[idx];
@@ -2176,7 +2223,7 @@
         g.textBaseline = "middle";
         g.fillText(etStr, tx + tw / 2, H - timeH + 13.5);
 
-        // Floating OHLC readout box with vs Live & ET timestamp
+        // Floating OHLC readout box with vs Live & PT timestamp
         const chg = c.c - c.o;
         const pct = c.o ? (chg / c.o) * 100 : 0;
         const refPx = num(st.last) ? st.last : c.c;
@@ -2218,21 +2265,43 @@
       }
     }
 
-    function applyLiveTick(sym, px, tsMs, isLast) {
+    function mergeIndBars(sym, rawBars) {
+      const st = state[sym];
+      if (!st || !Array.isArray(rawBars) || !rawBars.length || !window.AttacheIndicative) return;
+      const cs = st.candles;
+      const lastRthT = cs.reduce((m, c) => (!c.ind && c.t > m ? c.t : m), 0);
+      let added = 0;
+      rawBars.forEach(rb => {
+        const pb = window.AttacheIndicative.projectBar(sym, rb);
+        if (!pb || pb.t <= lastRthT) return;
+        const idx = cs.findIndex(c => c.t === pb.t);
+        if (idx >= 0) { if (cs[idx].ind) cs[idx] = pb; }
+        else { cs.push(pb); added++; }
+      });
+      if (added) {
+        cs.sort((a, z) => a.t - z.t);
+        const last = cs[cs.length - 1];
+        if (last && last.ind) { st.last = last.c; st.isInd = true; st.isLast = false; st.livePx = true; }
+      }
+    }
+
+    function applyLiveTick(sym, px, tsMs, isLast, isInd) {
       const st = state[sym];
       if (!st || !num(px)) return 0;
+      if (isLast && !isInd && st.isInd) return 0;
       const b = st.base;
       const prev = st.last;
-      st.isLast = !!isLast;
+      st.isLast = !!isLast && !isInd;
+      st.isInd = !!isInd;
       st.last = px;
-      if (isLast) {
+      if (isLast && !isInd) {
         st.livePx = false;
         return 0;
       }
       if (num(st.lastTickT) && num(tsMs) && tsMs < st.lastTickT) return 0;
       if (num(tsMs)) st.lastTickT = tsMs;
       st.livePx = true;
-      if (num(tsMs)) noteM1(st, tsMs, px, px, px, px);
+      if (num(tsMs) && !isInd) noteM1(st, tsMs, px, px, px, px);
       let dir = 0;
       if (num(prev) && prev !== px) {
         dir = px > prev ? 1 : -1;
@@ -2244,10 +2313,10 @@
       if (cs.length) {
         const lastBar = cs[cs.length - 1];
         const bucket = num(tsMs) ? Math.floor(tsMs / BAR_MS) * BAR_MS : lastBar.t;
-        if (bucket > lastBar.t && (b.h24 || bucket - lastBar.t <= 1800000)) {
-          cs.push({ t: bucket, o: px, h: px, l: px, c: px, r: 0, v: 0 });
-          recompute(sym);
-        } else {
+        if (bucket > lastBar.t && (b.h24 || isInd || bucket - lastBar.t <= 1800000)) {
+          cs.push({ t: bucket, o: px, h: px, l: px, c: px, r: 0, v: 0, ind: !!isInd });
+          if (!isInd) recompute(sym);
+        } else if (!isInd || lastBar.ind) {
           lastBar.c = px;
           if (px > lastBar.h) lastBar.h = px;
           if (px < lastBar.l) lastBar.l = px;
@@ -2259,7 +2328,7 @@
 
     function resetSignalOnly() {
       const keep = {};
-      SYMS.forEach(sym => { const st = state[sym]; if (st.base.h24 && st.livePx) keep[sym] = { candles: st.candles, last: st.last, isLast: st.isLast, livePx: st.livePx, pxFlash: st.pxFlash, lastTickT: st.lastTickT }; });
+      SYMS.forEach(sym => { const st = state[sym]; if ((st.base.h24 || st.isInd) && st.livePx) keep[sym] = { candles: st.candles, last: st.last, isLast: st.isLast, isInd: st.isInd, livePx: st.livePx, pxFlash: st.pxFlash, lastTickT: st.lastTickT }; });
       resetToBaseline();
       Object.keys(keep).forEach(sym => Object.assign(state[sym], keep[sym]));
       SYMS.forEach(sym => { if (keep[sym]) recompute(sym); });
@@ -2331,7 +2400,8 @@
           const v = S[k];
           if (!v || !num(v.p)) return;
           if (state[sym]) {
-            const dir = applyLiveTick(sym, v.p, num(v.t) ? v.t : (d.raw.ts || Date.now()), v.k === "last");
+            const isInd = v.k === "indicative" || v.fc === "indicative" || !!v.ind;
+            const dir = applyLiveTick(sym, v.p, num(v.t) ? v.t : (d.raw.ts || Date.now()), v.k === "last", isInd);
             if (sym === active) activePxDir = dir;
           } else if (radarLevels[sym]) {
             extraPx[sym] = v.p;
@@ -2554,6 +2624,17 @@
     symBtns.forEach(btn => btn.addEventListener("click", () => { if (elV17Drawer && !elV17Drawer.hidden) renderV17Drawer(); }));
 
     window.__attacheV17 = { PQ, calcZoneHp, zoneHpDots, zoneHpColor, calcWallHp, wallHpTier, computeRollingVwap, fmtBarCountdown };
+    window.__attacheLoadIndBars = function (map) {
+      if (!map || typeof map !== "object") return;
+      const LINK = { ES: "SP500", SPX: "SP500", SPY: "SP500", NQ: "XYZ100", QQQ: "XYZ100", GC: "GOLD" };
+      SYMS.forEach(sym => {
+        const src = LINK[sym];
+        if (src && Array.isArray(map[src])) mergeIndBars(sym, map[src]);
+      });
+      updateHeader(0, 0);
+      scheduleDraw();
+    };
+    if (window.__attacheIndBars) window.__attacheLoadIndBars(window.__attacheIndBars);
 
     // Initial render
     renderAlerts();

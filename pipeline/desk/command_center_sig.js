@@ -151,6 +151,9 @@
     function onMsg(ev) {
       let m; try { m = JSON.parse(typeof ev.data === "string" ? ev.data : ""); } catch (e) { return; }
       if (!m || typeof m !== "object") return;
+      if (m.s && typeof m.s === "object" && window.AttacheIndicative) {
+        m = Object.assign({}, m, { s: window.AttacheIndicative.resolveFrame(m.s, Date.now()) });
+      }
       if (m.t === "sig") take(m.d, "sig", m);
       else if (m.t === "snap" || m.t === "hb") { take(m.signal, m.t, m); emit("px", fresh(sig) ? sig : null, m); }
       else if (m.t === "tick") emit("tick", fresh(sig) ? sig : null, m);

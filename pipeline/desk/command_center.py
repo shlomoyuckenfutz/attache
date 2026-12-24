@@ -23,6 +23,7 @@ E = html.escape
 CSS = (DESK / "command_center.css").read_text(encoding="utf-8")
 ORB_JS = (DESK / "command_center_orb.js").read_text(encoding="utf-8")
 ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
+IND_BASIS_JS = (DESK / "indicative_basis.js").read_text(encoding="utf-8")
 SIG_JS = (DESK / "command_center_sig.js").read_text(encoding="utf-8")
 CHART_JS = (DESK / "command_center_chart.js").read_text(encoding="utf-8")
 sys.path.insert(0, str(DESK))
@@ -1163,9 +1164,9 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
     lc_tag = '<script id="cc-chart-d" type="application/json">' + json.dumps(lc_data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     em_tag = '<script id="cc-esmap" type="application/json">' + json.dumps(esmap_data(C, rows, px, plan_cur), ensure_ascii=False).replace("</", "<\\/") + "</script>"
     im_tag = ('<script id="cc-im" type="application/json">' + json.dumps(imx, ensure_ascii=False).replace("</", "<\\/") + "</script>") if imx.get("symbols") else ""
-    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>" + "<script id=\"cc-sig\">" + SIG_JS + "</script>" + lc_tag + "<script id=\"cc-chart\">" + CHART_JS + "</script>"
+    orb_js = "<script>const D=" + json.dumps(D, ensure_ascii=False, default=float).replace("</", "<\\/") + ";\n" + ORB_JS + "</script>" + "<script>" + ESMAP_JS + "</script>" + "<script id=\"cc-ind-basis\">" + IND_BASIS_JS + "</script>" + "<script id=\"cc-sig\">" + SIG_JS + "</script>" + lc_tag + "<script id=\"cc-chart\">" + CHART_JS + "</script>"
 
-    build_id = hashlib.sha256((CSS + ORB_JS + ESMAP_JS + SIG_JS + CHART_JS + cc_plans.JS + FRESH_JS + str(built)).encode("utf-8")).hexdigest()[:12]
+    build_id = hashlib.sha256((CSS + ORB_JS + ESMAP_JS + IND_BASIS_JS + SIG_JS + CHART_JS + cc_plans.JS + FRESH_JS + str(built)).encode("utf-8")).hexdigest()[:12]
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="attache-build" content="{build_id}"><title>ATTACHÉ — COMMAND CENTER</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <main>

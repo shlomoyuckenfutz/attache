@@ -75,13 +75,15 @@ function paint(){
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const W=r.width,H=r.height,narrow=W<520,font=getComputedStyle(document.body).fontFamily;
   const AX=narrow?52:60,GUT=narrow?88:128,PL=4,PT2=narrow?4:6,PB=20;
-  const pw=W-AX-PL,bw=pw-GUT,ph=H-PT2-PB,B=ES.bars,n=B.length;
+  const pw=W-AX-PL,bw=pw-GUT,ph=H-PT2-PB,B=ES.bars,n=B.length,IB=ES.indBars||[],ni=IB.length;
+  const maxBarIdx=Math.max(ES.nb,n,ni?IB[ni-1][0]+6:0);
   c.fillStyle='#000';c.fillRect(0,0,W,H);
   /* default zoom: the daily expected range plus the day's range around price */
   const px=ES.px;let lo=px,hi=px;const add=v=>{if(v==null)return;lo=Math.min(lo,v);hi=Math.max(hi,v)};
   if(ES.em){add(ES.em[0]);add(ES.em[1])}
   if(ES.day){add(ES.day[0]);add(ES.day[1])}
   B.forEach(b=>{add(b[1]);add(b[2])});
+  IB.forEach(b=>{add(b[1]);add(b[2])});
   if(hi-lo<px*0.004){lo-=px*0.004;hi+=px*0.004}
   const pad=(hi-lo)*0.07;lo-=pad;hi+=pad;
   const above=G.filter(g=>g.p>hi),below=G.filter(g=>g.p<lo);
@@ -89,7 +91,7 @@ function paint(){
   if(expDn.v&&below.length)lo=below[below.length-1].p-(hi-lo)*0.04;
   const vis=G.filter(g=>g.p>=lo&&g.p<=hi);
   const Y=v=>PT2+(hi-v)/(hi-lo)*ph;
-  const X=i=>PL+(i+0.5)/Math.max(ES.nb,n)*bw;
+  const X=i=>PL+(i+0.5)/maxBarIdx*bw;
   /* edge tags for levels outside the zoom */
   const bx=PL+bw+6,bwid=GUT-8;
   const edge=(b,cnt,exp,sym,top)=>{if(!cnt){b.hidden=true;return}b.hidden=false;b.textContent=exp?sym+' hide '+cnt:sym+' '+cnt+' more';b.style.left=bx+'px';b.style.width=bwid+'px';b.style[top?'top':'bottom']=(top?PT2:PB)+'px';b.style[top?'bottom':'top']='auto'};
@@ -102,7 +104,7 @@ function paint(){
   c.setLineDash([]);
   /* hour grid + labels (PT) */
   c.textBaseline='alphabetic';c.fillStyle='#7d8799';let lastX=-99;
-  for(let i=0,iN=Math.min(Math.max(ES.nb|0,n),5000);i<iN;i++){const m=ES.t0+i;if(m%60===0){const x=X(i);if(x-lastX>(narrow?26:34)){c.fillText(hlab(m),Math.max(PL,x-6),H-6);lastX=x}c.strokeStyle='#12161f';c.beginPath();c.moveTo(x,PT2);c.lineTo(x,PT2+ph);c.stroke()}}
+  for(let i=0,iN=Math.min(maxBarIdx|0,5000);i<iN;i++){const m=ES.t0+i;if(m%60===0){const x=X(i);if(x-lastX>(narrow?26:34)){c.fillText(hlab(m),Math.max(PL,x-6),H-6);lastX=x}c.strokeStyle='#12161f';c.beginPath();c.moveTo(x,PT2);c.lineTo(x,PT2+ph);c.stroke()}}
   /* daily expected range band */
   if(ES.em){const y1=Math.max(PT2,Y(ES.em[1])),y2=Math.min(PT2+ph,Y(ES.em[0]));if(y2>y1){c.fillStyle='rgba(120,160,230,.09)';c.fillRect(PL,y1,bw,y2-y1)}}
   /* faint level lines at true price */
@@ -115,9 +117,22 @@ function paint(){
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.lineTo(X(B[n-1][0]),PT2+ph);c.lineTo(X(B[0][0]),PT2+ph);c.closePath();c.fillStyle=gr;c.fill();
     c.beginPath();B.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle='#dfe8ff';c.lineWidth=1.3;c.stroke();c.lineWidth=1;c.restore();
   }else if(ES.flat){c.strokeStyle='#dfe8ff';c.lineWidth=1.3;c.beginPath();c.moveTo(PL,Y(px));c.lineTo(PL+bw,Y(px));c.stroke();c.lineWidth=1}
-  /* last price: dotted guide + white tag in the axis column */
+  /* post-RTH INDICATIVE continuous dashed segment beyond 12:59 PM PT (keeps RTH H/L/Avg untouched) */
+  if(ni){
+    const xSplit=X(n?B[n-1][0]:389);
+    c.save();c.beginPath();c.rect(PL,PT2,bw,ph);c.clip();
+    c.fillStyle='rgba(255,176,0,0.055)';c.fillRect(xSplit,PT2,Math.max(0,PL+bw-xSplit),ph);
+    c.setLineDash([3,3]);c.strokeStyle='rgba(255,176,0,0.38)';c.beginPath();c.moveTo(xSplit,PT2);c.lineTo(xSplit,PT2+ph);c.stroke();
+    c.beginPath();
+    if(n){c.moveTo(X(B[n-1][0]),Y(B[n-1][3]));IB.forEach(b=>c.lineTo(X(b[0]),Y(b[3])))}
+    else{IB.forEach((b,i)=>{const x=X(b[0]),y=Y(b[3]);i?c.lineTo(x,y):c.moveTo(x,y)})}
+    c.strokeStyle='#ffb000';c.lineWidth=1.5;c.setLineDash([4,3]);c.stroke();
+    c.setLineDash([]);c.lineWidth=1;c.restore();
+  }
+  /* last price: dotted guide + white/amber tag in the axis column */
   const yl=Y(px);
-  c.strokeStyle='#5a6272';c.setLineDash([2,3]);c.beginPath();c.moveTo(n?X(B[n-1][0])+3:PL,yl);c.lineTo(PL+pw,yl);c.stroke();c.setLineDash([]);
+  const lastXPos=ni?X(IB[ni-1][0]):(n?X(B[n-1][0]):PL);
+  c.strokeStyle=(LV&&LV.ind)?'#ffb000':'#5a6272';c.setLineDash([2,3]);c.beginPath();c.moveTo(lastXPos+3,yl);c.lineTo(PL+pw,yl);c.stroke();c.setLineDash([]);
   /* level tags: de-collided in the right margin with leader ticks */
   const gtop=PT2+(above.length?(narrow?23:22):6),gbot=PT2+ph-(below.length?(narrow?23:22):4);
   let gl=vis.map(g=>({g,y0:Y(g.p),y:Y(g.p)})).sort((a,b)=>a.y-b.y);
@@ -139,18 +154,21 @@ function paint(){
     c.fillStyle='#000';c.fillRect(tx-1,y-(narrow?5:6),GUT-9,narrow?10:12);c.fillStyle=g.c;c.fillText(t,tx,y);
     HIT.push({y,x0:tx-1,x1:tx+GUT-9,note:g.note});
   });
-  /* axis tag for the last price (white) */
-  c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle='#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);
+  /* axis tag for the last price (white, or amber for post-RTH INDICATIVE) */
+  c.font=(narrow?'9.5px ':'10px ')+font;c.fillStyle=(LV&&LV.ind)?'#ffb000':'#f2f2f2';c.fillRect(PL+pw+1,yl-6.5,AX-2,13);
   /* live tick flash: green on an up tick, red on a down tick, fading out over ~0.5 s */
   const fa=LV?flashA():0;if(fa>0){c.fillStyle=LV.flash.dir>0?'rgba(61,220,92,'+(0.6*fa).toFixed(3)+')':'rgba(255,77,77,'+(0.6*fa).toFixed(3)+')';c.fillRect(PL+pw+1,yl-6.5,AX-2,13)}
   c.fillStyle='#000';c.fillText(num(px,2),PL+pw+(narrow?2:4),yl);
   if(LV){box.dataset.esmapPx=String(px);box.dataset.esmapY=yl.toFixed(2);box.dataset.esmapState=LV.on?'live':'static';box.dataset.esmapBars=String(n);box.dataset.esmapLast=n?JSON.stringify(B[n-1]):'';box.dataset.esmapFlash=fa>0?(LV.flash.dir>0?'up':'down'):''}
   /* as-of stamp, top left */
   c.font=(narrow?'9px ':'10px ')+font;c.textBaseline='alphabetic';{const lines=[];if(ES.stamp)lines.push(SYM+' · '+ES.stamp+' · PT');else lines.push(SYM);if(ES.quote)lines.push(ES.quote);const w1=Math.max(...lines.map(t=>c.measureText(t).width));c.fillStyle='rgba(0,0,0,.72)';c.fillRect(PL+4,PT2,w1+8,lines.length>1?(narrow?27:29):15);lines.forEach((t,i)=>{c.fillStyle=i?'#6b7487':'#8a93a6';c.fillText(t,PL+8,PT2+(i?(narrow?22:24):11))})}
-  /* Last / High / Average / Low box (bottom left) */
+  /* Last / High / Average / Low box (bottom left; RTH High/Average/Low strictly from RTH bars B) */
   if((n||ES.flat)&&!narrow){
     let hb=B[0],lb=B[0],sum=0;B.forEach(b=>{if(b[1]>hb[1])hb=b;if(b[2]<lb[2])lb=b;sum+=b[3]});
-    const lg=n?[['Last',num(px,2),'#fff',''],['High',num(hb[1],2),'#c9d3e6',tlab(ES.t0+hb[0])],['Average',num(sum/n,2),'#c9d3e6',''],['Low',num(lb[2],2),'#c9d3e6',tlab(ES.t0+lb[0])]]:[['Last',num(px,2),'#fff','']];
+    const isIndNow=!!(LV&&LV.ind);
+    const lastLbl=isIndNow?'Last (IND)':'Last';
+    const lastCol=isIndNow?'#ffb000':'#fff';
+    const lg=n?[[lastLbl,num(px,2),lastCol,''],['RTH High',num(hb[1],2),'#c9d3e6',tlab(ES.t0+hb[0])],['RTH Avg',num(sum/n,2),'#c9d3e6',''],['RTH Low',num(lb[2],2),'#c9d3e6',tlab(ES.t0+lb[0])]]:[[lastLbl,num(px,2),lastCol,'']];
     c.font='10px '+font;c.textBaseline='middle';
     const kw=Math.max(...lg.map(r=>c.measureText(r[0]).width)),dw=Math.max(...lg.map(r=>r[3]?c.measureText(r[3]).width+8:0)),vw=Math.max(...lg.map(r=>c.measureText(r[1]).width));
     const w2=kw+dw+vw+24,h2=lg.length*14+8,x2=PL+8,y2=PT2+ph-h2-6;
@@ -192,15 +210,15 @@ function wireLive(){
   const BASE={px:ES.px,bars:ES.bars.map(b=>b.slice()),quote:ES.quote,day:ES.day?ES.day.slice():null};
   const OLDER=/older session/.test(ES.stamp||'');
   const STALE=20000;
-  const S={on:false,flash:{dir:0,at:0},lastT:null,liveBar:null,wall:0};LV=S;
+  const S={on:false,ind:false,flash:{dir:0,at:0},lastT:null,liveBar:null,wall:0};LV=S;
   let anim=0;
   const num=x=>typeof x==='number'&&isFinite(x);
   const repaint=()=>{G=groups();paint()};
   function animate(){cancelAnimationFrame(anim);const step=()=>{paint();if(flashA()>0)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
   function restore(){
     if(!S.on)return;
-    S.on=false;S.flash={dir:0,at:0};S.lastT=null;S.liveBar=null;S.wall=0;cancelAnimationFrame(anim);
-    ES.px=BASE.px;ES.bars=BASE.bars.map(b=>b.slice());ES.quote=BASE.quote;ES.day=BASE.day?BASE.day.slice():null;
+    S.on=false;S.ind=false;S.flash={dir:0,at:0};S.lastT=null;S.liveBar=null;S.wall=0;cancelAnimationFrame(anim);
+    ES.px=BASE.px;ES.bars=BASE.bars.map(b=>b.slice());ES.indBars=[];ES.quote=BASE.quote;ES.day=BASE.day?BASE.day.slice():null;
     repaint();
   }
   /* session minute index of a tick: minutes after the 9:30 ET open, only on the session day the chart shows */
@@ -217,7 +235,22 @@ function wireLive(){
   const r2=v=>Math.round(v*100)/100;
   /* latest 1-minute bar: extend it inside its minute, open the next minute cleanly (gaps up to 30 min), never rewrite the
      session after its last built minute (post-close ticks move only the price line) */
-  function bar(ms,p,hi,lo){
+  function indBar(ms,p,hi,lo){
+    if(!ES.indBars)ES.indBars=[];
+    const IB=ES.indBars;
+    let idx=sessIdx(ms);
+    if(idx==null){
+      // Next UTC day or overnight: place sequentially past 390
+      idx=IB.length?IB[IB.length-1][0]+1:390;
+    }
+    if(idx<=389)return;
+    const h=Math.max(num(hi)?hi:p,p),l=Math.min(num(lo)?lo:p,p);
+    const lb=IB[IB.length-1];
+    if(lb&&idx===lb[0]){lb[3]=p;lb[1]=Math.max(lb[1],h);lb[2]=Math.min(lb[2],l)}
+    else if(!lb||idx>lb[0]){IB.push([idx,h,l,p])}
+  }
+  function bar(ms,p,hi,lo,isInd){
+    if(isInd){indBar(ms,p,hi,lo);return}
     const B=ES.bars,idx=sessIdx(ms);if(idx==null||!B.length)return;
     const lb=B[B.length-1];
     if(idx===lb[0]){
@@ -229,21 +262,42 @@ function wireLive(){
   function tick(p,ms,k,hi,lo){
     if(!num(p))return;
     p=r2(p);
-    if(k==='last'){restore();return}
+    const isInd=(k==='indicative');
+    if(k==='last'&&!isInd){restore();return}
     if(num(ms)&&num(S.lastT)&&ms<S.lastT)return;
     if(num(ms))S.lastT=ms;
     S.wall=Date.now();
     const prev=ES.px,was=S.on;
-    S.on=true;
-    bar(ms,p,hi,lo);
+    S.on=true;S.ind=isInd;
+    bar(ms,p,hi,lo,isInd);
     ES.px=p;
-    if(BASE.day)ES.day=[Math.min(BASE.day[0],p),Math.max(BASE.day[1],p)];
-    if(num(ms)){try{ES.quote='live '+new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'}catch(e){}}
+    if(BASE.day&&!isInd)ES.day=[Math.min(BASE.day[0],p),Math.max(BASE.day[1],p)];
+    if(num(ms)){try{const tm=new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT';ES.quote=(isInd?'INDICATIVE · ':'live ')+tm}catch(e){}}
     let moved=false;
     if(num(prev)&&prev!==p){S.flash={dir:p>prev?1:-1,at:Date.now()};moved=true}
     repaint();
     if(moved)animate();
   }
+  /* Backfill post-12:59 PM PT indicative bars when available (preview / future relay ind_bars) */
+  function loadIndBars(map){
+    if(!map||!Array.isArray(map.SP500)||!window.AttacheIndicative)return;
+    ES.indBars=[];
+    map.SP500.forEach(rb=>{
+      const pb=window.AttacheIndicative.projectBar('ES',rb);
+      if(!pb)return;
+      indBar(pb.t,pb.c,pb.h,pb.l);
+    });
+    if(ES.indBars.length){
+      const last=ES.indBars[ES.indBars.length-1];
+      const lastRaw=map.SP500[map.SP500.length-1];
+      const lastT=Array.isArray(lastRaw)?+lastRaw[0]:+lastRaw.t;
+      S.on=true;S.ind=true;S.wall=Date.now();ES.px=last[3];
+      if(num(lastT)){try{ES.quote='INDICATIVE · '+new Date(lastT).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'}catch(e){}}
+      repaint();
+    }
+  }
+  window.__attacheEsMapIndBars=loadIndBars;
+  if(window.__attacheIndBars)loadIndBars(window.__attacheIndBars);
   function onSig(ev){
     try{
       const d=(ev&&ev.detail)||{},raw=d.raw;

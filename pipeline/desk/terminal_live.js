@@ -22,6 +22,7 @@
       "@keyframes tlfu{0%{background:rgba(61,220,92,.5);color:#fff}100%{background:transparent}}" +
       "@keyframes tlfd{0%{background:rgba(255,77,77,.5);color:#fff}100%{background:transparent}}" +
       ".tl-last{display:inline-block;margin-left:4px;padding:0 3px;border:1px solid #333;border-radius:3px;color:var(--mut,#857d6a);font-size:9px;letter-spacing:.06em;vertical-align:1px}" +
+      ".tl-ind{display:inline-block;margin-left:4px;padding:0 4px;border:1px solid rgba(255,176,0,.55);border-radius:3px;background:rgba(255,176,0,.14);color:#ffb000;font-size:9px;font-weight:700;letter-spacing:.06em;vertical-align:1px}" +
       ".tl-st{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}" +
       ".tl-st i{width:7px;height:7px;border-radius:50%;background:#666;flex:none}" +
       ".tl-st.tl-on{color:var(--up,#3ddc5c);font-weight:700;letter-spacing:.06em}" +
@@ -137,27 +138,30 @@
 
     function paint(el, doFlash) {
       const sym = el.getAttribute("data-sym"), v = S[sym]; if (!v || !num(v.p)) return;
+      // Never overwrite fresher built futures/index snapshots with stale relay "last" prints (fixes LAST vs chart Last mismatch).
+      if (v.k === "last") return;
       const prev = parseFloat(el.getAttribute("data-prev-close")); if (!(prev > 0)) return;
       const d = parseInt(el.getAttribute("data-dec"), 10) || 0;
-      const d1 = (v.p / prev - 1) * 100, live = v.k !== "last";
+      const d1 = (v.p / prev - 1) * 100, isInd = v.k === "indicative", live = true;
+      const badge = isInd ? '<span class="tl-ind">IND</span>' : "";
       const kind = el.getAttribute("data-tl");
       let pxEl = null, pcEl = null;
       if (kind === "row") {
         const a = el.children[1], b = el.children[2]; if (!a || !b) return;
         keep(a); keep(b);
-        put(a, '<span class="tl-px">' + px(v.p, d) + "</span>" + (live ? "" : '<span class="tl-last">last</span>'));
+        put(a, '<span class="tl-px">' + px(v.p, d) + "</span>" + badge);
         put(b, '<span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>");
         pxEl = a.firstElementChild;
       } else if (kind === "tape") {
         keep(el);
         const b = el.querySelector("b"), sd = el.querySelector(".sd");
-        const th = (b ? b.outerHTML : "") + '<span class="tl-px">' + px(v.p, d) + '</span> <span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>" + (live ? "" : '<span class="tl-last">last</span>');
+        const th = (b ? b.outerHTML : "") + '<span class="tl-px">' + px(v.p, d) + '</span> <span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>" + badge;
         if (bare(el.innerHTML) !== th) el.innerHTML = th;
         pxEl = el.querySelector(".tl-px");
       } else if (kind === "stat") {
         const a = el.querySelector(".v"), b = el.querySelector(".x"); if (!a || !b) return;
         keep(a); keep(b);
-        put(a, '<span class="tl-px">' + px(v.p, d) + "</span>" + (live ? "" : '<span class="tl-last">last</span>'));
+        put(a, '<span class="tl-px">' + px(v.p, d) + "</span>" + (isInd ? '<span class="tl-ind">INDICATIVE</span>' : ""));
         put(b, "1D " + '<span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>");
         pxEl = a.firstElementChild;
       }
@@ -178,6 +182,7 @@
 
     function applyAll(doFlash) {
       const on = anyFresh();
+      window.__attacheTermLivePx = on ? S : null;
       if (on) {
         shown = true;
         tagged().forEach(el => { if (S[el.getAttribute("data-sym")]) paint(el, doFlash); });
@@ -187,6 +192,7 @@
         tagged().forEach(restoreEl);
         for (const s in PREV) delete PREV[s];
       }
+      try { window.dispatchEvent(new CustomEvent("attache:termpx", { detail: on ? S : null })); } catch (e) {}
       status(on);
     }
 
@@ -220,11 +226,13 @@
     function take(map, isSnap) {
       if (!map || typeof map !== "object") return;
       const now = Date.now();
-      for (const [raw, v] of Object.entries(map)) {
+      const resolved = window.AttacheIndicative ? window.AttacheIndicative.resolveFrame(map, now) : map;
+      for (const [raw, v] of Object.entries(resolved)) {
         if (!v || typeof v !== "object" || !num(v.p) || v.p <= 0) continue;
-        if (v.fc === "indicative" || v.k === "indicative" || raw.startsWith("IND:")) continue;
+        if (raw.startsWith("IND:")) continue;
         const s = relayOf(raw);
-        S[s] = { p: v.p, t: num(v.t) ? v.t : now, k: v.k === "last" ? "last" : (v.k === "derived" ? "derived" : "live"), rx: now };
+        const isInd = v.k === "indicative" || v.fc === "indicative" || !!v.ind;
+        S[s] = { p: v.p, t: num(v.t) ? v.t : now, k: isInd ? "indicative" : (v.k === "last" ? "last" : (v.k === "derived" ? "derived" : "live")), rx: now };
       }
       lastMsg = now;
     }
