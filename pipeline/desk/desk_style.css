@@ -888,7 +888,7 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 .t.mon th:last-child, .t.mon td:last-child { border-right: 0; }
 .t.mon th.tc, .t.mon td.tc { text-align: center; }
 .t.mon td[data-c="last"], .t.mon td[data-c="ask"], .t.mon td[data-c="extra"] { color: #fff; }
-.t.mon td[data-c="bid"] { color: #ffd000 !important; font-weight: 700; }
+.t.mon td[data-c="bid"] { color: #ffd000; font-weight: 700; }
 .t.mon td[data-c="time"] { text-align: center; color: #c5ced6; }
 @keyframes monFlUp { 0% { background-color: #1658b8; } 100% { background-color: transparent; } }
 @keyframes monFlDn { 0% { background-color: #c8232c; } 100% { background-color: transparent; } }
@@ -977,12 +977,11 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 }
 
 /* ---- AB-49 Option A: Fatui Market Monitor per-cell tick flashes only (base palette unchanged) ---- */
-@keyframes mmFlDesc { 0%, 35% { background-color: #d49b38; color: #181c28; } 100% { background-color: transparent; } }
-@keyframes mmFlUp { 0%, 35% { background-color: #2fbf71; color: #0b1f14; } 100% { background-color: transparent; } }
-@keyframes mmFlDn { 0%, 35% { background-color: #d6324a; color: #ffffff; } 100% { background-color: transparent; } }
-@keyframes mmFlBa { 0%, 35% { background-color: #c98233; color: #181c28; } 100% { background-color: transparent; } }
+@keyframes mmFlDesc { 0%, 35% { background-color: #a86f1c; color: #ffffff; } 90% { color: #ffffff; } 100% { background-color: transparent; } }
+@keyframes mmFlUp { 0%, 35% { background-color: #1f8a52; color: #ffffff; } 90% { color: #ffffff; } 100% { background-color: transparent; } }
+@keyframes mmFlDn { 0%, 35% { background-color: #d6324a; color: #ffffff; } 90% { color: #ffffff; } 100% { background-color: transparent; } }
+@keyframes mmFlBa { 0%, 35% { background-color: #a8651e; color: #ffffff; } 90% { color: #ffffff; } 100% { background-color: transparent; } }
 .left .t.mon tbody td.mm-fl-desc { animation: mmFlDesc 1.3s ease-out; }
 .left .t.mon tbody td.mm-fl-up { animation: mmFlUp 1.3s ease-out; }
 .left .t.mon tbody td.mm-fl-dn { animation: mmFlDn 1.3s ease-out; }
 .left .t.mon tbody td.mm-fl-ba { animation: mmFlBa 1.3s ease-out; }
-.left .t.mon tbody td[data-c="bid"].mm-fl-ba, .left .t.mon tbody td[data-c="ask"].mm-fl-ba { color: #181c28 !important; }
