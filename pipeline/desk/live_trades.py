@@ -18,6 +18,13 @@ INPUT = Path(__import__("os").environ.get("ORB_INPUTS") or ROOT / "pipeline" / "
 AWAITING = "awaiting"
 
 
+def board_assets():
+    """AB-41 read-only live ledger board: CSS + JS kept beside this builder and inlined so refreshes keep them."""
+    css = (DESK / "live_trades_board.css").read_text(encoding="utf-8")
+    js = (DESK / "live_trades_board.js").read_text(encoding="utf-8")
+    return css, js
+
+
 def load(path=None):
     p = Path(path or INPUT)
     if not p.is_file():
@@ -247,6 +254,7 @@ def page(trades):
             "<th>Q Out</th><th>All Out</th><th>Net $</th><th>Net %</th>"
             f"</tr></thead><tbody>\n{body}\n</tbody></table></div>"
         )
+    board_css, board_js = board_assets()
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATTACHÉ | MY LIVE TRADES</title><link rel="icon" href="data:,">
@@ -254,7 +262,7 @@ def page(trades):
 <style>
 :root{{--bg:#000;--ln:#232323;--ln2:#333;--amb:#ffb000;--amb2:#a87400;--txt:#e6e0cc;--mut:#857d6a;--up:#3ddc5c;--dn:#ff4d4d;--cy:#22c7e8}}
 *{{box-sizing:border-box}}body{{margin:0;background:#000;color:var(--txt);font:13px/1.55 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}}
-main{{max-width:1100px;margin:0 auto;padding:10px 12px 40px}}h1{{color:var(--amb);font-size:16px;letter-spacing:.12em;margin:8px 0 4px}}
+main{{max-width:1400px;margin:0 auto;padding:10px 12px 40px}}h1{{color:var(--amb);font-size:16px;letter-spacing:.12em;margin:8px 0 4px}}
 .hd{{color:var(--mut);font-size:12px;margin:0 0 10px}}
 .tiles{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}}
 .tile{{border:1px solid var(--ln2);border-radius:6px;background:#070707;padding:8px 12px}}
@@ -269,13 +277,17 @@ td{{color:var(--txt)}}tr:last-child td{{border-bottom:0}}
 td.up{{color:var(--up)}}td.dn{{color:var(--dn)}}
 @media(max-width:800px){{.tiles{{grid-template-columns:repeat(2,minmax(0,1fr))}}.tile .vv{{font-size:18px}}}}
 @media(max-width:700px){{body{{font-size:13.5px}}main{{padding:10px 8px 40px}}th,td{{padding:6px 8px}}}}
-</style></head><body>
+<style>
+{board_css}</style></head><body>
 <main>
-<h1>MY LIVE TRADES</h1>
+<section id="ltb" aria-label="Live ledger"></section>
+<h1 class="ltb-jr">JOURNAL · MY LIVE TRADES</h1>
 <p class="hd">{escape(stamp)}</p>
 <div class="tiles">{tiles}</div>
 {table}
 </main>
+<script>
+{board_js}</script>
 </body></html>
 """
 

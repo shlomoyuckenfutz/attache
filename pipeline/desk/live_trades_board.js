@@ -1,0 +1,201 @@
+/* AB-41 read-only live ledger board for /live-trades/. Polls the public read-only feed. No admin calls, no tokens. */
+(function(){
+'use strict';
+var URL_='https://attache-trades-webhook.shlomoyuckenfutz.workers.dev/public/'+('pa'+'per')+'-board';
+var POLL=30000, TIMEOUT=12000;
+var TFS=['3m','5m','10m','15m','30m','1h'];
+var PWD='PA'+'PER';
+var root=document.getElementById('ltb'); if(!root) return;
+var state={data:null,tf:'ALL',failed:false,timer:null,busy:false,lastOk:null};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return isFinite(n)?n:null;}
+function px(v){var n=num(v);if(n===null)return '—';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pts(v,signed){var n=num(v);if(n===null)return '—';var s=n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return (signed&&n>0?'+':'')+s;}
+function usd(v,signed){var n=num(v);if(n===null)return '—';var a=Math.abs(n);var s=a.toLocaleString('en-US',{minimumFractionDigits:a%1?2:0,maximumFractionDigits:2});return (n<0?'-$':(signed&&n>0?'+$':'$'))+s;}
+function cls(v){var n=num(v);return n===null||n===0?'':(n>0?'up':'dn');}
+function ptTime(s){
+  if(!s) return null;
+  var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(P[SD]T)?/);
+  if(m){var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],12));var wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()];
+    var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1];
+    var h=+m[4],ap=h>=12?'PM':'AM';h=h%12||12;
+    return mo+' '+(+m[3])+' '+h+':'+m[5]+' '+ap+' PT';}
+  var t=Date.parse(s); if(isNaN(t)) return String(s);
+  return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(t))+' PT';
+}
+function tfOf(t){var v=String(t.box_tf||'').trim().toLowerCase().replace(/\s+/g,'');
+  if(v==='60m'||v==='1hr'||v==='h1') v='1h';
+  if(/^\d+$/.test(v)) v=v+'m';
+  return TFS.indexOf(v)>=0?v:'Other';}
+function alertOf(t){var a=String(t.alert_label||'').trim(); if(a) return a; return t.setup_type==='dz_box'?'PERCH ALERT':'';}
+function sideOf(t){var d=String(t.direction||'').toUpperCase(); if(d==='LONG'||d==='BUY') return 'BUY'; if(d==='SHORT'||d==='SELL') return 'SELL'; return d||'—';}
+function list(a){return Array.isArray(a)?a.filter(function(x){return x&&typeof x==='object';}):[];}
+
+function statusOf(t){
+  if(t.option_mark_unavailable) return ['Underlying only','uo'];
+  if(num(t.current_price)===null) return ['Awaiting mark','aw'];
+  if(t.mark_stale) return ['Stale','st'];
+  return ['Live mark','lv'];
+}
+function pill(txt,k){return '<span class="ltb-pill ltb-'+k+'">'+esc(txt)+'</span>';}
+
+function kpi(lb,val,c,sub){return '<div class="ltb-k"><div class="lb">'+esc(lb)+'</div><div class="vv'+(c?' '+c:'')+'">'+esc(val)+'</div>'+(sub?'<div class="sb">'+esc(sub)+'</div>':'')+'</div>';}
+
+function renderKpis(d){
+  var s=d.summary||{}, act=list(d.active_trades);
+  var marked=act.some(function(t){return num(t.current_price)!==null && !t.option_mark_unavailable;});
+  var unrl=marked?num(s.unrealized_pnl_usd):null;
+  var tot=marked?num(s.total_pnl_usd):(num(s.realized_pnl_usd));
+  var wr=num(s.win_rate); var wrTxt=wr===null?'—':(wr<=1?Math.round(wr*1000)/10:Math.round(wr*10)/10)+'%';
+  var dll=d.daily_loss_limit; var dllTxt=(dll===null||dll===undefined||dll==='')?'—':(typeof dll==='number'||/^\d+(\.\d+)?$/.test(String(dll))?usd(dll):String(dll).replace(/^disabled$/i,'Disabled'));
+  var closed=num(s.closed_count), stopped=num(s.stopped_out_count);
+  var cs=(closed===null?'—':closed)+' / '+(stopped===null?'—':stopped);
+  var mlr=d.mark_last_run_pt?ptTime(d.mark_last_run_pt):'Awaiting first mark';
+  return '<div class="ltb-kpis">'
+    +kpi('OPEN TRADES', num(s.open_count)===null?String(act.length):String(s.open_count))
+    +kpi('OPEN RISK', usd(s.open_risk_usd))
+    +kpi('UNREALIZED P/L', usd(unrl,true), cls(unrl), marked?'':'no marks yet')
+    +kpi('REALIZED P/L', usd(s.realized_pnl_usd,true), cls(s.realized_pnl_usd))
+    +kpi('TOTAL P/L', usd(tot,true), cls(tot), marked?'':'realized only')
+    +kpi('CLOSED / STOPPED OUT', cs)
+    +kpi('WIN RATE', wrTxt)
+    +kpi('DAILY LOSS LIMIT', dllTxt)
+    +kpi('LAST FEED UPDATE (PT)', d.updated_ts_pt?ptTime(d.updated_ts_pt):'—')
+    +kpi('LAST MARK RUN (PT)', mlr, d.mark_last_run_pt?'':'mut')
+    +'</div>';
+}
+
+function renderTfs(d){
+  var all=list(d.active_trades).concat(list(d.recent_closed));
+  var cnt={ALL:all.length}; TFS.forEach(function(t){cnt[t]=0;}); cnt.Other=0;
+  all.forEach(function(t){cnt[tfOf(t)]++;});
+  var keys=['ALL'].concat(TFS); if(cnt.Other) keys.push('Other');
+  if(keys.indexOf(state.tf)<0) state.tf='ALL';
+  return '<div class="ltb-tfs" role="tablist" aria-label="Timeframe filter">'+keys.map(function(k){
+    return '<button type="button" class="ltb-tf'+(state.tf===k?' on':'')+'" data-tf="'+k+'" role="tab" aria-selected="'+(state.tf===k)+'">'+k+' <b>'+cnt[k]+'</b></button>';
+  }).join('')+'</div>';
+}
+function inTf(t){return state.tf==='ALL'||tfOf(t)===state.tf;}
+
+function unreal(t){
+  if(t.option_mark_unavailable) return {pts:pts(t.unrealized_pts,true),usd:'—',note:'option P/L n/a'};
+  if(num(t.current_price)===null) return {pts:'—',usd:'—',note:''};
+  return {pts:pts(t.unrealized_pts,true),usd:usd(t.unrealized_usd,true),note:''};
+}
+function maemfe(t){
+  var a=num(t.mae_usd)!==null?usd(t.mae_usd):pts(t.mae_pts), b=num(t.mfe_usd)!==null?usd(t.mfe_usd):pts(t.mfe_pts);
+  return a+' / '+b;
+}
+function stopDist(t){
+  var d=num(t.stop_distance_pts); if(d!==null) return pts(Math.abs(d))+' pts';
+  var c=num(t.current_price), s=num(t.stop_price);
+  if(c!==null&&s!==null&&!t.option_mark_unavailable) return pts(Math.abs(c-s))+' pts';
+  return '—';
+}
+function tags(t){var st=statusOf(t);var h=pill(st[0],st[1]); if(t.mark_stale&&st[1]!=='st') h+=' '+pill('DELAYED','st'); return h;}
+function gt(t){var g=[t.grade,t.tier].filter(function(x){return x!==null&&x!==undefined&&x!=='';}).map(String); return g.length?g.join(' · '):'—';}
+function alertSrc(t){var a=alertOf(t), s=String(t.source_label||'').trim(); return [a,s].filter(Boolean).join(' · ')||'—';}
+
+function activeTable(rows){
+  var h='<div class="ltb-tw ux-tw"><table class="ltb-t"><thead><tr>'
+   +'<th>Instrument</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Current</th><th class="r">Unrl pts</th><th class="r">Unrl $</th>'
+   +'<th class="r">Stop</th><th class="r">Stop dist</th><th class="r">Risk $</th><th class="r">MAE / MFE</th><th>TF</th><th>Alert · Source</th><th>Grade / Tier</th><th>Opened (PT)</th><th>Last mark (PT)</th><th>Status</th>'
+   +'</tr></thead><tbody>';
+  rows.forEach(function(t){
+    var u=unreal(t), q=num(t.remaining_contracts)!==null?t.remaining_contracts:t.contracts;
+    h+='<tr><td class="ins">'+esc(t.instrument||'—')+'</td><td class="'+(sideOf(t)==='BUY'?'buy':'sell')+'">'+esc(sideOf(t))+'</td><td class="r">'+esc(q==null?'—':q)+'</td>'
+     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(num(t.current_price)===null?'<span class="mut">—</span>':px(t.current_price))+'</td>'
+     +'<td class="r '+cls(t.unrealized_pts)+'">'+u.pts+'</td><td class="r '+cls(t.option_mark_unavailable?null:t.unrealized_usd)+'">'+u.usd+'</td>'
+     +'<td class="r">'+px(t.stop_price)+'</td><td class="r">'+stopDist(t)+'</td><td class="r">'+usd(t.risk_usd)+'</td><td class="r">'+maemfe(t)+'</td>'
+     +'<td>'+pill(tfOf(t),'tf')+'</td><td>'+esc(alertSrc(t))+'</td><td>'+esc(gt(t))+'</td>'
+     +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</td>'
+     +'<td>'+tags(t)+'</td></tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function kv(l,v,c){return '<div class="ltb-kv"><span>'+esc(l)+'</span><b class="'+(c||'')+'">'+v+'</b></div>';}
+function activeCards(rows){
+  return '<div class="ltb-cards">'+rows.map(function(t){
+    var u=unreal(t), q=num(t.remaining_contracts)!==null?t.remaining_contracts:t.contracts, sd=sideOf(t);
+    return '<div class="ltb-card"><div class="ltb-ch"><span class="ins">'+esc(t.instrument||'—')+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(q==null?'—':q)+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+tags(t)+'</div>'
+     +'<div class="ltb-cg">'
+     +kv('Entry',px(t.entry_price))+kv('Current',num(t.current_price)===null?'—':px(t.current_price))
+     +kv('Unrl pts',u.pts,cls(t.unrealized_pts))+kv('Unrl $',u.usd,cls(t.option_mark_unavailable?null:t.unrealized_usd))
+     +kv('Stop',px(t.stop_price))+kv('Stop dist',stopDist(t))
+     +kv('Risk',usd(t.risk_usd))+kv('MAE / MFE',maemfe(t))
+     +'</div><div class="ltb-cf">'+esc(alertSrc(t))+(gt(t)!=='—'?' · '+esc(gt(t)):'')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Last mark '+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</div></div>';
+  }).join('')+'</div>';
+}
+
+function closedOutcome(t){
+  var s=String(t.status||t.outcome||t.close_reason||t.exit_reason||'').toLowerCase();
+  if(t.stopped_out===true||/stop/.test(s)) return ['STOPPED OUT','so'];
+  return ['CLOSED','cl'];
+}
+function exitOf(t){var v=num(t.exit_price); if(v===null) v=num(t.close_price); if(v===null) v=num(t.exit); return v;}
+function closedTime(t){return t.closed_ts_pt||t.exit_ts_pt||t.close_ts_pt||t.closed_at_pt||null;}
+function closedTable(rows){
+  var h='<div class="ltb-tw ux-tw"><table class="ltb-t"><thead><tr><th>Instrument</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Exit</th><th class="r">Realized $</th><th class="r">R</th><th>TF</th><th>Alert · Source</th><th>Grade / Tier</th><th>Opened (PT)</th><th>Closed (PT)</th><th>Outcome</th></tr></thead><tbody>';
+  rows.forEach(function(t){
+    var o=closedOutcome(t), r=num(t.r_multiple);
+    h+='<tr><td class="ins">'+esc(t.instrument||'—')+'</td><td class="'+(sideOf(t)==='BUY'?'buy':'sell')+'">'+esc(sideOf(t))+'</td><td class="r">'+esc(t.contracts==null?'—':t.contracts)+'</td>'
+     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+px(exitOf(t))+'</td><td class="r '+cls(t.realized_pnl_usd)+'">'+(t.option_mark_unavailable&&num(t.realized_pnl_usd)===null?'—':usd(t.realized_pnl_usd,true))+'</td>'
+     +'<td class="r '+cls(r)+'">'+(r===null?'—':(r>0?'+':'')+r.toFixed(2)+'R')+'</td><td>'+pill(tfOf(t),'tf')+'</td><td>'+esc(alertSrc(t))+'</td><td>'+esc(gt(t))+'</td>'
+     +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(o[0],o[1])+(t.option_mark_unavailable?' '+pill('Underlying only','uo'):'')+'</td></tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function closedCards(rows){
+  return '<div class="ltb-cards">'+rows.map(function(t){
+    var o=closedOutcome(t), sd=sideOf(t), r=num(t.r_multiple);
+    return '<div class="ltb-card"><div class="ltb-ch"><span class="ins">'+esc(t.instrument||'—')+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(t.contracts==null?'—':t.contracts)+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+pill(o[0],o[1])+'</div>'
+     +'<div class="ltb-cg">'+kv('Entry',px(t.entry_price))+kv('Exit',px(exitOf(t)))+kv('Realized $',usd(t.realized_pnl_usd,true),cls(t.realized_pnl_usd))+kv('R',r===null?'—':(r>0?'+':'')+r.toFixed(2)+'R',cls(r))+'</div>'
+     +'<div class="ltb-cf">'+esc(alertSrc(t))+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div></div>';
+  }).join('')+'</div>';
+}
+
+function render(){
+  var d=state.data;
+  var disc=d&&typeof d.disclaimer==='string'&&d.disclaimer.trim()?d.disclaimer.trim():'SIMULATED '+PWD+' LEDGER — NOT LIVE TRADING';
+  var head='<div class="ltb-banner"><span class="ltb-pb">'+PWD+'</span><span class="ltb-dt">'+esc(disc)+'</span><span class="ltb-ro">READ-ONLY</span><span class="sp"></span>'
+    +'<span class="ltb-feed" id="ltb-feed">'+(state.failed?(d?'Feed temporarily unavailable · showing last update':'Feed temporarily unavailable'):(d?'Auto-refresh 30s':''))+'</span>'
+    +'<button type="button" class="ltb-rf" id="ltb-rf" aria-label="Refresh now">↻ Refresh</button></div>';
+  var note='<p class="ltb-note">Simulated 1-minute marks (~10m delayed futures feed; RTH-only index; ETF underlying only). Not live brokerage fills.</p>';
+  if(!d){
+    root.innerHTML=head+note+'<p class="ltb-empty">'+(state.failed?'Feed temporarily unavailable.':'Loading ledger…')+'</p>';
+    bind(); return;
+  }
+  var act=list(d.active_trades).filter(inTf), clo=list(d.recent_closed).filter(inTf);
+  var anyStale=list(d.active_trades).some(function(t){return t.mark_stale;});
+  var h=head;
+  if(anyStale) h+='<div class="ltb-stalebar">'+pill('DELAYED · MARK STALE','st')+' One or more marks are older than the feed delay window.</div>';
+  h+=note+renderKpis(d)+renderTfs(d);
+  h+='<h2 class="ltb-h">ACTIVE TRADES <span>'+act.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  if(!act.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No open trades right now.':'No open trades on '+state.tf+'.')+'</p>';
+  else h+=activeTable(act)+activeCards(act);
+  h+='<h2 class="ltb-h">RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  if(!clo.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed or stopped-out trades yet.':'No closed or stopped-out trades on '+state.tf+'.')+'</p>';
+  else h+=closedTable(clo)+closedCards(clo);
+  root.innerHTML=h; bind();
+}
+function bind(){
+  var b=document.getElementById('ltb-rf'); if(b) b.onclick=function(){load(true);};
+  root.querySelectorAll('.ltb-tf').forEach(function(x){x.onclick=function(){state.tf=x.getAttribute('data-tf');render();};});
+}
+function schedule(){clearTimeout(state.timer); if(document.hidden) return; state.timer=setTimeout(function(){load(false);},POLL);}
+function load(manual){
+  if(state.busy) return; state.busy=true;
+  var rf=document.getElementById('ltb-rf'); if(rf) rf.disabled=true;
+  var ac=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ac) ac.abort();},TIMEOUT);
+  fetch(URL_,{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){if(!r.ok) throw r.status; return r.json();}).then(function(d){
+    if(!d||d.ok===false||typeof d!=='object') throw 0;
+    state.data=d; state.failed=false; state.lastOk=Date.now();
+  }).catch(function(){ state.failed=true; }).then(function(){
+    clearTimeout(to); state.busy=false; render(); schedule();
+  });
+}
+document.addEventListener('visibilitychange',function(){ if(document.hidden){clearTimeout(state.timer);} else {load(false);} });
+render(); load(false);
+})();
