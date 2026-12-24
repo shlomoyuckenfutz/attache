@@ -182,7 +182,8 @@ def _rows(key, rs, last):
             dv = ref - last
             dist = f'{dv:+,.{DDEC.get(key, 2)}f}'
         cls = "kR" if r["side"] == "resistance" else "kS"
-        out.append(f'<tr class="{cls}"><td class="lv">{E(lvl_txt(key, r))}</td><td>{E(r.get("label") or "")}</td>'
+        hi = f' data-hi="{r["hi"]}"' if r.get("hi") else ""
+        out.append(f'<tr class="{cls}" data-p="{r["price"]}"{hi}><td class="lv">{E(lvl_txt(key, r))}</td><td>{E(r.get("label") or "")}</td>'
                    f'<td class="r pl-dist {"up" if dist.startswith("+") else "dn"}">{dist}</td></tr>')
     return "".join(out)
 
@@ -217,7 +218,8 @@ def panel(key, name, plan, plan_day, q, walls_live, now, weekly=""):
             px = f'<span class="pl-px old">{old_txt}</span>'
     else:
         px = '<span class="pl-px old">Price not posted yet</span>'
-    head = f'<div class="pl-h"><b class="pl-n">{E(name)}</b>{px}'
+    qt = int(q["t"]) * 1000 if q and q.get("t") else 0
+    head = f'<div class="pl-h"><b class="pl-n">{E(name)}</b>{px}<span class="pl-live" data-qt="{qt}" hidden></span>'
     if not plan:
         return (f'<div class="pl-p" data-k="{key}" id="pl-{key}" role="tabpanel" hidden>{head}</div>'
                 f'<p class="pl-none">awaiting update</p></div>')
@@ -452,7 +454,121 @@ T.forEach(t=>t.addEventListener('click',()=>show(t.dataset.k)));let k0=null;try{
 const h=location.hash.match(/^#plan-(\w+)$/i);if(h)k0=h[1].toUpperCase();show(k0&&T.some(t=>t.dataset.k===k0)?k0:T[0].dataset.k);
 const age=()=>{const n=Date.now();S.querySelectorAll('[data-open]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.open||n>=+e.dataset.stale)return;e.textContent=e.dataset.live;e.removeAttribute('data-open')});S.querySelectorAll('[data-stale]').forEach(e=>{if(e.classList.contains('old')||n<+e.dataset.stale)return;e.classList.add('old');
 const p=e.closest('.pl-p');if(e.classList.contains('pl-lw')){e.innerHTML='<p class="sm mut"></p>';e.firstChild.textContent=e.dataset.old}else e.textContent=e.dataset.old;
-if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
+if(e.classList.contains('pl-wk')){e.hidden=true;return}if(p&&e.classList.contains('pl-d'))p.classList.add('old');if(p&&e.classList.contains('pl-px')&&!p.classList.contains('pl-live-on'))p.querySelectorAll('.pl-dist').forEach(d=>{d.textContent=''})})};age();setInterval(age,60000)})()""" + "<" + "/script>"
+
+LIVE_JS = r"""<script>(()=>{const S=document.getElementById('plans');if(!S||S.dataset.liveWired)return;S.dataset.liveWired='1';
+const st=document.createElement('style');
+st.textContent='.pl-p.pl-live-on .pl-px{display:none}'+
+'.pl-live{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-variant-numeric:tabular-nums}'+
+'.pl-live[hidden]{display:none}'+
+'.pl-lpx{font-size:14px;font-weight:700;color:var(--txt,#e6e0cc);padding:0 3px;border-radius:2px}'+
+'.pl-fu{animation:plfu .55s ease-out}.pl-fd{animation:plfd .55s ease-out}'+
+'@keyframes plfu{0%{background:rgba(61,220,92,.35);color:#7dff9f}100%{background:transparent}}'+
+'@keyframes plfd{0%{background:rgba(255,77,77,.35);color:#ff9a9a}100%{background:transparent}}'+
+'.pl-lst{font-size:10.5px;letter-spacing:.06em;color:var(--mut,#857d6a)}'+
+'.pl-lst.live{color:var(--up,#3ddc5c);font-weight:700}'+
+'.pl-lst.live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up,#3ddc5c);margin-right:4px;vertical-align:1px;animation:plp 1.6s ease-in-out infinite}'+
+'.pl-lst.derived{color:var(--amb,#ffb000);font-weight:700}'+
+'@keyframes plp{50%{opacity:.3}}'+
+'.pl-near{font-size:11px;color:var(--mut,#857d6a)}.pl-near b{color:var(--amb,#ffb000);font-weight:600}'+
+'.pl-t tr.pl-hit td{background:rgba(255,176,0,.14)}'+
+'.pl-dist small{opacity:.75;font-size:10px}';
+document.head.appendChild(st);
+const DEC={ES:2,NQ:2,SPX:2,SPY:2,QQQ:2,VIX:2,GC:1,BTC:0};
+const DDEC={ES:1,NQ:1,SPX:1,SPY:2,QQQ:2,VIX:2,GC:1,BTC:0};
+const TOL={ES:1.5,NQ:6,SPX:1.5,SPY:.15,QQQ:.15,VIX:.1,GC:2,BTC:60};
+const FRESH=30000;
+const num=x=>typeof x==='number'&&isFinite(x);
+const norm=k=>{k=String(k||'').trim().toUpperCase().replace(/^\//,'').replace(/=F$/,'');if(k==='GOLD')return'GC';if(k==='BTC-USD'||k==='BTCUSD')return'BTC';if(k==='^GSPC'||k==='GSPC')return'SPX';return k};
+const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tlab=ms=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(ms)).replace(',','')+' PT'}catch(e){return''}};
+const Q={},PREV={},ORIG=new WeakMap();
+function restorePanel(p){
+  p.classList.remove('pl-live-on');
+  const el=p.querySelector('.pl-live');if(el)el.hidden=true;
+  p.querySelectorAll('tr[data-p]').forEach(tr=>{
+    tr.classList.remove('pl-hit');
+    const dc=tr.querySelector('.pl-dist');
+    if(dc&&ORIG.has(dc)){const o=ORIG.get(dc);dc.innerHTML=o.h;dc.className=o.c;ORIG.delete(dc)}
+  });
+}
+function paintPanel(p,doFlash){
+  const k=p.dataset.k,v=Q[k];if(!v||!num(v.p))return;
+  const el=p.querySelector('.pl-live');if(!el)return;
+  const now=Date.now(),isLive=(v.k==='live'||v.k==='derived')&&(now-v.rx<=FRESH);
+  const qt=+(el.dataset.qt||0);
+  if(!isLive&&!(num(v.t)&&v.t>qt)){if(p.classList.contains('pl-live-on'))restorePanel(p);return}
+  p.classList.add('pl-live-on');el.hidden=false;
+  const dec=DEC[k]??2,ddec=DDEC[k]??2,tol=TOL[k]??1;
+  let lpx=el.querySelector('.pl-lpx'),lst=el.querySelector('.pl-lst'),near=el.querySelector('.pl-near');
+  if(!lpx){
+    lpx=document.createElement('b');lpx.className='pl-lpx';
+    lst=document.createElement('span');lst.className='pl-lst';
+    near=document.createElement('span');near.className='pl-near';
+    el.replaceChildren(lpx,lst,near);
+  }
+  const pxTxt=fmt(v.p,dec);
+  if(lpx.textContent!==pxTxt){
+    lpx.textContent=pxTxt;
+    if(doFlash&&isLive&&num(PREV[k])&&PREV[k]!==v.p){
+      lpx.classList.remove('pl-fu','pl-fd');void lpx.offsetWidth;
+      lpx.classList.add(v.p>PREV[k]?'pl-fu':'pl-fd');
+    }
+  }
+  const stCls=isLive?(v.k==='derived'?'derived':'live'):'last';
+  const stHtml=isLive?(v.k==='derived'?'LIVE · derived':'<i></i>LIVE'):('last · '+tlab(v.t||now));
+  if(lst.className!=='pl-lst '+stCls)lst.className='pl-lst '+stCls;
+  if(lst.innerHTML!==stHtml)lst.innerHTML=stHtml;
+  let best=null;
+  p.querySelectorAll('tr[data-p]').forEach(tr=>{
+    const lp=parseFloat(tr.dataset.p),hi=tr.dataset.hi?parseFloat(tr.dataset.hi):null;
+    if(!num(lp))return;
+    const inside=num(hi)&&v.p>=lp&&v.p<=hi;
+    const ref=inside?v.p:(!num(hi)||v.p<lp?lp:(v.p>hi?hi:v.p));
+    const dv=ref-v.p,pct=v.p?(dv/v.p)*100:0;
+    const dc=tr.querySelector('.pl-dist');
+    if(dc){
+      if(!ORIG.has(dc))ORIG.set(dc,{h:dc.innerHTML,c:dc.className});
+      const sgn=dv>=0?'+':'-';
+      const h=sgn+fmt(Math.abs(dv),ddec)+' <small>('+sgn+Math.abs(pct).toFixed(2)+'%)</small>';
+      if(dc.innerHTML!==h)dc.innerHTML=h;
+      dc.className='r pl-dist '+(dv>=0?'up':'dn');
+    }
+    const hit=inside||Math.abs(dv)<=tol;
+    tr.classList.toggle('pl-hit',hit);
+    const ad=Math.abs(dv);
+    if(!best||ad<best.ad)best={ad,dv,pct,inside,txt:(tr.querySelector('.lv')||{}).textContent||''};
+  });
+  if(best&&best.txt){
+    const sgn=best.dv>=0?'+':'-';
+    const nh=best.inside?('inside <b>'+best.txt+'</b>'):(best.ad<=tol?('at <b>'+best.txt+'</b>'):('nearest <b>'+sgn+fmt(Math.abs(best.dv),ddec)+' ('+sgn+Math.abs(best.pct).toFixed(2)+'%)</b> to '+best.txt));
+    if(near.innerHTML!==nh)near.innerHTML=nh;
+  }else if(near.innerHTML)near.innerHTML='';
+}
+function paintAll(doFlash){
+  S.querySelectorAll('.pl-p[data-k]').forEach(p=>paintPanel(p,doFlash));
+  for(const k in Q)PREV[k]=Q[k].p;
+}
+function onSig(ev){
+  try{
+    const d=(ev&&ev.detail)||{},raw=d.raw;
+    if((d.type==='px'||d.type==='tick')&&raw&&raw.s&&typeof raw.s==='object'){
+      const now=Date.now();
+      for(const[rk,v]of Object.entries(raw.s)){
+        if(!v||typeof v!=='object'||!num(v.p)||v.p<=0)continue;
+        if(v.fc==='indicative'||v.k==='indicative'||String(rk).startsWith('IND:'))continue;
+        const k=norm(rk);if(!(k in DEC))continue;
+        Q[k]={p:v.p,t:num(v.t)?v.t:now,k:v.k==='last'?'last':(v.k==='derived'?'derived':'live'),rx:now};
+      }
+      paintAll(d.type==='tick');
+    }
+  }catch(e){}
+}
+window.addEventListener('attache:sig',onSig);
+setInterval(()=>paintAll(false),5000);
+})()""" + "<" + "/script>"
+
+JS = JS + LIVE_JS
 
 if PLANS_MAP_ENABLED:
     JS = JS + MAP_JS
