@@ -17,6 +17,10 @@ OUT = DESK / "es_levels" / "plan_bars.json"
 PT = ZoneInfo("America/Los_Angeles")
 SYMS = {"ES": ("ES=F", "fut"), "NQ": ("NQ=F", "fut"), "VIX": ("^VIX", "rth"), "GC": ("GC=F", "fut"), "BTC": ("BTC-USD", "24h")}
 MIN_BARS = 30
+# Scratch cache (never committed) of the raw full-session 1m OHLCV already pulled here for ES=F / NQ=F, so the Command
+# Center companion feed (cc_bars_full.py) needs no second futures pull in the same refresh. Best effort only.
+FULL_CACHE = Path(os.environ.get("CC_FUTURES_CACHE", "/tmp/cc_futures_1m_cache.json"))
+FULL_SYMS = {"ES=F": "ES", "NQ=F": "NQ"}
 
 
 def _start(kind, t):
@@ -82,7 +86,40 @@ def _pull(sym, interval):
     col = lambda k: d[k].iloc[:, 0] if hasattr(d[k], "columns") else d[k]
     h, l, c = col("High"), col("Low"), col("Close")
     idx = c.index.tz_convert(PT) if c.index.tz is not None else c.index.tz_localize("UTC").tz_convert(PT)
+    if sym in FULL_SYMS and interval == "1m":
+        _cache_full(FULL_SYMS[sym], d, idx)
     return [(t.to_pydatetime(), float(a), float(b), float(z)) for t, a, b, z in zip(idx, h.values, l.values, c.values)]
+
+
+def _cache_full(key, d, idx):
+    """Best effort: store [t_ms, o, h, l, c, v] rows (real volume, 0 when missing) for key in FULL_CACHE. Never raises."""
+    try:
+        col = lambda k: d[k].iloc[:, 0] if hasattr(d[k], "columns") else d[k]
+        o, h, l, c, v = (col(k).values for k in ("Open", "High", "Low", "Close", "Volume"))
+        rows = []
+        for t, a, b, e, z, q in zip(idx, o, h, l, c, v):
+            a, b, e, z = float(a), float(b), float(e), float(z)
+            if not all(x == x for x in (a, b, e, z)) or z <= 0:
+                continue
+            q = float(q)
+            q = 0.0 if q != q or q < 0 else q
+            ms = int(t.timestamp() * 1000)
+            rows.append([ms - ms % 60000, round(a, 2), round(b, 2), round(e, 2), round(z, 2), int(q) if q == int(q) else round(q, 2)])
+        if not rows:
+            return
+        try:
+            cache = json.loads(FULL_CACHE.read_text(encoding="utf-8"))
+            if not isinstance(cache, dict):
+                cache = {}
+        except Exception:
+            cache = {}
+        cache.setdefault("symbols", {})[key] = rows
+        cache["saved_ms"] = int(datetime.now(PT).timestamp() * 1000)
+        tmp = FULL_CACHE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cache, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, FULL_CACHE)
+    except Exception:
+        pass
 
 
 def fetch():

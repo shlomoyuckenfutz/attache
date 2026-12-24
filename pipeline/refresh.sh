@@ -126,6 +126,10 @@ run "plan_quotes" bash -c 'timeout -k 5 45 python3 plan_quotes.py || true'
 # 11b3) PLANS charts: free 1-minute series for /NQ, VIX, /GC, BTC (es_levels/plan_bars.json; /ES SPX SPY QQQ come from the ORB
 #       step). Latest session with enough bars; a miss or an older pull keeps the last good entry with its own date.
 run "plan_bars" bash -c 'timeout -k 5 90 python3 plan_bars.py fetch || true'
+# 11b4) COMMAND CENTER companion feed: full-session 1m OHLCV (real volume) for /ES /NQ SPY QQQ plus basis anchors,
+#       command/data/cc_bars_full.json. Additive; reuses the futures pull from plan_bars (scratch cache). Non-fatal; a miss
+#       keeps the last good symbol or file, and the chart falls back to its embedded data when the file is absent.
+timeout -k 5 90 python3 cc_bars_full.py "$ORB_SITE/command/data/cc_bars_full.json" || true
 # 11c) COMMAND CENTER: rebuild the whole /command/ page from data every run (layout lives in command_center.py;
 #      the legacy Command patchers no longer touch the page, and their data files stay where they are)
 run "command_center" python3 command_center.py "$ORB_SITE/command/index.html"
