@@ -874,7 +874,7 @@
 
     // Widened right gutter so 2dp pointed price pill NEVER clips off right edge
     const padL = 6;
-    const padR = lastPx >= 1000 ? 78 : 66;
+    let padR = lastPx >= 1000 ? 78 : 66;
     const padT = 8;
     const padB = 22;
     const volH = Math.max(40, Math.round((h - padT - padB) * 0.23));
@@ -889,6 +889,18 @@
       sumC += b[4];
       if (b.length >= 6 && num(b[5]) && b[5] > 0) sumVol += b[5];
     });
+    // Right gutter must fit the widest right-axis text: the LAST price pill (text starts 15px in) and the
+    // "Vol ..." label (starts 6px in). Keep a 4px margin so neither clips at the right edge (e.g. TLT 300D).
+    {
+      const prevFont = ctx.font;
+      ctx.font = "700 11px IBM Plex Mono, monospace";
+      padR = Math.max(padR, Math.ceil(ctx.measureText(fmtPx(lastPx, dec)).width) + 15 + 4);
+      if (sumVol > 0) {
+        ctx.font = "500 10.5px IBM Plex Mono, monospace";
+        padR = Math.max(padR, Math.ceil(ctx.measureText("Vol " + fmtVolCompact(sumVol)).width) + 6 + 5);
+      }
+      ctx.font = prevFont;
+    }
     const avg = sumC / bars.length;
     const span = (hi - lo) || Math.max(1e-4, hi * 0.005);
     const yMin = lo - span * 0.06;
@@ -1064,8 +1076,8 @@
     ctx.beginPath();
     ctx.moveTo(pxLeft, ly);
     ctx.lineTo(pxLeft + 6, ly - 9);
-    ctx.lineTo(w - 1, ly - 9);
-    ctx.lineTo(w - 1, ly + 9);
+    ctx.lineTo(w - 3, ly - 9);
+    ctx.lineTo(w - 3, ly + 9);
     ctx.lineTo(pxLeft + 6, ly + 9);
     ctx.closePath();
     ctx.fill();

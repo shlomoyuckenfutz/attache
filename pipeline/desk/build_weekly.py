@@ -11,6 +11,20 @@ R = Path(__file__).resolve().parent; W = R / "weekly"; W.mkdir(exist_ok=True)
 import dark_pool_html as _dp
 MK = "<!--WEEKLYCARD-->"
 
+
+def _tab_live_block():
+    """Live price strip (/ES /NQ SPY QQQ /GC BTC) at the top of the plan. Inlined so the refresh keeps it
+    without any extra copy step. Never touches the official closes printed in the plan."""
+    here = Path(__file__).resolve().parent
+    parts = []
+    for name in ("indicative_basis.js", "tab_live.js"):
+        f = here / name
+        if f.exists():
+            parts.append("<script>\n" + f.read_text(encoding="utf-8").strip() + "\n</script>")
+    if len(parts) < 2:
+        return ""
+    return "<!--TABLIVE-->" + "\n".join(parts) + "<!--/TABLIVE-->"
+
 def src():
     c = sorted((Path(__file__).resolve().parent.parent / "inputs" / "plans").glob("yuckenfutz-weekly-*.txt"))
     if c: shutil.copy(c[-1], W / "plan.txt")
@@ -93,6 +107,7 @@ def page(t):
         if s["h"].startswith("KEY LEVELS"):
             out.append(_dp.section_html())
             out.append(charts_html())
+    out.append(_tab_live_block())
     out.append('<div class="ft">Plan only. Not investment advice. Levels are plan levels, not live data.</div></main></body></html>')
     res = "".join(out)
     try:

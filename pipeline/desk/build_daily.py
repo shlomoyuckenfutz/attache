@@ -20,6 +20,20 @@ MK = "<!--DAILYCARD-->"
 WK = "<!--WEEKLYCARD-->"
 
 
+
+def _tab_live_block():
+    """Live price strip (/ES /NQ SPY QQQ /GC BTC) at the top of the plan. Inlined so the refresh keeps it
+    without any extra copy step. Never touches the official closes printed in the plan."""
+    here = Path(__file__).resolve().parent
+    parts = []
+    for name in ("indicative_basis.js", "tab_live.js"):
+        f = here / name
+        if f.exists():
+            parts.append("<script>\n" + f.read_text(encoding="utf-8").strip() + "\n</script>")
+    if len(parts) < 2:
+        return ""
+    return "<!--TABLIVE-->" + "\n".join(parts) + "<!--/TABLIVE-->"
+
 def site_dir():
     if "--site" in sys.argv:
         i = sys.argv.index("--site"); return Path(sys.argv[i + 1])
@@ -445,6 +459,7 @@ def page(plan, site: Path):
                ("</ul></section>" if gp else '<li><span class="vv">No actionable items.</span></li></ul></section>'))
 
     out.append(charts_html(site, date, score))
+    out.append(_tab_live_block())
     out.append('<div class="ft">Plan only. Not investment advice. Levels are plan levels, not live data. Charts use free data only.</div></main></body></html>')
     return "".join(out), title, direction, bias.get("reason") or ""
 
