@@ -288,8 +288,34 @@
     const quotes = {};
     const books = {};
     let indUp = false;
+    // Last full depth snapshot per book, so top-of-book patches rebuild from real depth
+    // instead of compounding on an already patched ladder.
+    const l2base = {};
+    const cpLv = arr => (Array.isArray(arr) ? arr : []).map(lv => Array.isArray(lv) ? lv.slice() : lv);
     let lastRx = 0;
     let unsub = null;
+
+    // Rebuild one side of a book around a new top-of-book price: level 0 is the new top,
+    // followed only by existing levels strictly beyond it (bids lower, asks higher), finite and
+    // positive, sorted best-first and deduplicated, never longer than the depth already held.
+    function rebuildSide(levels, top, sz, isBid) {
+      const src = Array.isArray(levels) ? levels : [];
+      const cap = Math.max(1, src.length);
+      const seen = new Set([top]);
+      const rest = [];
+      for (const lv of src) {
+        if (!Array.isArray(lv)) continue;
+        const p = lv[0], q = lv[1];
+        if (typeof p !== "number" || !isFinite(p) || p <= 0) continue;
+        if (typeof q === "number" && (!isFinite(q) || q < 0)) continue;
+        if (isBid ? !(p < top) : !(p > top)) continue;
+        if (seen.has(p)) continue;
+        seen.add(p);
+        rest.push(lv);
+      }
+      rest.sort((x, y) => isBid ? y[0] - x[0] : x[0] - y[0]);
+      return [[top, sz]].concat(rest).slice(0, cap);
+    }
 
     function handleRelayFrame(m) {
       if (!m || typeof m !== "object") return;
@@ -315,6 +341,7 @@
             b: Array.isArray(m.b) ? m.b : [],
             a: Array.isArray(m.a) ? m.a : [],
           };
+          l2base[nKey] = { b: cpLv(books[nKey].b), a: cpLv(books[nKey].a), pb: null, pa: null };
           em.emit({ type: "book", sym: nKey, book: books[nKey], kind: "l2" });
         }
         return;
@@ -392,15 +419,44 @@
           const nbs = typeof v.bsz === "number" && isFinite(v.bsz) && v.bsz > 0 ? v.bsz : null;
           const nas = typeof v.asz === "number" && isFinite(v.asz) && v.asz > 0 ? v.asz : null;
           let patched = false;
-          if (nb !== null) {
-            if (!bk.b || !bk.b.length) { bk.b = [[nb, nbs !== null ? nbs : 1]]; patched = true; }
-            else if (bk.b[0][0] !== nb) { bk.b = [[nb, nbs !== null ? nbs : bk.b[0][1]]].concat(bk.b.slice(1)); patched = true; }
-            else if (nbs !== null && bk.b[0][1] !== nbs) { bk.b = [[nb, nbs]].concat(bk.b.slice(1)); patched = true; }
-          }
-          if (na !== null) {
-            if (!bk.a || !bk.a.length) { bk.a = [[na, nas !== null ? nas : 1]]; patched = true; }
-            else if (bk.a[0][0] !== na) { bk.a = [[na, nas !== null ? nas : bk.a[0][1]]].concat(bk.a.slice(1)); patched = true; }
-            else if (nas !== null && bk.a[0][1] !== nas) { bk.a = [[na, nas]].concat(bk.a.slice(1)); patched = true; }
+          // A top-of-book pair that is locked or crossed is not applied.
+          const crossedPair = nb !== null && na !== null && nb >= na;
+          if (!crossedPair) {
+            if (nb !== null) {
+              if (!bk.b || !bk.b.length) { bk.b = [[nb, nbs !== null ? nbs : 1]]; patched = true; }
+              else if (bk.b[0][0] !== nb) { bk.b = rebuildSide((l2base[nKey] && l2base[nKey].b.length) ? l2base[nKey].b : bk.b, nb, nbs !== null ? nbs : bk.b[0][1], true); patched = true; }
+              else if (nbs !== null && bk.b[0][1] !== nbs) { bk.b = [[nb, nbs]].concat(bk.b.slice(1)); patched = true; }
+            }
+            if (na !== null) {
+              if (!bk.a || !bk.a.length) { bk.a = [[na, nas !== null ? nas : 1]]; patched = true; }
+              else if (bk.a[0][0] !== na) { bk.a = rebuildSide((l2base[nKey] && l2base[nKey].a.length) ? l2base[nKey].a : bk.a, na, nas !== null ? nas : bk.a[0][1], false); patched = true; }
+              else if (nas !== null && bk.a[0][1] !== nas) { bk.a = [[na, nas]].concat(bk.a.slice(1)); patched = true; }
+            }
+            const base = l2base[nKey] || (l2base[nKey] = { b: [], a: [], pb: null, pa: null });
+            if (nb !== null && bk.b && bk.b.length) base.pb = bk.b[0];
+            if (na !== null && bk.a && bk.a.length) base.pa = bk.a[0];
+            // One-sided update: keep the opposite side from the last depth snapshot (plus its patched top),
+            // then drop opposite-side levels that would lock or cross the new top.
+            const oppSide = (side, top, isBid) => {
+              const snap = cpLv(base[side]);
+              if (top && (!snap.length || snap[0][0] !== top[0])) snap.unshift(top.slice());
+              const cap = Math.max(1, snap.length);
+              return snap.filter(lv => okPx(lv) && (isBid ? lv[0] < (na !== null ? na : Infinity) : lv[0] > (nb !== null ? nb : -Infinity))).slice(0, cap);
+            };
+            const okPx = lv => Array.isArray(lv) && typeof lv[0] === "number" && isFinite(lv[0]);
+            if (nb !== null && na === null && Array.isArray(bk.a)) {
+              const kept = oppSide("a", base.pa, false);
+              if (JSON.stringify(kept) !== JSON.stringify(bk.a)) { bk.a = kept; patched = true; }
+            }
+            if (na !== null && nb === null && Array.isArray(bk.b)) {
+              const kept = oppSide("b", base.pb, true);
+              if (JSON.stringify(kept) !== JSON.stringify(bk.b)) { bk.b = kept; patched = true; }
+            }
+            // Two-sided update: restore opposite depth from the snapshot around each new top.
+            if (nb !== null && na !== null) {
+              if (base.b.length) bk.b = rebuildSide(base.b, nb, bk.b[0][1], true);
+              if (base.a.length) bk.a = rebuildSide(base.a, na, bk.a[0][1], false);
+            }
           }
           if (patched) {
             bk.ts = Date.now();
