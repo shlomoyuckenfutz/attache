@@ -351,7 +351,7 @@
     const isOvernight = state.monTab === "overnight";
     const showValCol = isOvernight || state.monTab === "indices" || state.monTab === "crypto";
     const exHdr = $("monExtraHdr");
-    if (exHdr) exHdr.textContent = showValCol ? "$ Value" : "52W High";
+    if (exHdr) exHdr.textContent = "Value";
     const iSt = REG.indicativePerps.status();
     const snapLoaded = REG.snapshotJson.snapshot().loaded;
     const key = state.monTab + "|" + syms.join(",") + "|" + (isOvernight && !iSt.active ? "o" : "");
@@ -403,28 +403,37 @@
       } else {
         nm.textContent = m.n === sym ? sym : m.n;
       }
+      const l2b = (REG.indicativePerps.books ? REG.indicativePerps.books()[sym] : null) || (global.__attachePreviewBooks ? global.__attachePreviewBooks[sym] : null);
+      const topBid = q && num(q.b) ? q.b : (l2b && l2b.b && l2b.b[0] ? l2b.b[0][0] : null);
+      const topAsk = q && num(q.a) ? q.a : (l2b && l2b.a && l2b.a[0] ? l2b.a[0][0] : null);
       const vals = {
         last: q ? q.last : null,
         chg: q && num(q.chg) ? q.chg : null,
         pct: q && num(q.d1) ? q.d1 : null,
-        bid: q && num(q.b) ? q.b : null,
-        ask: q && num(q.a) ? q.a : null,
+        bid: topBid,
+        ask: topAsk,
       };
       const txt = {
         last: q ? fmtPx(q.last, dec) : (isOvernight ? "Awaiting" : "—"),
         chg: q && num(q.chg) ? fmtSigned(q.chg, dec) : "—",
-        pct: q && num(q.d1) ? fmtSigned(q.d1, 2, "%") : "—",
-        bid: q && num(q.b) ? fmtPx(q.b, dec) : "—",
-        ask: q && num(q.a) ? fmtPx(q.a, dec) : "—",
+        pct: q && num(q.d1) ? fmtSigned(q.d1, 2, "") : "—",
+        bid: num(topBid) ? fmtPx(topBid, dec) : "—",
+        ask: num(topAsk) ? fmtPx(topAsk, dec) : "—",
       };
       const pk = state.monTab + "|" + sym;
       const prev = state.monPrev[pk];
       cols.forEach(c => {
         const td = tr.querySelector('td[data-c="' + c + '"]');
         if (td.textContent !== txt[c]) td.textContent = txt[c];
-        if (c === "last" || c === "chg" || c === "pct") td.className = cls;
-        if (prev && num(vals[c]) && num(prev[c]) && vals[c] !== prev[c]) { flashEl(td, vals[c] > prev[c] ? 1 : -1); flashOrange(td); }
+        if (c === "chg" || c === "pct") td.className = cls;
+        else if (c === "last") td.className = "";
       });
+      if (prev && num(vals.last) && num(prev.last) && vals.last !== prev.last) {
+        const rowCls = vals.last > prev.last ? "mon-fl-up" : "mon-fl-dn";
+        tr.classList.remove("mon-fl-up", "mon-fl-dn");
+        void tr.offsetWidth;
+        tr.classList.add(rowCls);
+      }
       const tm = tr.querySelector('td[data-c="time"]');
       const tmTxt = q ? fmtTime(q.ts) : "—";
       if (tm.textContent !== tmTxt) {
@@ -437,7 +446,14 @@
         : showValCol
           ? (state.symVal24[sym] || (q && num(q.vol) && num(q.last) ? q.vol * q.last : null))
           : null;
-      const exTxt = showValCol ? fmtUsd(valUsd) : (q && num(q.hi52) ? fmtPx(q.hi52, dec) : "—");
+      const fmtValNoDollar = v => {
+        if (!num(v) || v <= 0) return "—";
+        if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+        if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+        if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+        return v.toFixed(0);
+      };
+      const exTxt = valUsd ? fmtValNoDollar(valUsd) : (q && num(q.vol) && num(q.last) ? fmtValNoDollar(q.vol * q.last) : "—");
       if (ex.textContent !== exTxt) ex.textContent = exTxt;
       state.monPrev[pk] = vals;
     });
@@ -580,7 +596,11 @@
     const sym = state.sym;
     const series = state.seriesCache[sym];
     const pv = pvBars(sym);
-    const indB = sym.startsWith("IND:") && Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
+    const rawK = sym.replace(/^IND:/, "");
+    const histInd = sym.startsWith("IND:") && global.__attacheIndBars && Array.isArray(global.__attacheIndBars[rawK])
+      ? global.__attacheIndBars[rawK].map(b => [Math.floor(b[0] / 1000), b[1], b[2], b[3], b[4], 0]) : [];
+    const liveInd = sym.startsWith("IND:") && Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
+    const indB = histInd.length ? histInd.concat(liveInd.filter(b => b[0] > histInd[histInd.length - 1][0])) : liveInd;
     const sIntra = indB.length ? indB : (series && Array.isArray(series.i) ? series.i : []);
     const daily = series && Array.isArray(series.d) ? series.d : [];
     const intra = pv.length ? pv : sIntra;
@@ -952,41 +972,75 @@
     const sym = state.sym;
     const dec = decFor(sym);
     const isInd = sym.startsWith("IND:");
+    const isCryptoL2 = sym === "BTC" || sym === "ETH" || sym === "SOL";
+    const MEGA_PROXY = new Set(["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AMD", "AVGO", "PLTR", "COIN", "MU"]);
+    const SCALE_PROXY = { SPY: { src: "IND:SP500", div: 10.041663 }, QQQ: { src: "IND:XYZ100", div: 41.114540 } };
+    const isProxy = MEGA_PROXY.has(sym) || !!SCALE_PROXY[sym];
     const books = REG.indicativePerps.books ? REG.indicativePerps.books() : {};
-    const bk = isInd ? books[sym] : null;
+    const pBooks = global.__attachePreviewBooks || {};
+    let bk = null;
+    if (isInd || isCryptoL2) bk = books[sym] || pBooks[sym] || null;
+    else if (MEGA_PROXY.has(sym)) bk = books["IND:" + sym] || pBooks["IND:" + sym] || null;
+    else if (SCALE_PROXY[sym]) {
+      const sc = SCALE_PROXY[sym], raw = books[sc.src] || pBooks[sc.src] || null;
+      if (raw && ((raw.b && raw.b.length) || (raw.a && raw.a.length))) {
+        bk = {
+          sym, ts: raw.ts,
+          b: (raw.b || []).map(([p, s]) => [+(p / sc.div).toFixed(2), s]),
+          a: (raw.a || []).map(([p, s]) => [+(p / sc.div).toFixed(2), s]),
+        };
+      }
+    }
 
-    if (isInd && bk && ((bk.b && bk.b.length) || (bk.a && bk.a.length))) {
+    if ((isInd || isCryptoL2 || isProxy) && bk && ((bk.b && bk.b.length) || (bk.a && bk.a.length))) {
       const bids = (bk.b || []).slice(0, 11);
       const asks = (bk.a || []).slice(0, 11);
       const rowsN = Math.max(bids.length, asks.length, 1);
-      let bTot = 0, aTot = 0, maxSz = 0;
-      for (const x of bids) { bTot += x[1]; if (x[1] > maxSz) maxSz = x[1]; }
-      for (const x of asks) { aTot += x[1]; if (x[1] > maxSz) maxSz = x[1]; }
+      let bTot = 0, aTot = 0;
+      const bCum = [], aCum = [];
+      for (const x of bids) { bTot += x[1]; bCum.push(bTot); }
+      for (const x of asks) { aTot += x[1]; aCum.push(aTot); }
+      const maxCum = Math.max(bTot, aTot, 1e-9);
       const tot = bTot + aTot;
       const buyPct = tot > 0 ? Math.round((bTot / tot) * 100) : 50;
-      const imCls = buyPct >= 50 ? "up" : "dn";
-      const sp = bids[0] && asks[0] ? fmtPx(asks[0][0] - bids[0][0], dec) : "—";
-      obHdr.innerHTML = '<span class="fc fc-indicative">INDICATIVE</span> <span class="ob-imbal ' + imCls + '">buyers hold ' + buyPct + '%</span>';
-      const fmtSz = v => !num(v) ? "—" : (v >= 100 ? Math.round(v).toLocaleString("en-US") : String(+v.toFixed(3)));
-      let rows = "";
-      for (let i = 0; i < rowsN; i++) {
-        const b = bids[i], a = asks[i];
-        const bp = b && maxSz > 0 ? Math.min(100, Math.round((b[1] / maxSz) * 100)) : 0;
-        const ap = a && maxSz > 0 ? Math.min(100, Math.round((a[1] / maxSz) * 100)) : 0;
-        const bBg = bp ? 'background-image:linear-gradient(to left, rgba(34,224,90,0.28) ' + bp + '%, transparent ' + bp + '%)' : "";
-        const aBg = ap ? 'background-image:linear-gradient(to right, rgba(255,74,61,0.28) ' + ap + '%, transparent ' + ap + '%)' : "";
-        rows += '<tr>' +
-          '<td class="ob-bsz" style="' + bBg + '">' + (b ? fmtSz(b[1]) : "—") + '</td>' +
-          '<td class="ob-bid">' + (b ? fmtPx(b[0], dec) : "—") + '</td>' +
-          '<td class="ob-ask">' + (a ? fmtPx(a[0], dec) : "—") + '</td>' +
-          '<td class="ob-asz" style="' + aBg + '">' + (a ? fmtSz(a[1]) : "—") + '</td>' +
-        '</tr>';
+      const dispSym = sym.replace(/^IND:/, "");
+      const badgeHtml = isCryptoL2 ? '<span class="fc fc-live">LIVE L2</span>' : (isProxy ? '<span class="fc fc-indicative">INDICATIVE PROXY</span>' : '<span class="fc fc-indicative">INDICATIVE</span>');
+      obHdr.innerHTML = '<span class="ob-imbal">' + esc(dispSym) + ', buyers hold ' + buyPct + '%</span> ' + badgeHtml;
+      const fmtSz = v => {
+        if (!num(v)) return "";
+        if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+        if (v >= 1e5) return (v / 1e6).toFixed(2) + "M";
+        if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+        if (v >= 100) return v.toFixed(0);
+        return v.toFixed(2);
+      };
+      const modeKey = "l2:" + sym;
+      let tbody = obEl.dataset.mode === modeKey ? obEl.querySelector(".ob-tbl tbody") : null;
+      if (!tbody || tbody.children.length !== rowsN) {
+        obEl.dataset.mode = modeKey;
+        obEl.innerHTML = '<div class="ob-wrap"><table class="ob-tbl"><thead><tr><th>Size</th><th>Bid</th><th>Ask</th><th>Size</th></tr></thead><tbody>' +
+          '<tr><td class="ob-bsz"></td><td class="ob-bid"></td><td class="ob-ask"></td><td class="ob-asz"></td></tr>'.repeat(rowsN) +
+          '</tbody></table></div>';
+        tbody = obEl.querySelector(".ob-tbl tbody");
       }
-      obEl.dataset.mode = "l2:" + sym;
-      obEl.innerHTML = '<div class="ob-wrap">' +
-        '<div class="ob-top"><span>11-Level L2 · ' + esc(sym.replace(/^IND:/, "")) + '</span><span>Spread <b>' + sp + '</b> · ' + fmtTime(bk.ts) + '</span></div>' +
-        '<table class="ob-tbl"><thead><tr><th>Size</th><th>Bid</th><th>Ask</th><th>Size</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '</div>';
+      const flCell = (td, cls) => { td.classList.remove(cls); void td.offsetWidth; td.classList.add(cls); };
+      for (let i = 0; i < rowsN; i++) {
+        const tr = tbody.children[i];
+        const tds = tr.children;
+        const b = bids[i], a = asks[i];
+        const bsTxt = b ? fmtSz(b[1]) : "", bpTxt = b ? fmtPx(b[0], dec) : "";
+        const apTxt = a ? fmtPx(a[0], dec) : "", asTxt = a ? fmtSz(a[1]) : "";
+        if (tds[0].textContent !== bsTxt) { const had = !!tds[0].textContent; tds[0].textContent = bsTxt; if (had && bsTxt) flCell(tds[0], "ob-fl-b"); }
+        if (tds[1].textContent !== bpTxt) tds[1].textContent = bpTxt;
+        if (tds[2].textContent !== apTxt) tds[2].textContent = apTxt;
+        if (tds[3].textContent !== asTxt) { const had = !!tds[3].textContent; tds[3].textContent = asTxt; if (had && asTxt) flCell(tds[3], "ob-fl-a"); }
+        const bp = b ? Math.min(100, (bCum[i] / maxCum) * 100).toFixed(1) : 0;
+        const ap = a ? Math.min(100, (aCum[i] / maxCum) * 100).toFixed(1) : 0;
+        tds[1].style.backgroundImage = bp > 0 ? "linear-gradient(90deg,rgba(16,120,52,0.42),rgba(16,120,52,0.42))" : "";
+        tds[1].style.backgroundSize = bp > 0 ? bp + "% 100%" : "";
+        tds[2].style.backgroundImage = ap > 0 ? "linear-gradient(90deg,rgba(165,28,38,0.42),rgba(165,28,38,0.42))" : "";
+        tds[2].style.backgroundSize = ap > 0 ? ap + "% 100%" : "";
+      }
       return;
     }
 
@@ -1028,24 +1082,34 @@
       return;
     }
     if (el.dataset.fixed === "empty") el.dataset.fixed = "";
-    ensureRows(el, LIVE_ROWS, ["l mut", "l w", "px-c", ""], '<th class="l">Time</th><th class="l">Sym</th><th>Price</th><th>Value ($)</th>');
+    ensureRows(el, LIVE_ROWS, ["l mut", "l w", "px-c", ""], '<th class="l">Time</th><th class="l">Stock</th><th>Price</th><th>Value</th>');
+    const fmtTradeVal = v => {
+      if (!num(v) || v <= 0) return "—";
+      if (v >= 1e6) return "$" + (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+      if (v >= 1e3) { const k = v / 1e3; return "$" + (k >= 100 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, "")) + "K"; }
+      return "$" + Math.round(v).toLocaleString("en-US");
+    };
     const trs = el.querySelectorAll("tbody tr");
     for (let i = 0; i < LIVE_ROWS; i++) {
       const tr = trs[i], r = state.liveRows[i];
       if (!tr) continue;
       const tds = tr.children;
       if (!r) { if (tr.dataset.k) { tr.dataset.k = ""; tr.className = ""; for (const td of tds) td.textContent = "—"; } continue; }
-      const key = r.sym + "|" + r.t + "|" + r.p + "|" + (r.usd || 0) + "|" + (r.side || r.dir);
+      const usdVal = num(r.usd) && r.usd > 0 ? r.usd : (num(r.sz) && r.sz > 0 ? r.p * r.sz : 0);
+      const key = r.sym + "|" + r.t + "|" + r.p + "|" + usdVal + "|" + (r.side || r.dir);
       if (tr.dataset.k === key) continue;
       tr.dataset.k = key;
       const d = decFor(r.sym);
+      const isWhale = usdVal >= 25000;
       const isBuy = r.side === "B" || (!r.side && r.dir > 0);
       const isSell = r.side === "S" || (!r.side && r.dir < 0);
-      tr.className = isBuy ? "tr-buy" : (isSell ? "tr-sell" : "");
+      const arrow = r.dir > 0 ? "↑" : (r.dir < 0 ? "↓" : (r.side === "B" ? "↑" : (r.side === "S" ? "↓" : "")));
+      const arrCls = isWhale ? "tr-arr-a" : (isBuy ? "tr-arr-g" : (isSell ? "tr-arr-r" : ""));
+      tr.className = isWhale ? "tl-whale" : (isBuy ? "tl-buy" : (isSell ? "tl-sell" : ""));
       tds[0].textContent = fmtTime(r.t);
-      tds[1].textContent = r.sym.replace(/^IND:/, "");
-      tds[2].textContent = fmtPx(r.p, d);
-      tds[3].textContent = num(r.usd) && r.usd > 0 ? fmtUsd(r.usd) : (num(r.sz) && r.sz > 0 ? fmtUsd(r.p * r.sz) : "—");
+      tds[1].textContent = r.sym.replace(/^IND:/, "").toUpperCase();
+      tds[2].innerHTML = esc(fmtPx(r.p, d)) + (arrow ? ' <span class="' + arrCls + '">' + arrow + "</span>" : "");
+      tds[3].textContent = fmtTradeVal(usdVal);
     }
   }
 
@@ -1086,7 +1150,7 @@
       tr.dataset.k = key;
       const isBuy = r.side === "B";
       const isSell = r.side === "S";
-      tr.className = isBuy ? "tr-buy" : (isSell ? "tr-sell" : "");
+      tr.className = (isBuy ? "tr-buy" : (isSell ? "tr-sell" : "")) + " tr-fl-top";
       tds[0].textContent = fmtTime(r.t);
       tds[1].textContent = r.sym.replace(/^IND:/, "");
       tds[2].textContent = fmtPx(r.p, decFor(r.sym));

@@ -108,12 +108,12 @@ def build(site_root: Path) -> Path:
           <tr>
             <th class="l">Description</th>
             <th>Last</th>
-            <th>Chg</th>
-            <th>%</th>
-            <th class="col-m">Time</th>
+            <th>Chg 24h</th>
+            <th>% 24h</th>
+            <th class="col-m tc">Time</th>
             <th class="col-m">Bid</th>
             <th class="col-m">Ask</th>
-            <th id="monExtraHdr" class="col-m">52W / $ Value</th>
+            <th id="monExtraHdr" class="col-m">Value</th>
           </tr>
         </thead>
         <tbody id="monBody"></tbody>

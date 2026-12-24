@@ -230,8 +230,8 @@
     { raw: "XYZ100",   key: "IND:XYZ100",   name: "US Tech 100 24/7",  cat: "Indices",     dec: 2 },
     { raw: "JP225",    key: "IND:JP225",    name: "Nikkei 225 24/7",   cat: "Indices",     dec: 1 },
     { raw: "KR200",    key: "IND:KR200",    name: "KOSPI 200 24/7",    cat: "Indices",     dec: 2 },
-    { raw: "VIX",      key: "IND:VIX",      name: "Volatility 24/7",   cat: "Macro",       dec: 2 },
-    { raw: "DXY",      key: "IND:DXY",      name: "US Dollar 24/7",    cat: "FX",          dec: 2 },
+    { raw: "SOXL",     key: "IND:SOXL",     name: "Semis 3x 24/7",     cat: "Equities",    dec: 2 },
+    { raw: "TLT",      key: "IND:TLT",      name: "20Y Treasury 24/7", cat: "Rates",       dec: 2 },
     { raw: "EUR",      key: "IND:EUR",      name: "Euro FX 24/7",      cat: "FX",          dec: 4 },
     { raw: "GOLD",     key: "IND:GOLD",     name: "Gold 24/7",         cat: "Commodities", dec: 2 },
     { raw: "SILVER",   key: "IND:SILVER",   name: "Silver 24/7",       cat: "Commodities", dec: 3 },
@@ -267,6 +267,17 @@
       if (!m || typeof m !== "object") return;
       if (m.t === "book" && typeof m.raw === "string") {
         const raw = m.raw.trim().toUpperCase().replace(/^IND:/, "");
+        if (raw === "BTC" || raw === "ETH" || raw === "SOL") {
+          books[raw] = {
+            k: raw,
+            raw,
+            ts: typeof m.ts === "number" ? m.ts : Date.now(),
+            b: Array.isArray(m.b) ? m.b : [],
+            a: Array.isArray(m.a) ? m.a : [],
+          };
+          em.emit({ type: "book", sym: raw, book: books[raw] });
+          return;
+        }
         if (CORE_IND_MAP.has(raw)) {
           const nKey = "IND:" + raw;
           books[nKey] = {
@@ -343,8 +354,10 @@
 
     function focus(sym) {
       if (!relayAdapter || typeof relayAdapter.send !== "function") return;
-      const raw = typeof sym === "string" && sym.startsWith("IND:") ? sym.slice(4).toUpperCase() : "";
-      relayAdapter.send({ t: "focus", sym: CORE_IND_MAP.has(raw) ? raw : "" });
+      const s = typeof sym === "string" ? sym.trim().toUpperCase() : "";
+      const raw = s.startsWith("IND:") ? s.slice(4) : "";
+      const cx = s === "BTC" || s === "ETH" || s === "SOL" ? s : "";
+      relayAdapter.send({ t: "focus", sym: cx || (CORE_IND_MAP.has(raw) ? raw : "") });
     }
 
     function connect() {
