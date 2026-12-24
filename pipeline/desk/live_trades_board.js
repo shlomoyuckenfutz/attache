@@ -42,7 +42,139 @@ function pill(txt,k){return '<span class="ltb-pill ltb-'+k+'">'+esc(txt)+'</span
 
 function kpi(lb,val,c,sub){return '<div class="ltb-k"><div class="lb">'+esc(lb)+'</div><div class="vv'+(c?' '+c:'')+'">'+esc(val)+'</div>'+(sub?'<div class="sb">'+esc(sub)+'</div>':'')+'</div>';}
 
-function renderKpis(d){
+/* AB-53 options ledger: live option contract marks, kept separate from the simulated futures / underlying ledger. */
+function hasOpts(d){return !!d && (Array.isArray(d.options_active_trades)||Array.isArray(d.options_recent_closed)||(!!d.options_summary&&typeof d.options_summary==='object'));}
+var MONO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function occParse(sym){
+  var m=String(sym||'').trim().toUpperCase().match(/^([A-Z][A-Z0-9.]{0,5})\s*(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/);
+  if(!m) return null;
+  var mo=+m[3], dy=+m[4]; if(mo<1||mo>12||dy<1||dy>31) return null;
+  var k=+m[6]/1000;
+  return {root:m[1], txt:m[1]+' '+MONO[mo-1]+' '+dy+' $'+(k%1?k.toFixed(2).replace(/0$/,''):String(k))+m[5]};
+}
+function occLabel(t){var p=occParse(t.option_symbol); if(p) return p.txt; var s=String(t.option_symbol||'').trim(); return s||String(t.underlying||'—');}
+function occRaw(t){return String(t.option_symbol||'').trim();}
+function oQty(t){var q=num(t.remaining_contracts); if(q!==null&&q>0) return q; q=num(t.contracts); return q;}
+function oQtyTxt(t,closed){
+  var c=num(t.contracts), r=num(t.remaining_contracts);
+  if(closed) return c===null?'—':String(c);
+  if(r!==null&&c!==null&&r!==c) return r+' / '+c;
+  var q=oQty(t); return q===null||q===undefined?'—':String(q);
+}
+function pctTxt(p){if(p===null) return '—'; var v=Math.round(p*10)/10; return (v>0?'+':'')+v.toFixed(1)+'%';}
+function oUnrlPct(t){
+  var e=num(t.entry_price), c=num(t.current_price);
+  if(e===null||c===null||e===0) return null;
+  return (c-e)/Math.abs(e)*100;
+}
+function oRealPct(t){
+  var e=num(t.entry_price), x=exitOf(t), q=num(t.contracts), r=num(t.realized_pnl_usd);
+  if(r===null||e===null||q===null||!e||!q) return null;
+  return r/(Math.abs(e)*q*100)*100;
+}
+function oStatus(t){
+  if(num(t.current_price)===null) return ['Awaiting mark','aw'];
+  if(t.mark_stale) return ['Stale','st'];
+  return ['Live mark','lv'];
+}
+function oTags(t){var st=oStatus(t); var h=pill(st[0],st[1]); if(t.mark_stale&&st[1]!=='st') h+=' '+pill('DELAYED','st'); return h;}
+function oReason(t){
+  var s=String(t.close_reason||'').toLowerCase();
+  if(/hard_stop|stop_50/.test(s)) return ['50% STOP','so'];
+  if(/be_stop|breakeven/.test(s)) return ['BREAKEVEN STOP','be'];
+  var m=s.match(/tp(\d)/); if(m) return ['TP'+m[1]+' HIT','lv'];
+  if(/time/.test(s)) return ['TIME STOP','cl'];
+  if(/manual/.test(s)) return ['MANUAL CLOSE','cl'];
+  if(/trail/.test(s)) return ['TRAIL STOP','so'];
+  if(/stop/.test(s)) return ['STOPPED OUT','so'];
+  if(/target/.test(s)) return ['TARGET HIT','lv'];
+  if(s) return [s.replace(/_/g,' ').toUpperCase().slice(0,24),'cl'];
+  return closedOutcome(t);
+}
+function oStats(d){
+  var os=(d.options_summary&&typeof d.options_summary==='object')?d.options_summary:{};
+  var oa=list(d.options_active_trades), oc=list(d.options_recent_closed);
+  var marked=oa.filter(function(t){return num(t.current_price)!==null;});
+  var unmarked=oa.length-marked.length;
+  var stale=oa.some(function(t){return t.mark_stale;});
+  var real=num(os.realized_pnl_usd);
+  if(real===null){var rs=0,any=false; oa.concat(oc).forEach(function(t){var v=num(t.realized_pnl_usd); if(v!==null){rs+=v; any=true;}}); real=any?Math.round(rs*100)/100:null;}
+  var unrl=num(os.unrealized_pnl_usd);
+  if(unrl===null&&marked.length){unrl=Math.round(marked.reduce(function(a,t){return a+(num(t.unrealized_usd)||0);},0)*100)/100;}
+  if(unrl===null&&oa.length===0&&Array.isArray(d.options_active_trades)) unrl=0;
+  if(oa.length>0&&marked.length===0) unrl=null;
+  var openN=num(os.open_count); if(openN===null) openN=oa.length;
+  var closedN=num(os.closed_count); if(closedN===null) closedN=oc.length;
+  var last=null; marked.forEach(function(t){var v=t.last_mark_ts_pt; if(v&&(!last||String(v)>String(last))) last=v;});
+  if(!last) last=d.mark_last_run_pt||null;
+  var tot=(real!==null&&unrl!==null)?Math.round((real+unrl)*100)/100:null;
+  return {openN:openN,closedN:closedN,real:real,unrl:unrl,tot:tot,marked:marked.length,unmarked:unmarked,open:oa.length,stale:stale,last:last};
+}
+function grp(label,sub,body,extra){return '<div class="ltb-grp'+(extra?' '+extra:'')+'"><div class="ltb-gl">'+esc(label)+(sub?' <span>'+esc(sub)+'</span>':'')+'</div>'+body+'</div>';}
+
+function optOpenTable(rows){
+  var h='<div class="ltb-tw ux-tw"><table class="ltb-t"><thead><tr>'
+   +'<th>Contract</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Live mark</th><th class="r">Unrl $</th><th class="r">Unrl %</th><th class="r">Realized $</th><th class="r">Stop</th><th>TF</th><th>Opened (PT)</th><th>Last mark (PT)</th><th>Status</th>'
+   +'</tr></thead><tbody>';
+  rows.forEach(function(t){
+    var sd=sideOf(t), u=num(t.current_price)===null?null:num(t.unrealized_usd), p=oUnrlPct(t), rz=num(t.realized_pnl_usd);
+    h+='<tr><td class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</td><td class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</td><td class="r">'+esc(oQtyTxt(t,false))+'</td>'
+     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(num(t.current_price)===null?'<span class="mut">—</span>':px(t.current_price))+'</td>'
+     +'<td class="r '+cls(u)+'">'+usd(u,true)+'</td><td class="r '+cls(p)+'">'+pctTxt(p)+'</td>'
+     +'<td class="r '+cls(rz)+'">'+(rz===null||rz===0?'<span class="mut">'+(rz===0?'$0':'—')+'</span>':usd(rz,true))+'</td>'
+     +'<td class="r">'+px(t.stop_price)+'</td><td>'+pill(tfOf(t),'tf')+'</td>'
+     +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</td>'
+     +'<td>'+oTags(t)+'</td></tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function optOpenCards(rows){
+  return '<div class="ltb-cards">'+rows.map(function(t){
+    var sd=sideOf(t), u=num(t.current_price)===null?null:num(t.unrealized_usd), p=oUnrlPct(t), rz=num(t.realized_pnl_usd);
+    return '<div class="ltb-card"><div class="ltb-ch"><span class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(oQtyTxt(t,false))+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+oTags(t)+'</div>'
+     +'<div class="ltb-cg">'
+     +kv('Entry',px(t.entry_price))+kv('Live mark',num(t.current_price)===null?'—':px(t.current_price))
+     +kv('Unrl $',usd(u,true),cls(u))+kv('Unrl %',pctTxt(p),cls(p))
+     +kv('Realized $',rz===null?'—':usd(rz,true),cls(rz))+kv('Stop',px(t.stop_price))
+     +'</div><div class="ltb-cf">'+esc(occRaw(t)||'—')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Last mark '+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</div></div>';
+  }).join('')+'</div>';
+}
+function optClosedTable(rows){
+  var h='<div class="ltb-tw ux-tw"><table class="ltb-t"><thead><tr><th>Contract</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Exit</th><th class="r">Realized $</th><th class="r">Realized %</th><th>TF</th><th>Opened (PT)</th><th>Closed (PT)</th><th>Close reason</th></tr></thead><tbody>';
+  rows.forEach(function(t){
+    var sd=sideOf(t), rz=num(t.realized_pnl_usd), p=oRealPct(t), rs=oReason(t);
+    h+='<tr><td class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</td><td class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</td><td class="r">'+esc(oQtyTxt(t,true))+'</td>'
+     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+px(exitOf(t))+'</td><td class="r '+cls(rz)+'">'+usd(rz,true)+'</td><td class="r '+cls(p)+'">'+pctTxt(p)+'</td>'
+     +'<td>'+pill(tfOf(t),'tf')+'</td><td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(rs[0],rs[1])+'</td></tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function optClosedCards(rows){
+  return '<div class="ltb-cards">'+rows.map(function(t){
+    var sd=sideOf(t), rz=num(t.realized_pnl_usd), p=oRealPct(t), rs=oReason(t);
+    return '<div class="ltb-card"><div class="ltb-ch"><span class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(oQtyTxt(t,true))+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+pill(rs[0],rs[1])+'</div>'
+     +'<div class="ltb-cg">'+kv('Entry',px(t.entry_price))+kv('Exit',px(exitOf(t)))+kv('Realized $',usd(rz,true),cls(rz))+kv('Realized %',pctTxt(p),cls(p))+'</div>'
+     +'<div class="ltb-cf">'+esc(occRaw(t)||'—')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div></div>';
+  }).join('')+'</div>';
+}
+function renderOptKpis(d){
+  var o=oStats(d);
+  var msub;
+  if(o.open===0) msub='no open options';
+  else if(o.marked===0) msub='awaiting mark';
+  else msub=(o.stale?'stale marks':'live marks')+(o.last?' · '+ptTime(o.last):'')+(o.unmarked?' · '+o.unmarked+' awaiting':'');
+  var tsub=o.tot===null?(o.real!==null?'realized only':''):'realized + unrealized';
+  var tval=o.tot!==null?o.tot:o.real;
+  return '<div class="ltb-kpis ltb-k5">'
+    +kpi('OPEN OPTIONS', String(o.openN))
+    +kpi('OPTIONS UNREALIZED P/L', usd(o.unrl,true), cls(o.unrl), msub)
+    +kpi('OPTIONS REALIZED P/L', usd(o.real,true), cls(o.real), 'incl. partial exits')
+    +kpi('OPTIONS TOTAL P/L', usd(tval,true), cls(tval), tsub)
+    +kpi('CLOSED OPTIONS', String(o.closedN))
+    +'</div>';
+}
+
+function renderKpis(d,sim){
   var s=d.summary||{}, act=list(d.active_trades);
   var marked=act.some(function(t){return num(t.current_price)!==null && !t.option_mark_unavailable;});
   var unrl=marked?num(s.unrealized_pnl_usd):null;
@@ -52,18 +184,22 @@ function renderKpis(d){
   var closed=num(s.closed_count), stopped=num(s.stopped_out_count);
   var cs=(closed===null?'—':closed)+' / '+(stopped===null?'—':stopped);
   var mlr=d.mark_last_run_pt?ptTime(d.mark_last_run_pt):'Awaiting first mark';
-  return '<div class="ltb-kpis">'
-    +kpi('OPEN TRADES', num(s.open_count)===null?String(act.length):String(s.open_count))
-    +kpi('OPEN RISK', usd(s.open_risk_usd))
-    +kpi('UNREALIZED P/L', usd(unrl,true), cls(unrl), marked?'':'no marks yet')
-    +kpi('REALIZED P/L', usd(s.realized_pnl_usd,true), cls(s.realized_pnl_usd))
-    +kpi('TOTAL P/L', usd(tot,true), cls(tot), marked?'':'realized only')
-    +kpi('CLOSED / STOPPED OUT', cs)
-    +kpi('WIN RATE', wrTxt)
-    +kpi('DAILY LOSS LIMIT', dllTxt)
+  var P=sim?'SIM ':'';
+  var grid='<div class="ltb-kpis">'
+    +kpi(P+'OPEN TRADES', num(s.open_count)===null?String(act.length):String(s.open_count))
+    +kpi(P+'OPEN RISK', usd(s.open_risk_usd))
+    +kpi(P+'UNREALIZED P/L', usd(unrl,true), cls(unrl), marked?'':(sim?'no marks':'no marks yet'))
+    +kpi(P+'REALIZED P/L', usd(s.realized_pnl_usd,true), cls(s.realized_pnl_usd))
+    +kpi(P+'TOTAL P/L', usd(tot,true), cls(tot), marked?'':'realized only')
+    +kpi(P+'CLOSED / STOPPED OUT', cs)
+    +kpi(P+'WIN RATE', wrTxt)
+    +kpi(P+'DAILY LOSS LIMIT', dllTxt)
     +kpi('LAST FEED UPDATE (PT)', d.updated_ts_pt?ptTime(d.updated_ts_pt):'—')
     +kpi('LAST MARK RUN (PT)', mlr, d.mark_last_run_pt?'':'mut')
     +'</div>';
+  if(!sim) return grid;
+  return grp('OPTIONS · LIVE CONTRACT MARKS','option premium P/L · kept separate from the simulated ledger',renderOptKpis(d),'ltb-grp-opt')
+    +grp('SIMULATED FUTURES / UNDERLYING','simulated ledger · underlying-only rows carry no option P/L',grid,'ltb-grp-sim');
 }
 
 function renderTfs(d){
@@ -170,11 +306,23 @@ function render(){
   var anyStale=list(d.active_trades).some(function(t){return t.mark_stale;});
   var h=head;
   if(anyStale) h+='<div class="ltb-stalebar">'+pill('DELAYED · MARK STALE','st')+' One or more marks are older than the feed delay window.</div>';
-  h+=note+renderKpis(d)+renderTfs(d);
-  h+='<h2 class="ltb-h">ACTIVE TRADES <span>'+act.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  var opts=hasOpts(d);
+  h+=note+renderKpis(d,opts)+renderTfs(d);
+  if(opts){
+    var oa=list(d.options_active_trades).filter(inTf), oc=list(d.options_recent_closed).filter(inTf);
+    var sfx=state.tf!=='ALL'?' · '+state.tf:'';
+    h+='<div class="ltb-opt"><h2 class="ltb-h">OPEN OPTIONS <span>'+oa.length+esc(sfx)+' · live contract marks</span></h2>';
+    if(!oa.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No open options right now.':'No open options on '+esc(state.tf)+'.')+'</p>';
+    else h+=optOpenTable(oa)+optOpenCards(oa);
+    h+='<h2 class="ltb-h">RECENT CLOSED OPTIONS <span>'+oc.length+esc(sfx)+'</span></h2>';
+    if(!oc.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed options yet.':'No closed options on '+esc(state.tf)+'.')+'</p>';
+    else h+=optClosedTable(oc)+optClosedCards(oc);
+    h+='</div>';
+  }
+  h+='<h2 class="ltb-h">'+(opts?'SIMULATED ':'')+'ACTIVE TRADES <span>'+act.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!act.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No open trades right now.':'No open trades on '+state.tf+'.')+'</p>';
   else h+=activeTable(act)+activeCards(act);
-  h+='<h2 class="ltb-h">RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  h+='<h2 class="ltb-h">'+(opts?'SIMULATED ':'')+'RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!clo.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed or stopped-out trades yet.':'No closed or stopped-out trades on '+state.tf+'.')+'</p>';
   else h+=closedTable(clo)+closedCards(clo);
   root.innerHTML=h; bind();
