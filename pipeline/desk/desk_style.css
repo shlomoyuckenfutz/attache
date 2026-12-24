@@ -975,3 +975,48 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 @media (max-width: 640px) {
   .bar, body:has(> #ub) > .bar { position: static !important; top: auto !important; }
 }
+
+/* ---- AB-49: Fatui Market Monitor (left panel only) video color style ---- */
+.left #quoteLeft { background: #1b2136; }
+.left > .red { background: #c94d60; }
+.left > .red .sec { background: #f2c879; color: #1a1a1a; }
+.left > .red button:hover { background: #b8455a; }
+.left #monTabs { background: #171c2e; border-bottom: 1px solid rgba(160,175,215,0.14); }
+.left #monTabs button { background: #4e566d; color: #eef1f7; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
+.left #monTabs button:hover { background: #5d6680; }
+.left #monTabs button[aria-selected="true"] { background: #d6dae2 !important; color: #181c28 !important; border-bottom: 0 !important; font-weight: 700; }
+.left .mon-wrap { background: #171c2e; border-bottom: 1px solid rgba(160,175,215,0.14); }
+.left .t.mon { background: #171c2e; }
+.left .t.mon thead th { background: #252c44; color: #ffffff; font-weight: 700; border-right: 0; border-bottom: 1px solid rgba(160,175,215,0.22); }
+.left .t.mon tbody tr[data-sym] { background: #1b2136; }
+.left .t.mon tbody tr[data-sym]:nth-child(even) { background: #232a42; }
+.left .t.mon tbody td { border-right: 0; border-bottom: 1px solid rgba(160,175,215,0.14); color: #f2f4fa; }
+.left .t.mon tbody td.l { color: #ffffff; }
+.left .t.mon tbody td.l .nm { color: #ffffff; }
+.left .t.mon tbody td[data-c="last"], .left .t.mon tbody td[data-c="ask"], .left .t.mon tbody td[data-c="extra"] { color: #f2f4fa; }
+.left .t.mon tbody td[data-c="bid"] { color: #f2f4fa !important; }
+.left .t.mon tbody td[data-c="time"] { color: #e6e9f2; }
+.left .t.mon tbody td.up { color: #4ae89a; }
+.left .t.mon tbody td.dn { color: #ff5f74; }
+.left .t.mon tbody td.mut { color: #aab2c8; }
+.left .t.mon tbody tr[data-sym]:hover { background: #2b3350; }
+.left .t.mon tbody tr.on, .left .t.mon tbody tr.on:hover { background: #3b62ff; }
+.left .t.mon tbody tr.on td, .left .t.mon tbody tr.on td.l, .left .t.mon tbody tr.on td.l .nm,
+.left .t.mon tbody tr.on td.up, .left .t.mon tbody tr.on td.dn, .left .t.mon tbody tr.on td.mut,
+.left .t.mon tbody tr.on td[data-c="bid"], .left .t.mon tbody tr.on td[data-c="time"],
+.left .t.mon tbody tr.on .rn { color: #ffffff !important; }
+.left .t.mon tr.mon-fl-up td, .left .t.mon tr.mon-fl-dn td { animation: none; }
+@keyframes mmFlDesc { 0%, 35% { background-color: #d49b38; color: #181c28; } 100% { background-color: transparent; } }
+@keyframes mmFlUp { 0%, 35% { background-color: #2fbf71; color: #0b1f14; } 100% { background-color: transparent; } }
+@keyframes mmFlDn { 0%, 35% { background-color: #d6324a; color: #ffffff; } 100% { background-color: transparent; } }
+@keyframes mmFlBa { 0%, 35% { background-color: #c98233; color: #181c28; } 100% { background-color: transparent; } }
+.left .t.mon tbody td.mm-fl-desc { animation: mmFlDesc 1.3s ease-out; }
+.left .t.mon tbody td.mm-fl-up { animation: mmFlUp 1.3s ease-out; }
+.left .t.mon tbody td.mm-fl-dn { animation: mmFlDn 1.3s ease-out; }
+.left .t.mon tbody td.mm-fl-ba { animation: mmFlBa 1.3s ease-out; }
+.left .t.mon tbody td[data-c="bid"].mm-fl-ba, .left .t.mon tbody td[data-c="ask"].mm-fl-ba { color: #181c28 !important; }
+.left #tfBar { background: #171c2e !important; border-bottom: 1px solid rgba(160,175,215,0.14) !important; }
+.left #tfBar .ch-sym { color: #8fb4ff !important; }
+.left #tfBar button[data-tf], .left #tfBar button[data-ct] { color: #c9d0e4 !important; background: transparent !important; }
+.left #tfBar button[data-tf]:hover, .left #tfBar button[data-ct]:hover { color: #ffffff !important; }
+.left #tfBar button[aria-pressed="true"] { background: #f0cf7d !important; color: #1f2430 !important; font-weight: 700 !important; }

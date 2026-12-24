@@ -453,14 +453,22 @@
         const td = tr.querySelector('td[data-c="' + c + '"]');
         if (td.textContent !== txt[c]) td.textContent = txt[c];
         if (c === "chg" || c === "pct") td.className = cls;
-        else if (c === "last") td.className = "";
+        else if (c === "last") { const keep = ["mm-fl-up", "mm-fl-dn"].filter(k => td.classList.contains(k)); td.className = (cls === "mut" ? [] : [cls]).concat(keep).join(" "); }
       });
-      if (prev && num(vals.last) && num(prev.last) && vals.last !== prev.last) {
-        const rowCls = vals.last > prev.last ? "mon-fl-up" : "mon-fl-dn";
-        tr.classList.remove("mon-fl-up", "mon-fl-dn");
-        void tr.offsetWidth;
-        tr.classList.add(rowCls);
-      }
+      const mmFlash = (c, fcls) => {
+        const td = c === "l" ? tr.querySelector("td.l") : tr.querySelector('td[data-c="' + c + '"]');
+        if (!td) return;
+        td.classList.remove("mm-fl-desc", "mm-fl-up", "mm-fl-dn", "mm-fl-ba");
+        void td.offsetWidth;
+        td.classList.add(fcls);
+      };
+      const lastMoved = !!(prev && num(vals.last) && num(prev.last) && vals.last !== prev.last);
+      const bidMoved = !!(prev && num(vals.bid) && num(prev.bid) && vals.bid !== prev.bid);
+      const askMoved = !!(prev && num(vals.ask) && num(prev.ask) && vals.ask !== prev.ask);
+      if (lastMoved || bidMoved || askMoved) mmFlash("l", "mm-fl-desc");
+      if (lastMoved) mmFlash("last", vals.last > prev.last ? "mm-fl-up" : "mm-fl-dn");
+      if (bidMoved) mmFlash("bid", "mm-fl-ba");
+      if (askMoved) mmFlash("ask", "mm-fl-ba");
       const tm = tr.querySelector('td[data-c="time"]');
       const tmTxt = q ? fmtTime(q.ts) : "—";
       if (tm.textContent !== tmTxt) {
