@@ -180,6 +180,8 @@ def update():
     k, basis = conv.get("spy_per_spx"), conv.get("es_minus_spx")
     spot_ref = ((board.get("close") or {}).get("SPY")) or dp.get("spot")
     listed = [float(l["spy"]) for l in dp["levels"]]
+    # prices replaced by hand (e.g. a decimal correction): never re-added from post reads
+    superseded = [float(x) for x in (dp.get("superseded") or [])]
 
     seen = {}       # line -> [days]
     chart_new = {}  # price -> first day, from chart images only
@@ -197,6 +199,8 @@ def update():
             m = near(v, listed)
             if m is not None:
                 seen.setdefault(m, set()).add(day)
+            elif near(v, superseded) is not None:
+                continue
             elif v in img:
                 chart_new.setdefault(round(v, 2), day)
             else:
