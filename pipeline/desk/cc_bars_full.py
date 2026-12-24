@@ -101,6 +101,73 @@ def futures_window(rows, min_bars=MIN_FUT_BARS):
     return win
 
 
+SCRUB_THR = 0.004          # 0.4%: above the largest normal 1m excursion seen (RTH max ~0.32%), below the
+SCRUB_NEIGHBORS = 5        # smallest bad print (~0.40%); see scrub_bad_prints
+SCRUB_NEAR_MS = 30 * 60000  # neighbours must be within 30 min, so session gaps never skew the median
+SCRUB_MIN_NEIGHBORS = 3
+
+
+def scrub_bad_prints(bars, thr=SCRUB_THR):
+    """Pure. Repair isolated bad prints in equity 1m bars outside the regular session.
+
+    Extended-hours bars (pre/post market) sometimes carry a stray print far from the surrounding
+    price: a one-sided wick, an open or close sitting at the bad price, or a whole bar parked there.
+    Regular-session bars are never touched. For each extended-hours bar, the reference is the median
+    close of up to SCRUB_NEIGHBORS bars on each side that lie within SCRUB_NEAR_MS (at least
+    SCRUB_MIN_NEIGHBORS needed, otherwise the bar is kept as is). When both sides exist but their
+    medians disagree by more than thr, the level itself moved (a real step) and the bar is kept.
+    When the low or high sits more than thr away from that reference:
+      - open and close both near the reference: the stray extreme is a wick; pull it back to the body.
+      - one of open/close near the reference: the other is the bad print; replace it with the good one,
+        then pull any stray extreme back to the repaired body.
+      - neither near the reference: the whole bar is bad; drop it.
+    -> (bars, repaired_count, dropped_count). Idempotent; output keeps the OHLC invariants,
+    sorted unique minute timestamps, and the original volume."""
+    rows = [list(r) for r in bars or []]
+    n = len(rows)
+    out, repaired, dropped = [], 0, 0
+    for i, r in enumerate(rows):
+        t, o, h, l, c = r[0], r[1], r[2], r[3], r[4]
+        if _in_rth(datetime.fromtimestamp(t / 1000, PT)):
+            out.append(r)
+            continue
+        near = lambda j: abs(rows[j][0] - t) <= SCRUB_NEAR_MS
+        left = [rows[j][4] for j in range(max(0, i - SCRUB_NEIGHBORS), i) if near(j)]
+        right = [rows[j][4] for j in range(i + 1, min(n, i + SCRUB_NEIGHBORS + 1)) if near(j)]
+        nb = left + right
+        if len(nb) < SCRUB_MIN_NEIGHBORS:
+            out.append(r)
+            continue
+        if left and right and abs(statistics.median(left) - statistics.median(right)) / statistics.median(nb) > thr:
+            out.append(r)  # the price level itself moved between the two sides: a real step, not a stray print
+            continue
+        m = statistics.median(nb)
+        lo_bad = l < m * (1 - thr)
+        hi_bad = h > m * (1 + thr)
+        if not (lo_bad or hi_bad):
+            out.append(r)
+            continue
+        o_ok = abs(o - m) / m <= thr
+        c_ok = abs(c - m) / m <= thr
+        if not o_ok and not c_ok:
+            dropped += 1
+            continue
+        no = o if o_ok else c
+        nc = c if c_ok else o
+        nh = max(no, nc) if hi_bad else max(h, no, nc)
+        nl = min(no, nc) if lo_bad else min(l, no, nc)
+        fixed = [t, round(no, 2), round(nh, 2), round(nl, 2), round(nc, 2)] + r[5:]
+        if fixed[1:5] != [o, h, l, c]:
+            repaired += 1
+        out.append(fixed)
+    return out, repaired, dropped
+
+
+def scrub_note(repaired, dropped):
+    n = repaired + dropped
+    return f"; scrubbed {n} bad print{'s' if n != 1 else ''} (repaired {repaired}, dropped {dropped})" if n else ""
+
+
 def equity_window(rows, days=2):
     """Pure. Latest `days` trading days (dates holding regular-session bars), all pre/post bars of those dates."""
     rows = clean_rows(rows)
@@ -288,8 +355,12 @@ def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
         except Exception as e:
             rows, src = [], "fail:" + type(e).__name__
         win = futures_window(rows) if fut else equity_window(rows)
+        scrubbed = ""
+        if not fut:  # equities: scrub stray extended-hours prints from fresh pulls
+            win, rep, drp = scrub_bad_prints(win)
+            scrubbed = scrub_note(rep, drp)
         if len(win) >= 10:
-            full_rows[key] = clean_rows(rows)
+            full_rows[key] = clean_rows(rows) if fut else scrub_bad_prints(clean_rows(rows))[0]
             rs = rth_start_ms(win)
             ent = {"sym": key, "h24": fut, "delayed_min": 10 if fut else 0}
             if rs:
@@ -304,10 +375,17 @@ def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
                 ent["atr_d"] = prior_syms[key]["atr_d"]
             ent["bars"] = win
             symbols[key] = ent
-            notes[key] = f"{src} {len(win)}"
+            notes[key] = f"{src} {len(win)}{scrubbed}"
         elif isinstance(prior_syms.get(key), dict) and prior_syms[key].get("bars"):
-            symbols[key] = prior_syms[key]
-            notes[key] = f"{src} kept-prior"
+            kept = prior_syms[key]
+            if not fut and isinstance(kept.get("bars"), list):
+                # a retained prior copy can still carry bad prints: scrub it too
+                kb, rep, drp = scrub_bad_prints(kept["bars"])
+                if rep or drp:
+                    kept = dict(kept, bars=kb)
+                scrubbed = scrub_note(rep, drp)
+            symbols[key] = kept
+            notes[key] = f"{src} kept-prior{scrubbed}"
         else:
             notes[key] = f"{src} missing"
     anchors = {}
