@@ -232,17 +232,35 @@ function wireLive(){
       return (+o.hour)*60+(+o.minute)-(9*60+30);
     }catch(e){return null}
   }
+  /* ms of 9:30 ET on the MM/DD session date in ES.stamp; year = the candidate nearest now (Dec<->Jan safe); DST-safe via ET parts */
+  const ETF=(()=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}catch(e){return null}})();
+  function etp(ms){const o={};ETF.formatToParts(new Date(ms)).forEach(p=>o[p.type]=p.value);return {y:+o.year,mo:MON[o.month],d:+o.day,h:+o.hour,mi:+o.minute}}
+  function etToMs(y,mo,d,h,mi){
+    const want=Date.UTC(y,mo-1,d,h,mi);let t=want+5*3600000;
+    for(let k=0;k<3;k++){const p=etp(t),got=Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi);if(got===want)return t;t+=want-got}
+    return null;
+  }
+  let SO_KEY=null,SO=null;
+  function sessOpenMs(){
+    if(!sd||!ETF)return null;
+    const now=Date.now();
+    if(SO_KEY===sd[0])return SO;
+    const y0=etp(now).y;let best=null,bd=Infinity;
+    for(const y of [y0-1,y0,y0+1]){const t=etToMs(y,+sd[1],+sd[2],9,30);if(t==null)continue;const dd=Math.abs(t-now);if(dd<bd){bd=dd;best=t}}
+    SO_KEY=sd[0];SO=(best!=null&&bd<183*86400000)?best:null;
+    return SO;
+  }
   const r2=v=>Math.round(v*100)/100;
   /* latest 1-minute bar: extend it inside its minute, open the next minute cleanly (gaps up to 30 min), never rewrite the
      session after its last built minute (post-close ticks move only the price line) */
   function indBar(ms,p,hi,lo){
     if(!ES.indBars)ES.indBars=[];
     const IB=ES.indBars;
-    let idx=sessIdx(ms);
-    if(idx==null){
-      // Next UTC day or overnight: place sequentially past 390
-      idx=IB.length?IB[IB.length-1][0]+1:390;
-    }
+    if(!num(ms)||OLDER)return;
+    /* place by elapsed minutes since this session's 9:30 ET open: post-RTH bars start at 390 (13:00 PT) and keep
+       counting past midnight ET; bars before this session's 13:00 PT (prior evening, today's RTH) are dropped */
+    const so=sessOpenMs();if(so==null)return;
+    const idx=Math.floor((ms-so)/60000);
     if(idx<=389)return;
     const h=Math.max(num(hi)?hi:p,p),l=Math.min(num(lo)?lo:p,p);
     const lb=IB[IB.length-1];
@@ -287,6 +305,7 @@ function wireLive(){
       if(!pb)return;
       indBar(pb.t,pb.c,pb.h,pb.l);
     });
+    ES.indBars.sort((a,b)=>a[0]-b[0]);
     if(ES.indBars.length){
       const last=ES.indBars[ES.indBars.length-1];
       const lastRaw=map.SP500[map.SP500.length-1];
