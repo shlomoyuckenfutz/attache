@@ -255,6 +255,34 @@
   ];
   const CORE_IND_MAP = new Map(CORE_IND_META.map(m => [m.raw, m]));
 
+  // Relay v19 historical candles enabled (GET /v1/candles).
+  if (global.__ATTACHE_CANDLES_V19__ == null) global.__ATTACHE_CANDLES_V19__ = true;
+
+  // Accept relay bars as objects {t,o,h,l,c,v} or arrays [t,o,h,l,c,v]; emit arrays (ms epoch).
+  // v === 0 is a valid volume (kept as 0, never NaN).
+  function normRelayBar(b) {
+    if (!b || typeof b !== "object") return null;
+    const isArr = Array.isArray(b);
+    const t = +(isArr ? b[0] : b.t);
+    const o = +(isArr ? b[1] : b.o);
+    const h = +(isArr ? b[2] : b.h);
+    const l = +(isArr ? b[3] : b.l);
+    const c = +(isArr ? b[4] : b.c);
+    const rv = isArr ? b[5] : b.v;
+    const v = typeof rv === "number" && isFinite(rv) && rv > 0 ? rv : (typeof rv === "string" && isFinite(+rv) && +rv > 0 ? +rv : 0);
+    if (![t, o, h, l, c].every(x => isFinite(x)) || !(t > 0) || !(o > 0) || !(h > 0) || !(l > 0) || !(c > 0)) return null;
+    return [t < 1e12 ? Math.round(t * 1000) : Math.round(t), o, h, l, c, v];
+  }
+  function normRelayBars(arr) {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (const b of arr) { const nb = normRelayBar(b); if (nb) out.push(nb); }
+    out.sort((a, z) => a[0] - z[0]);
+    const dedup = [];
+    for (const b of out) { if (dedup.length && dedup[dedup.length - 1][0] === b[0]) dedup[dedup.length - 1] = b; else dedup.push(b); }
+    return dedup;
+  }
+
   function createIndicativePerpsAdapter(mode, relayAdapter) {
     const em = makeEmitter();
     const quotes = {};
@@ -360,14 +388,19 @@
           if (!bk) continue;
           const nb = typeof v.b === "number" && isFinite(v.b) && v.b > 0 ? v.b : null;
           const na = typeof v.a === "number" && isFinite(v.a) && v.a > 0 ? v.a : null;
+          // v19 top-of-book sizes ride on the BBO tick; fall back to the existing level size when omitted
+          const nbs = typeof v.bsz === "number" && isFinite(v.bsz) && v.bsz > 0 ? v.bsz : null;
+          const nas = typeof v.asz === "number" && isFinite(v.asz) && v.asz > 0 ? v.asz : null;
           let patched = false;
           if (nb !== null) {
-            if (!bk.b || !bk.b.length) { bk.b = [[nb, 1]]; patched = true; }
-            else if (bk.b[0][0] !== nb) { bk.b = [[nb, bk.b[0][1]]].concat(bk.b.slice(1)); patched = true; }
+            if (!bk.b || !bk.b.length) { bk.b = [[nb, nbs !== null ? nbs : 1]]; patched = true; }
+            else if (bk.b[0][0] !== nb) { bk.b = [[nb, nbs !== null ? nbs : bk.b[0][1]]].concat(bk.b.slice(1)); patched = true; }
+            else if (nbs !== null && bk.b[0][1] !== nbs) { bk.b = [[nb, nbs]].concat(bk.b.slice(1)); patched = true; }
           }
           if (na !== null) {
-            if (!bk.a || !bk.a.length) { bk.a = [[na, 1]]; patched = true; }
-            else if (bk.a[0][0] !== na) { bk.a = [[na, bk.a[0][1]]].concat(bk.a.slice(1)); patched = true; }
+            if (!bk.a || !bk.a.length) { bk.a = [[na, nas !== null ? nas : 1]]; patched = true; }
+            else if (bk.a[0][0] !== na) { bk.a = [[na, nas !== null ? nas : bk.a[0][1]]].concat(bk.a.slice(1)); patched = true; }
+            else if (nas !== null && bk.a[0][1] !== nas) { bk.a = [[na, nas]].concat(bk.a.slice(1)); patched = true; }
           }
           if (patched) {
             bk.ts = Date.now();
@@ -415,7 +448,8 @@
         }
         if (!r.ok) return null;
         const j = await r.json();
-        const arr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
+        const rawArr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
+        const arr = normRelayBars(rawArr);
         if (arr && arr.length) {
           candleCache[key] = { at: now, bars: arr };
           return arr;

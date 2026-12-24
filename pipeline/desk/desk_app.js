@@ -691,7 +691,12 @@
     if (REG.indicativePerps.loadCandles && !state.indCandleCache[cacheKey]) {
       const c = await REG.indicativePerps.loadCandles(raw, tf);
       if (c && c.length) {
-        state.indCandleCache[cacheKey] = c.map(b => [normBarSec(b[0]), +b[1], +b[2], +b[3], +b[4], b.length >= 6 && num(b[5]) ? +b[5] : 0]);
+        state.indCandleCache[cacheKey] = c.map(b => {
+          const isArr = Array.isArray(b);
+          const t0 = isArr ? b[0] : (b && b.t), o0 = isArr ? b[1] : (b && b.o), h0 = isArr ? b[2] : (b && b.h);
+          const l0 = isArr ? b[3] : (b && b.l), c0 = isArr ? b[4] : (b && b.c), v0 = isArr ? b[5] : (b && b.v);
+          return [normBarSec(+t0), +o0, +h0, +l0, +c0, num(+v0) && +v0 > 0 ? +v0 : 0];
+        }).filter(b => b.every(x => typeof x === "number" && isFinite(x)) && b[1] > 0 && b[4] > 0);
       }
     }
     const px = IND_SERIES_PROXY[raw];

@@ -1433,6 +1433,8 @@
         if (x < left + 14 || x > right - 14 || (x - lastLblX) < (narrow ? 44 : 52)) continue;
         const ts = i < cs.length ? cs[i].t : (lastBarT ? lastBarT + (i - (cs.length - 1)) * 300000 : 0);
         if (!ts) continue;
+        // Future-padding slots to the right of the last bar are extrapolated; never print a time later than now (PT wall clock)
+        if (i >= cs.length && ts > Date.now()) continue;
         lastLblX = x;
         g.strokeStyle = C.grid;
         g.beginPath(); g.moveTo(x, top); g.lineTo(x, volB); g.stroke();
@@ -2689,7 +2691,9 @@
         if (dirty) saveStore(store);
       });
 
-      // Attempt relay /v1/candles?sym=<K>&tf=5m (graceful no-op if relay v19 not yet deployed)
+      // Relay v19 historical candles enabled
+      if (window.__ATTACHE_CANDLES_V19__ == null) window.__ATTACHE_CANDLES_V19__ = true;
+      // Attempt relay /v1/candles?sym=<K>&tf=5m
       if (window.__ATTACHE_CANDLES_V19__ && (!window.AttacheIndicative || !window.AttacheIndicative.isRthPt())) {
         const base = "https://attache-tick.shlomoyuckenfutz.workers.dev";
         Promise.all(["SP500", "XYZ100", "GOLD"].map(async k => {
@@ -2697,8 +2701,16 @@
             const r = await fetch(base + "/v1/candles?sym=" + k + "&tf=5m", { cache: "no-store" });
             if (!r.ok) return null;
             const j = await r.json();
-            const arr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
-            return arr && arr.length ? [k, arr] : null;
+            const rawArr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
+            // Normalize objects {t,o,h,l,c,v} and arrays [t,o,h,l,c,v] to arrays (ms epoch); v:0 stays valid
+            const arr = (rawArr || []).map(b => {
+              if (!b || typeof b !== "object") return null;
+              const A = Array.isArray(b);
+              const t = +(A ? b[0] : b.t), o = +(A ? b[1] : b.o), h = +(A ? b[2] : b.h), l = +(A ? b[3] : b.l), c = +(A ? b[4] : b.c);
+              if (![t, o, h, l, c].every(x => isFinite(x)) || !(t > 0) || !(c > 0)) return null;
+              return [t < 1e12 ? Math.round(t * 1000) : Math.round(t), o, h, l, c];
+            }).filter(Boolean).sort((a, z) => a[0] - z[0]);
+            return arr.length ? [k, arr] : null;
           } catch (e) { return null; }
         })).then(res => {
           const map = {};
