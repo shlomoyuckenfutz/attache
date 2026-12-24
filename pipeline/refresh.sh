@@ -105,6 +105,10 @@ run "build_daily" python3 build_daily.py
 mkdir -p "$ORB_SITE/gammamap" "$ORB_SITE/live-trades"
 run "gamma_board" python3 gamma_board.py --patch-daily daily/index.html --patch-weekly weekly/index.html \
   --page "$ORB_SITE/gammamap/index.html"
+# 11a) GEX snapshot -> Attaché trades ledger (POST /admin/gex). Reads the plain free GEX read + Gamma Map basis written
+#      above. Token comes from the workflow env (ATTACHE_TRADES_ADMIN_TOKEN); unset = one skip line. Never aborts the refresh,
+#      never prints the token, writes nothing to the repo.
+run "gex_push" bash -c 'timeout -k 5 60 python3 gex_push.py || true'
 run "plan_addenda" python3 plan_addenda.py --daily daily/index.html --weekly weekly/index.html
 run "live_trades" python3 live_trades.py "$ORB_SITE/live-trades/index.html"
 
