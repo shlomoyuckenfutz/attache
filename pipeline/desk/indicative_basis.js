@@ -89,7 +89,7 @@
     const l = applyBasis(siteSym, isArr ? +bar[3] : +bar.l);
     const c = applyBasis(siteSym, isArr ? +bar[4] : +bar.c);
     if (!num(t) || !num(o) || !num(h) || !num(l) || !num(c)) return null;
-    return { t, o, h, l, c, r: Math.max(0, h - l), ind: true };
+    return { t, o, h, l, c, v: 0, r: Math.max(0, h - l), ind: true };
   }
 
   function getIndEntry(rawMap, indKey) {

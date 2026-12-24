@@ -670,6 +670,50 @@ def live_chart_data(C, rows, px, plan_cur):
         syms["ES"]["mx"] = _m1_plan("ES")  # futures session incl. overnight, for Asia / London session levels
     pair_nq = _m1_plan("NQ")
 
+    # ---- /NQ (24/7 futures session): real 1-minute bars from plan_bars.json + daily NQ plan levels
+    if pair_nq:
+        nq_buckets = {}
+        for t, o, h, l, c in pair_nq:
+            bk = (t // 300000) * 300000
+            if bk not in nq_buckets:
+                nq_buckets[bk] = [bk, o, h, l, c]
+            else:
+                cur = nq_buckets[bk]
+                cur[2] = max(cur[2], h); cur[3] = min(cur[3], l); cur[4] = c
+        nq_bars = [[v[0], round(v[1], 2), round(v[2], 2), round(v[3], 2), round(v[4], 2), round(max(0.0, v[2] - v[3]), 2)] for _, v in sorted(nq_buckets.items())]
+        nq_lv, nq_day = [], ""
+        try:
+            files = sorted((INP / "research" / "plans").glob("????-??-??.json"))
+            for fp in reversed(files):
+                pj = jload(fp, {}) or {}
+                inst = ((pj.get("instruments") or {}).get("NQ") or {})
+                if inst.get("levels"):
+                    nq_day = str(pj.get("session_date") or fp.stem)
+                    for L in inst["levels"]:
+                        if L.get("price") is None:
+                            continue
+                        side = str(L.get("side") or "")
+                        nq_lv.append({"p": round(float(L["price"]), 2), "label": str(L.get("label") or "Plan level")[:34],
+                                      "kind": "res" if side == "resistance" else "sup" if side == "support" else "pivot",
+                                      "major": bool(L.get("major", True))})
+                    break
+        except Exception:
+            nq_lv = []
+        nq_px = round(float(pair_nq[-1][4]), 2)
+        if nq_bars:
+            n_hi = max(b[2] for b in nq_bars); n_lo = min(b[3] for b in nq_bars)
+            nq_lv.append({"p": n_hi, "label": "Session high", "kind": "res", "major": True})
+            nq_lv.append({"p": n_lo, "label": "Session low", "kind": "sup", "major": True})
+        nq_lv = _dedupe(nq_lv, 15.0)
+        nq_last_t = pair_nq[-1][0]
+        nq_stamp = datetime.fromtimestamp(nq_last_t / 1000, PT).strftime("%a %-m/%-d %-I:%M %p PT")
+        syms["NQ"] = {
+            "name": "/NQ", "dec": 2, "tick": 0.25, "px": nq_px,
+            "stamp": "5m · through " + nq_stamp + ((" · plan " + dlab(nq_day)) if nq_day else ""),
+            "bars": nq_bars, "rth_idx": -1, "orb_end_idx": -1, "orb": None, "orb_status": "", "h24": True,
+            "levels": nq_lv, "zones": _build_zones(nq_lv, nq_px, 0.00035), "m1": pair_nq, "mx": pair_nq,
+        }
+
     # ---- BTC (24/7): last 24 hours of real 1-minute bars, daily BTC plan levels
     btc_m1 = _m1_plan("BTC")
     if btc_m1:
@@ -747,7 +791,7 @@ def live_chart_data(C, rows, px, plan_cur):
 
     bias = C.S["bias"] or {}
     return {
-        "order": [k for k in ("ES", "SPY", "QQQ", "BTC") if k in syms],
+        "order": [k for k in ("ES", "NQ", "SPY", "QQQ", "BTC") if k in syms],
         "pair_nq": pair_nq,
         "bias_label": str(bias.get("label") or "NEUTRAL").upper(),
         "bias_score": bias.get("score") if isinstance(bias.get("score"), (int, float)) else None,

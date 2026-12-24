@@ -62,7 +62,7 @@
       const b = DATA.syms[sym];
       state[sym] = {
         base: b,
-        candles: (b.bars || []).map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4], r: Math.max(0, r[5] != null ? r[5] : r[2] - r[3]) })),
+        candles: (b.bars || []).map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4], v: b.has_vol && num(r[5]) && r[5] >= 0 ? r[5] : null, r: Math.max(0, r[5] != null ? r[5] : r[2] - r[3]) })),
         last: num(b.px) ? b.px : (b.bars && b.bars.length ? b.bars[b.bars.length - 1][4] : null),
         isLast: false,
         livePx: false,
@@ -100,7 +100,7 @@
     // close-through pruning on first confirmed close past far edge (Pine line 870),
     // Zone Health = clamp(round(100 - tests * 12 - maxPen * 35), 0, 100), tiers >=60 / 30-59 / <30,
     // merged zones & Gold overlaps take min(hp_a, hp_b).
-    const PQ = { swL: 3, swR: 1, wickMin: 0.35, cap30: 0.5, wzCap: 0.5, maxN: 1 };
+    const PQ = { swL: 3, swR: 1, wickMin: 0.35, cap30: 0.5, wzCap: 0.5, maxN: 1, minW: 0.30, trim30: true, trim30Max: 0.30 };
     function calcZoneHp(tests, maxPen) {
       return clamp(Math.round(100 - tests * 12 - maxPen * 35), 0, 100);
     }
@@ -176,14 +176,46 @@
     function addPivZone(R, G, e, cap, close) {
       if (!e || !num(e.a)) return;
       const rr = Math.max(e.h - e.l, 1e-9);
+      const minHW = PQ.minW * e.a; // exact Pine v18 line 974: zoneHW(0.15) * pva * 2.0 = 0.30 * pva
       if (e.pH) {
         const bt = Math.max(e.o, e.c);
-        if ((e.h - bt) / rr >= PQ.wickMin && close <= e.h) pushZ(R, e.h, cap > 0 ? Math.max(bt, e.h - cap * e.a) : bt, e.t);
+        if ((e.h - bt) / rr >= PQ.wickMin && close <= e.h) {
+          const zB0 = cap > 0 ? Math.max(bt, e.h - cap * e.a) : bt;
+          pushZ(R, e.h, Math.min(zB0, e.h - minHW), e.t);
+        }
       }
       if (e.pL) {
         const bb = Math.min(e.o, e.c);
-        if ((bb - e.l) / rr >= PQ.wickMin && close >= e.l) pushZ(G, cap > 0 ? Math.min(bb, e.l + cap * e.a) : bb, e.l, e.t);
+        if ((bb - e.l) / rr >= PQ.wickMin && close >= e.l) {
+          const zT0 = cap > 0 ? Math.min(bb, e.l + cap * e.a) : bb;
+          pushZ(G, Math.max(zT0, e.l + minHW), e.l, e.t);
+        }
       }
+    }
+    function splitTall30mBox(z, atrD) {
+      if (!z || !PQ.trim30 || !num(atrD) || atrD <= 0) return [z];
+      const maxH = PQ.trim30Max * atrD;
+      const h = z.t - z.b;
+      if (!(maxH > 0) || !(h > maxH)) return [z];
+      const slab = Math.min(maxH * 0.5, h * 0.35);
+      return [
+        Object.assign({}, z, { t: z.t, b: z.t - slab, split: "top" }),
+        Object.assign({}, z, { t: z.b + slab, b: z.b, split: "bot" }),
+      ];
+    }
+    function estimateAtrD(st, cs) {
+      if (st && st.base && num(st.base.atr_d) && st.base.atr_d > 0) return st.base.atr_d;
+      if (!cs || !cs.length) return 0;
+      const sym = st && st.sym ? st.sym : active;
+      const byDay = {};
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i], dk = dayKeyOf(c.t, sym);
+        if (!byDay[dk]) byDay[dk] = { h: c.h, l: c.l };
+        else { if (c.h > byDay[dk].h) byDay[dk].h = c.h; if (c.l < byDay[dk].l) byDay[dk].l = c.l; }
+      }
+      const ranges = Object.keys(byDay).map(k => byDay[k].h - byDay[k].l).filter(x => x > 0);
+      if (!ranges.length) return 0;
+      return ranges.reduce((a, b) => a + b, 0) / ranges.length;
     }
     function mergeZ(a, maxN) {
       const o = [];
@@ -219,17 +251,23 @@
       }
       return g;
     }
-    function dayKeyOf(ms, h24) {
-      // trading day: ET calendar day; 24/7 symbols roll at 18:00 ET (start of the next trading day)
+    function dayKeyOf(ms, symOrH24) {
+      // Exact Pine timeframe.change("D") daily roll per asset class:
+      // - BTC (24/7 crypto): 00:00 UTC
+      // - CME futures (ES, NQ): 18:00 ET (start of next trading day)
+      // - US equities (SPY, QQQ): 00:00 ET calendar day
       try {
-        const d = new Date(ms + (h24 ? 6 * 3600000 : 0));
+        const s = typeof symOrH24 === "string" ? symOrH24.toUpperCase() : "";
+        if (s === "BTC") return new Date(ms).toLocaleDateString("en-CA", { timeZone: "UTC" });
+        const isFut = s === "ES" || s === "NQ" || symOrH24 === true;
+        const d = new Date(ms + (isFut ? 6 * 3600000 : 0));
         return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       } catch (e) { return ""; }
     }
     function perchesOf(sym) {
       const st = state[sym], b = st.base;
       const covers = b.mx && b.mx.length && st.candles.length && b.mx[0][0] <= st.candles[0].t;
-      const src = (sym === "ES" && covers ? b.mx : b.m1) || [];
+      const src = ((sym === "ES" || sym === "NQ") && covers ? b.mx : b.m1) || [];
       const empty = { r30: [], g30: [], r5: [], g5: [], r3: [], g3: [], goldP: [], goldC: [] };
       const m1 = mergedM1(st, src);
       if (m1.length < 20) return empty;
@@ -264,10 +302,9 @@
       const Z = { eR: [], eG: [], d5R: [], d5G: [], d3R: [], d3G: [] };
       let prevDay = null, curDayT = null, keepFromT = null;
       let last5 = -2, last3 = -2, last30 = -2;
-      const futDay = sym === "ES" || !!b.h24;
       for (let i = 0; i < chart.length; i++) {
         const cb = chart[i];
-        const dk = dayKeyOf(cb.t, futDay);
+        const dk = dayKeyOf(cb.t, sym);
         if (prevDay !== null && dk !== prevDay) {
           keepFromT = curDayT; curDayT = cb.t;
           if (keepFromT != null) {
@@ -291,16 +328,15 @@
                 a.splice(k, 1);
                 continue;
               }
-              if (cb.t > z.l) {
-                const overlaps = cb.l <= z.t && cb.h >= z.b;
-                if (overlaps) {
-                  if (!z.inZ) { z.tc += 1; z.inZ = true; }
-                  const zh = Math.max(z.t - z.b, tick);
-                  const barPen = red ? clamp((cb.h - z.b) / zh, 0, 1) : clamp((z.t - cb.l) / zh, 0, 1);
-                  if (barPen > z.mp) z.mp = barPen;
-                } else {
-                  z.inZ = false;
-                }
+              // Exact Pine v18 f_updateHpAndPrune (lines 879-892): no extra cb.t > z.l filter
+              const overlaps = cb.l <= z.t && cb.h >= z.b;
+              if (overlaps) {
+                if (!z.inZ) { z.tc += 1; z.inZ = true; }
+                const zh = Math.max(z.t - z.b, tick);
+                const barPen = red ? clamp((cb.h - z.b) / zh, 0, 1) : clamp((z.t - cb.l) / zh, 0, 1);
+                if (barPen > z.mp) z.mp = barPen;
+              } else {
+                z.inZ = false;
               }
             }
           });
@@ -375,7 +411,7 @@
     }
     function sessionSweepOf(sym) {
       const st = state[sym], b = st.base;
-      const src = (sym === "ES" && b.mx && b.mx.length ? b.mx : b.m1) || [];
+      const src = ((sym === "ES" || sym === "NQ") && b.mx && b.mx.length ? b.mx : b.m1) || [];
       const m1 = mergedM1(st, src);
       const out = [];
       if (m1.length < 10) return out;
@@ -383,11 +419,12 @@
       const completedUntil = st.livePx && cs.length ? cs[cs.length - 1].t : (cs.length ? cs[cs.length - 1].t + BAR_MS : Infinity);
       const tick = b.tick || 0.01;
       const M = sweepModel(m1, tick, completedUntil);
-      const pairKey = sym === "SPY" ? "QQQ" : sym === "QQQ" ? "SPY" : sym === "ES" ? "NQ" : null;
+      const pairKey = sym === "SPY" ? "QQQ" : sym === "QQQ" ? "SPY" : sym === "ES" ? "NQ" : sym === "NQ" ? "ES" : null;
       let P = null, pIdx = null;
       if (pairKey) {
-        const psrc = pairKey === "NQ" ? (DATA.pair_nq || []) : ((DATA.syms[pairKey] || {}).m1 || []);
-        const pst = pairKey === "NQ" ? null : state[pairKey];
+        const pst = state[pairKey] || null;
+        const pb = pst ? pst.base : (DATA.syms[pairKey] || null);
+        const psrc = (pb && ((pairKey === "ES" || pairKey === "NQ") && pb.mx && pb.mx.length ? pb.mx : pb.m1)) || (pairKey === "NQ" ? (DATA.pair_nq || []) : []);
         const pm1 = pst ? mergedM1(pst, psrc) : psrc.map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] }));
         if (pm1.length >= 10) {
           P = sweepModel(pm1, tick, Infinity);
@@ -500,36 +537,37 @@
       const minB = minBars || 10;
       const rvT = [], rvPV = [], rvP2V = [], rvV = [];
       let sumPV = 0, sumP2V = 0, sumV = 0;
+      const hasRealVol = bars.some(c => num(c.v) && c.v > 0 && !c.ind);
       const vwap = [], up1 = [], dn1 = [], up2 = [], dn2 = [];
+      let lastV = null, lastU1 = null, lastD1 = null, lastU2 = null, lastD2 = null;
       for (let i = 0; i < bars.length; i++) {
         const c = bars[i];
         const tp = (c.h + c.l + c.c) / 3;
-        const v = (num(c.v) && c.v > 0) ? c.v : Math.max(c.r || (c.h - c.l), tick || 0.01);
-        const pv = tp * v, p2v = tp * tp * v;
-        rvT.push(c.t); rvPV.push(pv); rvP2V.push(p2v); rvV.push(v);
-        sumPV += pv; sumP2V += p2v; sumV += v;
-        while (rvT.length > minB && (c.t - rvT[0]) > rvWinMs) {
-          rvT.shift();
-          sumPV -= rvPV.shift();
-          sumP2V -= rvP2V.shift();
-          sumV -= rvV.shift();
+        const barV = hasRealVol ? (!c.ind && num(c.v) && c.v > 0 ? c.v : 0) : (!c.ind ? 1 : 0);
+        if (barV > 0) {
+          const pv = tp * barV, p2v = tp * tp * barV;
+          rvT.push(c.t); rvPV.push(pv); rvP2V.push(p2v); rvV.push(barV);
+          sumPV += pv; sumP2V += p2v; sumV += barV;
+          while (rvT.length > minB && (c.t - rvT[0]) > rvWinMs) {
+            rvT.shift();
+            sumPV -= rvPV.shift();
+            sumP2V -= rvP2V.shift();
+            sumV -= rvV.shift();
+          }
+          if (rvT.length > 4000) {
+            rvT.shift();
+            sumPV -= rvPV.shift();
+            sumP2V -= rvP2V.shift();
+            sumV -= rvV.shift();
+          }
+          if (rvT.length >= minB && sumV > 0) {
+            const val = sumPV / sumV;
+            const vari = Math.max(sumP2V / sumV - val * val, 0);
+            const sd = Math.sqrt(vari);
+            lastV = val; lastU1 = val + sd; lastD1 = val - sd; lastU2 = val + 2 * sd; lastD2 = val - 2 * sd;
+          }
         }
-        if (rvT.length > 4000) {
-          rvT.shift();
-          sumPV -= rvPV.shift();
-          sumP2V -= rvP2V.shift();
-          sumV -= rvV.shift();
-        }
-        if (rvT.length >= minB && sumV > 0) {
-          const val = sumPV / sumV;
-          const vari = Math.max(sumP2V / sumV - val * val, 0);
-          const sd = Math.sqrt(vari);
-          vwap.push(val);
-          up1.push(val + sd); dn1.push(val - sd);
-          up2.push(val + 2 * sd); dn2.push(val - 2 * sd);
-        } else {
-          vwap.push(null); up1.push(null); dn1.push(null); up2.push(null); dn2.push(null);
-        }
+        vwap.push(lastV); up1.push(lastU1); dn1.push(lastD1); up2.push(lastU2); dn2.push(lastD2);
       }
       return { vwap, up1, dn1, up2, dn2, days: rvDays };
     }
@@ -608,18 +646,34 @@
       const st = state[sym], b = st.base, cs = st.candles;
       const out = { vwap: [], ma1m: null, ma1mSma: null, ma5m: [], rvwap: null, sess: deriveSessionLevels(sym) };
       if (!cs.length) return out;
-      const startIdx = (!b.h24 && b.rth_idx != null && b.rth_idx >= 0) ? b.rth_idx : 0;
-      let sumPV = 0, sumV = 0;
+      const hasRealVol = cs.some(c => num(c.v) && c.v > 0 && !c.ind);
+      let startIdx = 0;
+      if (!b.h24) {
+        if (num(b.rth_start_ms)) {
+          const ri = cs.findIndex(c => c.t >= b.rth_start_ms);
+          startIdx = ri >= 0 ? ri : 0;
+        } else if (b.rth_idx != null && b.rth_idx >= 0) {
+          startIdx = b.rth_idx;
+        }
+      }
+      let sumPV = 0, sumV = 0, prevDayV = null;
       for (let i = 0; i < cs.length; i++) {
         const c = cs[i];
-        if (i < startIdx || c.ind) { out.vwap.push(null); continue; }
+        if (i < startIdx) { out.vwap.push(null); continue; }
+        const dk = dayKeyOf(c.t, sym);
+        if (prevDayV !== null && dk !== prevDayV && !c.ind) { sumPV = 0; sumV = 0; }
+        if (!c.ind) prevDayV = dk;
         const tp = (c.h + c.l + c.c) / 3;
-        const w = Math.max(c.r || (c.h - c.l), b.tick || 0.01);
-        sumPV += tp * w;
-        sumV += w;
+        if (hasRealVol) {
+          // Real-volume VWAP: accumulate only on bars with real volume > 0; hold last VWAP across zero-vol/post-RTH bars (never range-weight!)
+          if (!c.ind && num(c.v) && c.v > 0) { sumPV += tp * c.v; sumV += c.v; }
+        } else {
+          // Fallback when payload carries no volume field: equal-weight typical price, holding continuously across post-RTH bars
+          if (!c.ind) { sumPV += tp; sumV += 1; }
+        }
         out.vwap.push(sumV > 0 ? sumPV / sumV : null);
       }
-      // 5m 200 EMA (cyan EMA)
+      // 5m 200 EMA (cyan EMA) — continuous across all bars including post-RTH indicative bars
       if (cs.length >= 20) {
         const k = 2 / (200 + 1);
         let ema = cs[0].c;
@@ -630,7 +684,7 @@
       }
       // 1m 200 EMA (v17 c200Type="EMA" default) + 1m 200 SMA (1m-on-5m extra line)
       const covers = b.mx && b.mx.length && cs.length && b.mx[0][0] <= cs[0].t;
-      const src = (sym === "ES" && covers ? b.mx : b.m1) || [];
+      const src = ((sym === "ES" || sym === "NQ") && covers ? b.mx : b.m1) || [];
       const m1 = mergedM1(st, src);
       if (m1.length >= 200) {
         let sFirst = 0;
@@ -643,7 +697,7 @@
         for (let i = m1.length - 200; i < m1.length; i++) sLast += m1[i].c;
         out.ma1mSma = sLast / 200;
       }
-      out.rvwap = computeRollingVwap(cs.filter(c => !c.ind), v17State.rvwapDays, 10, b.tick || 0.01);
+      out.rvwap = computeRollingVwap(cs, v17State.rvwapDays, 10, b.tick || 0.01);
       return out;
     }
 
@@ -703,7 +757,6 @@
       let inside = false, visits = 0, maxPen = 0;
       for (let i = 0; i < endIdx; i++) {
         const c = cs[i];
-        if (c.t <= z.l) continue;
         const touched = c.l <= z.t && c.h >= z.b;
         if (touched) {
           if (!inside) { visits++; inside = true; }
@@ -719,72 +772,179 @@
       return { pct, dots: Math.round(pct / 20), dotStr: zoneHpDots(pct), visits, maxPen: Number(maxPen.toFixed(2)) };
     }
 
-    // ===== Signal Tags (CALLS / PUTS ported from Attaché Perches v17) =====
-    // Primary (gated by Gold Touches / toggles.tags): A+ Gold Money Zone fresh touch (1:1 with Pine goldCallTouch / goldPutTouch).
-    // Secondary (gated by Tops & Bottoms / toggles.topsBottoms): Web approximation using 30m/5m box fresh touch + rejection wick (spaced >= 5 bars).
-    function detectSignalTags(sym) {
-      const st = state[sym], cs = st.candles, P = st.perches;
+    // ===== Signal Tags (CALLS / PUTS exact port of live DZ TEST v18/v17) =====
+    // 1. Gold A+ Money Zone fresh touch (Pine 1100-1110, 24h, no c.t > z.l mismatch).
+    // 2. Exact RTH Tops & Bottoms reversal rules (Pine 1359-1413: pPMH/cPML/cPDL, pREV/cREV, pW/cW, pZT, p30/c30).
+    function detectSignalTagsFor(sym, cs, P, ind, tick, endIdx) {
       if (!P || !cs.length) return [];
-      const end = st.livePx ? cs.length - 1 : cs.length;
+      const end = num(endIdx) ? Math.min(endIdx, cs.length) : cs.length;
       const out = [];
       const taggedBar = {};
 
-      // 1. Gold A+ Money Zone touches (exact Pine goldCallTouch / goldPutTouch logic)
+      // 1. Gold A+ Money Zone touches (exact Pine 1100-1110: no c.t > z.l filter)
       let prevGC = false, prevGP = false;
       for (let i = 0; i < end; i++) {
         const c = cs[i];
         let nowGC = false, nowGP = false;
         for (let k = 0; k < P.goldC.length; k++) {
           const z = P.goldC[k];
-          if (c.t > z.l && c.l <= z.t && c.h >= z.b) { nowGC = true; break; }
+          if (c.l <= z.t && c.h >= z.b) { nowGC = true; break; }
         }
         for (let k = 0; k < P.goldP.length; k++) {
           const z = P.goldP[k];
-          if (c.t > z.l && c.h >= z.b && c.l <= z.t) { nowGP = true; break; }
+          if (c.h >= z.b && c.l <= z.t) { nowGP = true; break; }
         }
         if (nowGC && !prevGC) {
-          out.push({ i, t: c.t, p: c.l, px: c.c, dir: "bull", label: "CALLS", banner: "BOTTOM", gold: true });
+          out.push({ i, t: c.t, p: c.l, px: c.c, dir: "bull", label: "CALLS", banner: "BOTTOM", gold: true, kind: "goldC" });
           taggedBar[i] = true;
         }
         if (nowGP && !prevGP) {
-          out.push({ i, t: c.t, p: c.h, px: c.c, dir: "bear", label: "PUTS", banner: "TOP", gold: true });
+          out.push({ i, t: c.t, p: c.h, px: c.c, dir: "bear", label: "PUTS", banner: "TOP", gold: true, kind: "goldP" });
           taggedBar[i] = true;
         }
         prevGC = nowGC;
         prevGP = nowGP;
       }
 
-      // 2. Standard 30m/5m Money Box fresh touch + rejection (min 5-bar spacing per side)
-      const gBoxes = P.g30.concat(P.g5);
-      const rBoxes = P.r30.concat(P.r5);
-      let prevC = false, prevP = false, lastCI = -10, lastPI = -10;
+      // 2. Exact Pine v18 RTH Tops & Bottoms rules (lines 1359-1413)
+      const atr = atrW(cs, 14);
+      const hasRealVol = cs.some(c => num(c.v) && c.v > 0 && !c.ind);
+      const sess = (ind && ind.sess) || {};
+      const pmhLvl = num(sess.pmh) ? sess.pmh : null;
+      const pmlLvl = num(sess.pml) ? sess.pml : null;
+      const pdhLvl = num(sess.pdh) ? sess.pdh : null;
+      const pdlLvl = num(sess.pdl) ? sess.pdl : null;
+      const vwapArr = (ind && ind.vwap) || [];
+      const ma5mArr = (ind && ind.ma5m) || [];
+      const rzTop = P.r5.length ? P.r5[0].t : null, rzBot = P.r5.length ? P.r5[0].b : null;
+      const gzTop = P.g5.length ? P.g5[0].t : null, gzBot = P.g5.length ? P.g5[0].b : null;
+      const r30Top = P.r30.length ? P.r30[0].t : null, r30Bot = P.r30.length ? P.r30[0].b : null;
+      const g30Top = P.g30.length ? P.g30[0].t : null, g30Bot = P.g30.length ? P.g30[0].b : null;
+      const inBox = (px, t, bt) => num(t) && num(bt) && px <= t && px >= bt;
+      const ovl = (lo, hi, t, bt) => num(t) && num(bt) && lo <= t && hi >= bt;
+      const inRed = px => inBox(px, rzTop, rzBot) || inBox(px, r30Top, r30Bot);
+      const inGreen = px => inBox(px, gzTop, gzBot) || inBox(px, g30Top, g30Bot);
+      const winHi = (idx, n) => { let m = -Infinity; for (let k = Math.max(0, idx - n + 1); k <= idx; k++) if (cs[k].h > m) m = cs[k].h; return m; };
+      const winLo = (idx, n) => { let m = Infinity; for (let k = Math.max(0, idx - n + 1); k <= idx; k++) if (cs[k].l < m) m = cs[k].l; return m; };
+      const volSma = (idx, n) => {
+        if (!hasRealVol) return 0;
+        let s = 0, cnt = 0;
+        for (let k = Math.max(0, idx - n + 1); k <= idx; k++) { const v = num(cs[k].v) ? cs[k].v : 0; s += v; cnt++; }
+        return cnt ? s / cnt : 0;
+      };
+      const wFlag = new Array(end).fill(0);
+      let prevDay = null, dayHigh = -Infinity, dayLow = Infinity;
+      let sweptPml = false, sweptPdl = false;
+      let pmhTagCnt = 0, pmlTagCnt = 0, pdlTagCnt = 0, revCnt = 0, fadeCnt = 0, cwCnt = 0, ztCnt = 0;
+      let lastPutB = -100, lastCallB = -100;
+      const COOLDOWN = 6, OPP_COOL = 2, VOL_X = 1.30, W_TOL = 0.25, REV_DROP_ATR = 1.5, REV_RECLAIM = 0.5;
+
       for (let i = 0; i < end; i++) {
         const c = cs[i];
-        const rng = Math.max(c.h - c.l, 1e-9);
-        let nowC = false, nowP = false;
-        for (let k = 0; k < gBoxes.length; k++) {
-          const z = gBoxes[k];
-          if (c.t > z.l && c.l <= z.t && c.h >= z.b) { nowC = true; break; }
+        const dk = dayKeyOf(c.t, sym);
+        if (dk !== prevDay) {
+          prevDay = dk;
+          dayHigh = c.h; dayLow = c.l;
+          sweptPml = false; sweptPdl = false;
+          pmhTagCnt = 0; pmlTagCnt = 0; pdlTagCnt = 0; revCnt = 0; fadeCnt = 0; cwCnt = 0; ztCnt = 0;
+        } else {
+          if (c.h > dayHigh) dayHigh = c.h;
+          if (c.l < dayLow) dayLow = c.l;
         }
-        for (let k = 0; k < rBoxes.length; k++) {
-          const z = rBoxes[k];
-          if (c.t > z.l && c.h >= z.b && c.l <= z.t) { nowP = true; break; }
+        const mins = etMin(c.t);
+        const inRTH = mins >= 570 && mins < 960;
+        const inWin = (a, b) => mins >= a && mins < b;
+        if (inRTH && pmlLvl != null && c.l < pmlLvl) sweptPml = true;
+        if (inRTH && pdlLvl != null && c.l < pdlLvl) sweptPdl = true;
+
+        const a = num(atr[i]) ? atr[i] : Math.max(c.h - c.l, tick || 0.01);
+        const rng = Math.max(c.h - c.l, tick || 1e-9);
+        const upperWick = c.h - Math.max(c.o, c.c);
+        const lowerWick = Math.min(c.o, c.c) - c.l;
+        const uwPct = upperWick / rng;
+        const lwPct = lowerWick / rng;
+        const hh6 = winHi(i, 6), hh24 = winHi(i, 24), ll24 = winLo(i, 24), hh48 = winHi(i, 48);
+        wFlag[i] = (c.h >= hh6 - W_TOL * a && uwPct >= PQ.wickMin) ? 1 : 0;
+        let wClust = 0;
+        for (let k = Math.max(0, i - 5); k <= i; k++) wClust += wFlag[k];
+
+        const vAvg = volSma(i, 20);
+        const volOk = !hasRealVol || (num(c.v) && vAvg > 0 && c.v >= vAvg * VOL_X);
+        const vwapV = num(vwapArr[i]) ? vwapArr[i] : null;
+        const maRaw = num(ma5mArr[i]) ? ma5mArr[i] : null;
+        const maRef = maRaw;
+        const nearVwap = vwapV != null && Math.abs(c.c - vwapV) <= 0.25 * a;
+        const callHOD = (dayHigh - c.c <= 0.35 * a) || (dayHigh - c.h <= 0.35 * a);
+        const putLOD = (c.c - dayLow <= 0.35 * a) || (c.l - dayLow <= 0.35 * a);
+        const callRed = inRed(c.c) || (rzBot != null && c.c < rzBot && (rzBot - c.c) <= 0.25 * a);
+        const putGreen = inGreen(c.c) || (gzTop != null && c.c > gzTop && (c.c - gzTop) <= 0.25 * a);
+        const putAbv200 = inRTH && maRef != null && c.c > maRef;
+        const oppCoolP = (i - lastCallB) < OPP_COOL;
+        const oppCoolC = (i - lastPutB) < OPP_COOL;
+        const putGate = !putLOD && !putGreen && !nearVwap && !oppCoolP && (i - lastPutB) >= COOLDOWN;
+        const callGate = !callHOD && !callRed && !nearVwap && !oppCoolC && (i - lastCallB) >= COOLDOWN;
+
+        // 3. PMH / PML / PDL sweep & reclaim (Pine 1360-1362)
+        const pPMH = putGate && pmhTagCnt === 0 && inRTH && mins >= 585 && pmhLvl != null && c.h >= pmhLvl && c.c < pmhLvl;
+        const cPML = callGate && pmlTagCnt === 0 && inRTH && mins >= 585 && pmlLvl != null && sweptPml && c.c > c.o && c.c > pmlLvl && c.l <= pmlLvl + 0.25 * a;
+        const cPDL = callGate && pdlTagCnt === 0 && inRTH && mins >= 585 && pdlLvl != null && sweptPdl && c.c > c.o && c.c > pdlLvl && c.l <= pdlLvl + 0.25 * a;
+
+        // 5. Reversal (A REV, Pine 1380-1387)
+        const revHiDrop = winHi(i, 3), revLoRec = winLo(i, 3), revHiRec = winHi(i, 3), revLoDrop = winLo(i, 3);
+        const revFreshL = winLo(i, 12), revFreshH = winHi(i, 12);
+        const dropDnAmt = revHiDrop - revLoRec;
+        const dropUpAmt = revHiRec - revLoDrop;
+        const cRevRule = dropDnAmt >= REV_DROP_ATR * a && (c.c - revLoRec) >= dropDnAmt * REV_RECLAIM && revLoRec <= revFreshL + 0.1 * a;
+        const pRevRule = dropUpAmt >= REV_DROP_ATR * a && (revHiRec - c.c) >= dropUpAmt * REV_RECLAIM && revHiRec >= revFreshH - 0.1 * a;
+        const prevLow = i > 0 ? cs[i - 1].l : c.l;
+        const bouncePdlOk = (pdlLvl != null && c.l <= pdlLvl + 0.5 * a) || c.l >= prevLow;
+        const noRevC2Ok = (maRaw == null || c.c > maRaw) || (vwapV == null || c.c > vwapV);
+
+        const pREV = putGate && !putAbv200 && inRTH && inWin(585, 955) && revCnt < 2 && c.h >= hh24 && uwPct >= 0.45 && c.c < c.o && volOk && pRevRule;
+        const cREV = callGate && inRTH && inWin(585, 955) && revCnt < 2 && c.l <= ll24 && lwPct >= 0.45 && c.c > c.o && volOk && noRevC2Ok && cRevRule && bouncePdlOk;
+
+        // Wick Cluster (W / FADE, Pine 1390-1399)
+        const hh3 = winHi(i, 3);
+        const sweptPmhPdh3 = (pmhLvl != null && hh3 >= pmhLvl && c.c < pmhLvl) || (pdhLvl != null && hh3 >= pdhLvl && c.c < pdhLvl);
+        const fadeAbv200Ok = !putAbv200 || sweptPmhPdh3;
+        const pWRaw = putGate && inRTH && inWin(585, 930) && !inWin(720, 780) && fadeCnt < 2 && wClust >= 2 && c.c < c.o && c.h >= hh48 - 0.5 * a;
+        const pW = pWRaw && fadeAbv200Ok;
+        const cW = callGate && inRTH && inWin(585, 930) && cwCnt < 2 && c.l <= ll24 && rng >= a && lwPct >= 0.65 && volOk;
+
+        // Z TOP (Pine 1401-1403)
+        const pZT = putGate && mins >= 450 && mins < 1020 && ztCnt < 2 && c.h >= hh48 && uwPct >= 0.5 && c.c < c.o && inRed(c.h);
+
+        // 30m box touch (Pine 1405-1406)
+        const p30 = putGate && !putAbv200 && inRTH && inWin(585, 600) && ovl(c.l, c.h, r30Top, r30Bot) && c.c < c.o;
+        const c30 = callGate && inRTH && inWin(660, 720) && ovl(c.l, c.h, g30Top, g30Bot) && c.c > c.o;
+
+        const firePut = pPMH || pREV || pW || pZT || p30;
+        const fireCall = cPML || cPDL || cREV || cW || c30;
+
+        if (firePut && !taggedBar[i]) {
+          if (pPMH) pmhTagCnt++;
+          if (pREV) revCnt++;
+          if (pW) fadeCnt++;
+          if (pZT) ztCnt++;
+          lastPutB = i;
+          out.push({ i, t: c.t, p: c.h, px: c.c, dir: "bear", label: "PUTS", banner: "TOP", gold: false, kind: pPMH ? "pPMH" : pREV ? "pREV" : pW ? "pW" : pZT ? "pZT" : "p30" });
         }
-        const bullRej = c.c >= c.o || (Math.min(c.o, c.c) - c.l) / rng >= 0.30;
-        const bearRej = c.c <= c.o || (c.h - Math.max(c.o, c.c)) / rng >= 0.30;
-        if (nowC && !prevC && bullRej && !taggedBar[i] && i - lastCI >= 5) {
-          out.push({ i, t: c.t, p: c.l, px: c.c, dir: "bull", label: "CALLS", banner: "BOTTOM", gold: false });
-          lastCI = i;
+        if (fireCall && !taggedBar[i]) {
+          if (cPML) pmlTagCnt++;
+          if (cPDL) pdlTagCnt++;
+          if (cREV) revCnt++;
+          if (cW) cwCnt++;
+          lastCallB = i;
+          out.push({ i, t: c.t, p: c.l, px: c.c, dir: "bull", label: "CALLS", banner: "BOTTOM", gold: false, kind: cPML ? "cPML" : cPDL ? "cPDL" : cREV ? "cREV" : cW ? "cW" : "c30" });
         }
-        if (nowP && !prevP && bearRej && !taggedBar[i] && i - lastPI >= 5) {
-          out.push({ i, t: c.t, p: c.h, px: c.c, dir: "bear", label: "PUTS", banner: "TOP", gold: false });
-          lastPI = i;
-        }
-        prevC = nowC;
-        prevP = nowP;
       }
       out.sort((a, z) => a.i - z.i);
       return out.slice(-8);
+    }
+    function detectSignalTags(sym) {
+      const st = state[sym];
+      const end = st.livePx ? st.candles.length - 1 : st.candles.length;
+      return detectSignalTagsFor(sym, st.candles, st.perches, st.ind, st.base.tick || 0.01, end);
     }
 
     function recompute(sym) {
@@ -1505,10 +1665,11 @@
           const dist = Math.abs(mid - refPxZ);
           boxSpecs.push({ z, side, fill, edgeCol, label, shortTag, isGold, addAxis, prio, dist, zhInfo });
         };
+        const atrD = estimateAtrD(st, cs);
         const push30 = (arr, red) => arr.forEach(z => {
           const isG = !!goldByL[z.l];
           if (isG) addSpec(z, red ? "supply" : "demand", "rgba(240,185,11,0.12)", "rgba(240,185,11,0.45)", red ? "A+ SELL" : "A+ BUY", "A+", true, true, 100);
-          else addSpec(z, red ? "supply" : "demand", red ? "rgba(240,90,101,0.085)" : "rgba(38,185,154,0.085)", red ? "rgba(240,90,101,0.34)" : "rgba(38,185,154,0.34)", red ? "30M SELL" : "30M BUY", "30M", false, true, 70);
+          else splitTall30mBox(z, atrD).forEach(sz => addSpec(sz, red ? "supply" : "demand", red ? "rgba(240,90,101,0.085)" : "rgba(38,185,154,0.085)", red ? "rgba(240,90,101,0.34)" : "rgba(38,185,154,0.34)", red ? "30M SELL" : "30M BUY", "30M", false, true, 70));
         });
         push30(P.r30, true); push30(P.g30, false);
         P.r5.forEach(z => addSpec(z, "supply", "rgba(240,90,101,0.06)", "rgba(240,90,101,0.28)", "5M SELL", "5M", false, false, 60));
@@ -2275,19 +2436,21 @@
       const st = state[sym];
       if (!st || !Array.isArray(rawBars) || !rawBars.length || !window.AttacheIndicative) return;
       const cs = st.candles;
-      const lastRthT = cs.reduce((m, c) => (!c.ind && c.t > m ? c.t : m), 0);
-      let added = 0;
+      const lastRealT = cs.reduce((m, c) => (!c.ind && c.t > m ? c.t : m), 0);
+      let changed = 0;
       rawBars.forEach(rb => {
         const pb = window.AttacheIndicative.projectBar(sym, rb);
-        if (!pb || pb.t <= lastRthT) return;
+        if (!pb || pb.t <= lastRealT) return;
         const idx = cs.findIndex(c => c.t === pb.t);
-        if (idx >= 0) { if (cs[idx].ind) cs[idx] = pb; }
-        else { cs.push(pb); added++; }
+        if (idx >= 0) { if (cs[idx].ind) { cs[idx] = pb; changed++; } }
+        else { cs.push(pb); changed++; }
+        noteM1(st, pb.t, pb.o, pb.h, pb.l, pb.c);
       });
-      if (added) {
+      if (changed) {
         cs.sort((a, z) => a.t - z.t);
         const last = cs[cs.length - 1];
         if (last && last.ind) { st.last = last.c; st.isInd = true; st.isLast = false; st.livePx = true; }
+        recompute(sym);
       }
     }
 
@@ -2307,7 +2470,7 @@
       if (num(st.lastTickT) && num(tsMs) && tsMs < st.lastTickT) return 0;
       if (num(tsMs)) st.lastTickT = tsMs;
       st.livePx = true;
-      if (num(tsMs) && !isInd) noteM1(st, tsMs, px, px, px, px);
+      if (num(tsMs)) noteM1(st, tsMs, px, px, px, px);
       let dir = 0;
       if (num(prev) && prev !== px) {
         dir = px > prev ? 1 : -1;
@@ -2321,7 +2484,7 @@
         const bucket = num(tsMs) ? Math.floor(tsMs / BAR_MS) * BAR_MS : lastBar.t;
         if (bucket > lastBar.t && (b.h24 || isInd || bucket - lastBar.t <= 1800000)) {
           cs.push({ t: bucket, o: px, h: px, l: px, c: px, r: 0, v: 0, ind: !!isInd });
-          if (!isInd) recompute(sym);
+          recompute(sym);
         } else if (!isInd || lastBar.ind) {
           lastBar.c = px;
           if (px > lastBar.h) lastBar.h = px;
@@ -2629,7 +2792,7 @@
     [elManCw, elManPw, elManKing].forEach(el => { if (el) el.addEventListener("change", onManWall); });
     symBtns.forEach(btn => btn.addEventListener("click", () => { if (elV17Drawer && !elV17Drawer.hidden) renderV17Drawer(); }));
 
-    window.__attacheV17 = { PQ, calcZoneHp, zoneHpDots, zoneHpColor, calcWallHp, wallHpTier, computeRollingVwap, fmtBarCountdown };
+    window.__attacheV17 = { PQ, calcZoneHp, zoneHpDots, zoneHpColor, calcWallHp, wallHpTier, computeRollingVwap, fmtBarCountdown, addPivZone, dayKeyOf, splitTall30mBox, perchesOf, detectSignalTags, detectSignalTagsFor, computeIndicators, mergeIndBars, applyLiveTick, state };
     window.__attacheLoadIndBars = function (map) {
       if (!map || typeof map !== "object") return;
       const LINK = { ES: "SP500", SPX: "SP500", SPY: "SP500", NQ: "XYZ100", QQQ: "XYZ100", GC: "GOLD" };
@@ -2718,6 +2881,92 @@
           if (Object.keys(map).length) applyMap(map);
         });
       }
+    })();
+
+    // Companion full-session 1m OHLCV + basis_anchors loader (graceful silent fallback if absent)
+    (function hydrateCcBarsFull() {
+      function applyCcBarsFull(j) {
+        if (!j || typeof j !== "object") return;
+        if (j.basis_anchors && window.AttacheIndicative && typeof window.AttacheIndicative.setAnchors === "function") {
+          window.AttacheIndicative.setAnchors(j.basis_anchors);
+          if (window.__attacheIndBars) {
+            SYMS.forEach(s => { if (state[s]) state[s].candles = state[s].candles.filter(c => !c.ind); });
+            window.__attacheLoadIndBars(window.__attacheIndBars);
+          }
+        }
+        const symsObj = j.symbols;
+        if (!symsObj || typeof symsObj !== "object") return;
+        let touched = false;
+        Object.keys(symsObj).forEach(k => {
+          const sym = String(k).replace(/^[/]/, "").toUpperCase();
+          const st = state[sym];
+          const sd = symsObj[k];
+          if (!st || !sd || !Array.isArray(sd.bars) || sd.bars.length < 10) return;
+          const m1 = [];
+          for (let i = 0; i < sd.bars.length; i++) {
+            const r = sd.bars[i];
+            if (!Array.isArray(r) || r.length < 5) continue;
+            let t = +r[0], o = +r[1], h = +r[2], l = +r[3], c = +r[4], v = r.length >= 6 && num(+r[5]) && +r[5] >= 0 ? +r[5] : 0;
+            if (![t, o, h, l, c].every(num) || !(t > 0) || !(c > 0)) continue;
+            // Filter single-bar zero-volume extended-hours bad-print outlier wicks (>1.5% 1m range on v===0)
+            if (v === 0 && (h - l) > c * 0.015) {
+              const bHi = Math.max(o, c), bLo = Math.min(o, c);
+              if (bHi - bLo > c * 0.015) continue;
+              h = bHi; l = bLo;
+            }
+            m1.push([t < 1e12 ? Math.round(t * 1000) : Math.round(t), o, h, l, c, v]);
+          }
+          if (m1.length < 10) return;
+          m1.sort((a, z) => a[0] - z[0]);
+          const b = st.base;
+          b.m1 = m1;
+          b.mx = m1;
+          b.has_vol = true;
+          if (typeof sd.h24 === "boolean") b.h24 = sd.h24;
+          if (num(sd.atr_d) && sd.atr_d > 0) b.atr_d = sd.atr_d;
+          if (num(sd.rth_start_ms) && sd.rth_start_ms > 0) b.rth_start_ms = sd.rth_start_ms;
+          // Aggregate 1m OHLCV into 5m candles with real summed volume
+          const bkMap = new Map();
+          for (let i = 0; i < m1.length; i++) {
+            const r = m1[i];
+            const bk = Math.floor(r[0] / BAR_MS) * BAR_MS;
+            const cur = bkMap.get(bk);
+            if (!cur) bkMap.set(bk, { t: bk, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5], r: Math.max(0, r[2] - r[3]), ind: false });
+            else {
+              if (r[2] > cur.h) cur.h = r[2];
+              if (r[3] < cur.l) cur.l = r[3];
+              cur.c = r[4];
+              cur.v += r[5];
+              cur.r = Math.max(0, cur.h - cur.l);
+            }
+          }
+          const realCs = Array.from(bkMap.values()).sort((a, z) => a.t - z.t);
+          if (!realCs.length) return;
+          const lastRealT = realCs[realCs.length - 1].t;
+          const keptInd = st.candles.filter(c => c.ind && c.t > lastRealT);
+          st.candles = realCs.concat(keptInd);
+          if (!keptInd.length) {
+            st.last = realCs[realCs.length - 1].c;
+            st.isInd = false;
+          }
+          // Re-merge any cached indicative bars strictly newer than lastRealT with updated anchors
+          const LINK = { ES: "SP500", SPX: "SP500", SPY: "SP500", NQ: "XYZ100", QQQ: "XYZ100", GC: "GOLD" };
+          if (window.__attacheIndBars && LINK[sym] && Array.isArray(window.__attacheIndBars[LINK[sym]])) {
+            mergeIndBars(sym, window.__attacheIndBars[LINK[sym]]);
+          }
+          recompute(sym);
+          touched = true;
+        });
+        if (touched) {
+          updateHeader(0, 0);
+          scheduleDraw();
+        }
+      }
+      window.__attacheLoadCcBarsFull = applyCcBarsFull;
+      fetch("./data/cc_bars_full.json", { cache: "no-store" })
+        .then(r => (r && r.ok ? r.json() : null))
+        .then(j => { if (j) applyCcBarsFull(j); })
+        .catch(() => {});
     })();
 
     // Initial render
