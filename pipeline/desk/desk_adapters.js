@@ -275,7 +275,7 @@
             b: Array.isArray(m.b) ? m.b : [],
             a: Array.isArray(m.a) ? m.a : [],
           };
-          em.emit({ type: "book", sym: raw, book: books[raw] });
+          em.emit({ type: "book", sym: raw, book: books[raw], kind: "l2" });
           return;
         }
         if (CORE_IND_MAP.has(raw)) {
@@ -287,7 +287,7 @@
             b: Array.isArray(m.b) ? m.b : [],
             a: Array.isArray(m.a) ? m.a : [],
           };
-          em.emit({ type: "book", sym: nKey, book: books[nKey] });
+          em.emit({ type: "book", sym: nKey, book: books[nKey], kind: "l2" });
         }
         return;
       }
@@ -347,17 +347,92 @@
         lastRx = now;
         changed = true;
       }
+      if (changed) {
+        // Live top-of-book BBO patching: immediately snap row 0 bid/ask when BBO ticks arrive faster than l2Book
+        for (const [rawKey, v] of Object.entries(m.s || {})) {
+          if (!v || typeof v !== "object") continue;
+          const isInd = v.fc === "indicative" || v.k === "indicative" || rawKey.startsWith("IND:");
+          if (!isInd) continue;
+          const raw = rawKey.trim().toUpperCase().replace(/^IND:/, "");
+          if (!CORE_IND_MAP.has(raw)) continue;
+          const nKey = "IND:" + raw;
+          const bk = books[nKey];
+          if (!bk) continue;
+          const nb = typeof v.b === "number" && isFinite(v.b) && v.b > 0 ? v.b : null;
+          const na = typeof v.a === "number" && isFinite(v.a) && v.a > 0 ? v.a : null;
+          let patched = false;
+          if (nb !== null) {
+            if (!bk.b || !bk.b.length) { bk.b = [[nb, 1]]; patched = true; }
+            else if (bk.b[0][0] !== nb) { bk.b = [[nb, bk.b[0][1]]].concat(bk.b.slice(1)); patched = true; }
+          }
+          if (na !== null) {
+            if (!bk.a || !bk.a.length) { bk.a = [[na, 1]]; patched = true; }
+            else if (bk.a[0][0] !== na) { bk.a = [[na, bk.a[0][1]]].concat(bk.a.slice(1)); patched = true; }
+          }
+          if (patched) {
+            bk.ts = Date.now();
+            em.emit({ type: "book", sym: nKey, book: bk, kind: "bbo" });
+          }
+        }
+      }
       if (changed || typeof m.ind_up === "boolean") {
         em.emit({ type: "indicative", quotes, indUp, lastRx });
       }
     }
 
+    const PROXY_FOCUS_MAP = {
+      SPY: "SP500", SPX: "SP500", ES: "SP500",
+      QQQ: "XYZ100", NDX: "XYZ100", NQ: "XYZ100",
+      GOLD: "GOLD", GC: "GOLD", WTI: "CL", CL: "CL",
+      SILVER: "SILVER", SI: "SILVER", COPPER: "COPPER",
+      PLAT: "PLATINUM", BRENT: "BRENTOIL", NG: "NATGAS",
+    };
+
+    const candleCache = {};
+    let candleEndpointDownUntil = 0;
+    const RELAY_HTTP_BASE = String(RELAY_WS_URL || "")
+      .replace(/^wss:/i, "https:")
+      .replace(/^ws:/i, "http:")
+      .replace(/\/v1\/ws.*$/i, "");
+
+    async function loadCandles(rawSym, tf) {
+      if (!global.__ATTACHE_CANDLES_V19__) return null;
+      const raw = String(rawSym || "").trim().toUpperCase().replace(/^IND:/, "");
+      if (!raw || !CORE_IND_MAP.has(raw) || !RELAY_HTTP_BASE) return null;
+      const key = raw + "|" + tf;
+      const now = Date.now();
+      const hit = candleCache[key];
+      if (hit && (now - hit.at) < 30000) return hit.bars;
+      if (now < candleEndpointDownUntil) return null;
+      try {
+        const r = await fetch(
+          RELAY_HTTP_BASE + "/v1/candles?sym=" + encodeURIComponent(raw) + "&tf=" + encodeURIComponent(tf),
+          { cache: "no-store" }
+        );
+        if (r.status === 404 || r.status === 501) {
+          candleEndpointDownUntil = now + 300000;
+          return null;
+        }
+        if (!r.ok) return null;
+        const j = await r.json();
+        const arr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
+        if (arr && arr.length) {
+          candleCache[key] = { at: now, bars: arr };
+          return arr;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function focus(sym) {
       if (!relayAdapter || typeof relayAdapter.send !== "function") return;
       const s = typeof sym === "string" ? sym.trim().toUpperCase() : "";
-      const raw = s.startsWith("IND:") ? s.slice(4) : "";
-      const cx = s === "BTC" || s === "ETH" || s === "SOL" ? s : "";
-      relayAdapter.send({ t: "focus", sym: cx || (CORE_IND_MAP.has(raw) ? raw : "") });
+      if (s === "BTC" || s === "ETH" || s === "SOL") {
+        relayAdapter.send({ t: "focus", sym: s });
+        return;
+      }
+      const raw = s.startsWith("IND:") ? s.slice(4) : (PROXY_FOCUS_MAP[s] || s);
+      relayAdapter.send({ t: "focus", sym: CORE_IND_MAP.has(raw) ? raw : "" });
     }
 
     function connect() {
@@ -382,6 +457,7 @@
       snapshot: () => quotes,
       books: () => books,
       focus,
+      loadCandles,
       status: () => {
         if (mode === "hold") return { active: false, label: "On hold" };
         if (mode === "off") return { active: false, label: "Disabled" };

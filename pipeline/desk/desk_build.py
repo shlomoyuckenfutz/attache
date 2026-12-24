@@ -191,7 +191,7 @@ def build(site_root: Path) -> Path:
           <div id="obBody" class="fill"></div>
         </div>
         <div class="cell">
-          <h2><span>Trades, Live</span><small>live ticks</small></h2>
+          <h2><span>Trades, Live</span><small class="tl-live-tag"><i class="tl-chk" aria-hidden="true"></i>live</small></h2>
           <div id="tradesLive" class="fill"></div>
         </div>
         <div class="cell">

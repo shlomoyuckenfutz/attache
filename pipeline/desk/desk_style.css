@@ -916,3 +916,48 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 #tradesLive .t.fixedrows tbody tr.tl-sell td { animation: tlFlSell 1.25s ease-out forwards; }
 #tradesLive .t.fixedrows tbody tr.tl-whale td { animation: tlFlWhale 1.25s ease-out forwards; }
 #tradesLive .t.fixedrows tbody tr.tl-whale td.px-c { color: #ffb000 !important; }
+
+/* ---- AB-31 Chart Target Parity & Tape RTH Tag ---- */
+.chart-box { background: #000 !important; }
+#chartLeg {
+  background: rgba(0, 0, 0, 0.86) !important;
+  border: 1px solid #666 !important;
+  border-radius: 0 !important;
+  padding: 5px 9px !important;
+  font-family: var(--mono) !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  min-width: 176px;
+}
+#chartLeg > div { display: flex; justify-content: space-between; gap: 14px; }
+#chartLeg > div span { color: #f2f4f8 !important; font-weight: 500; }
+#chartLeg > div b { color: #ff9824 !important; font-weight: 600; font-variant-numeric: tabular-nums; }
+#tfBar { background: #000 !important; border-bottom: 1px solid #1e2630 !important; }
+#tfBar .ch-sym { color: #4db8ff !important; font-weight: 700 !important; }
+#tfBar button[data-tf], #tfBar button[data-ct] {
+  color: #ff9824 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 1px !important;
+  font-weight: 600 !important;
+}
+#tfBar button[aria-pressed="true"] {
+  background: #ff9824 !important;
+  color: #000 !important;
+  font-weight: 700 !important;
+}
+.tape-rth {
+  font-size: 9px;
+  color: #8f9aa6;
+  margin-left: 3px;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+/* ---- AB-31 nit fixes: Order Book header breathing room + 390px symbol select ---- */
+#obHdr { gap: 14px; }
+#obHdr .ob-imbal { margin-right: 4px; white-space: nowrap; }
+#obHdr .fc { margin-left: 6px; flex: none; }
+@media (max-width: 520px) {
+  #symSel { max-width: min(230px, calc(100vw - 118px)); font-size: 12px; padding: 0 4px; }
+}

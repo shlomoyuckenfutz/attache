@@ -51,11 +51,8 @@
     const fmtSigned = (x, d = 2) => !num(x) ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
     const ptLabel = ms => {
       try {
-        const s = new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: false, timeZone: "America/Los_Angeles" });
-        const parts = s.split(":");
-        const h = parseInt(parts[0], 10);
-        const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-        return h12 + ":" + parts[1];
+        // 24h PT so post-RTH labels (13:30, 17:40, 18:10) stay monotonic after 12:55
+        return new Date(ms).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Los_Angeles" });
       } catch (e) { return ""; }
     };
 
@@ -1424,16 +1421,23 @@
         axisTicks.push({ p, y });
       }
 
-      // Time axis (PT) + whisper-quiet vertical grid
+      // Time axis (PT) + whisper-quiet vertical grid (extends across POST-RTH · INDICATIVE zone)
       g.textAlign = "center";
       const labelEvery = Math.max(1, Math.round((narrow ? 76 : 86) / Math.max(slot, 1)));
-      for (let i = 0; i < cs.length; i++) {
+      const lastBarT = cs.length ? cs[cs.length - 1].t : 0;
+      const maxSlots = Math.max(cs.length, Math.floor((right - left) / Math.max(slot, 1)));
+      let lastLblX = -999;
+      for (let i = 0; i < maxSlots; i++) {
         if (i % labelEvery !== 0) continue;
         const x = Math.round(xOf(i)) + 0.5;
+        if (x < left + 14 || x > right - 14 || (x - lastLblX) < (narrow ? 44 : 52)) continue;
+        const ts = i < cs.length ? cs[i].t : (lastBarT ? lastBarT + (i - (cs.length - 1)) * 300000 : 0);
+        if (!ts) continue;
+        lastLblX = x;
         g.strokeStyle = C.grid;
         g.beginPath(); g.moveTo(x, top); g.lineTo(x, volB); g.stroke();
-        g.fillStyle = C.axisText;
-        g.fillText(ptLabel(cs[i].t), x, H - timeH / 2);
+        g.fillStyle = i >= cs.length || (cs[i] && cs[i].ind) ? "rgba(255,176,0,0.78)" : C.axisText;
+        g.fillText(ptLabel(ts), x, H - timeH / 2);
       }
 
       // Subtle separator above volume band
@@ -2635,6 +2639,74 @@
       scheduleDraw();
     };
     if (window.__attacheIndBars) window.__attacheLoadIndBars(window.__attacheIndBars);
+
+    // Post-RTH 5m indicative backfill: hydrate from localStorage + try relay /v1/candles (ready for relay v19)
+    (function hydratePostRthIndBars() {
+      const LS_KEY = "attache.cc.ind5m.v1";
+      const ptDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+      const loadStore = () => {
+        try {
+          const j = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+          return j && j.day === ptDay() && j.bars ? j.bars : {};
+        } catch (e) { return {}; }
+      };
+      const saveStore = bars => {
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ day: ptDay(), bars })); } catch (e) {}
+      };
+      const applyMap = map => {
+        if (!map || typeof map !== "object") return;
+        window.__attacheIndBars = Object.assign({}, window.__attacheIndBars || {}, map);
+        if (typeof window.__attacheLoadIndBars === "function") window.__attacheLoadIndBars(map);
+        if (typeof window.__attacheEsMapIndBars === "function") window.__attacheEsMapIndBars(map);
+      };
+      const cached = loadStore();
+      if (Object.keys(cached).length) applyMap(cached);
+
+      // Persist incoming live indicative ticks into 5m buckets so reloads preserve post-RTH bars
+      window.addEventListener("attache:sig", ev => {
+        const d = ev && ev.detail;
+        if (!d || !d.raw || typeof d.raw !== "object") return;
+        const store = loadStore();
+        let dirty = false;
+        ["SP500", "XYZ100", "GOLD"].forEach(k => {
+          const iv = d.raw[k] || d.raw["IND:" + k];
+          if (!iv || typeof iv.p !== "number" || !isFinite(iv.p) || iv.p <= 0) return;
+          const ms = typeof iv.t === "number" && iv.t > 1e12 ? iv.t : Date.now();
+          const b5 = Math.floor(ms / 300000) * 300000;
+          const arr = store[k] || (store[k] = []);
+          const last = arr[arr.length - 1];
+          if (!last || b5 > last[0]) {
+            arr.push([b5, iv.p, iv.p, iv.p, iv.p]);
+            if (arr.length > 288) arr.shift();
+            dirty = true;
+          } else if (last[0] === b5) {
+            if (iv.p > last[2]) last[2] = iv.p;
+            if (iv.p < last[3]) last[3] = iv.p;
+            last[4] = iv.p;
+            dirty = true;
+          }
+        });
+        if (dirty) saveStore(store);
+      });
+
+      // Attempt relay /v1/candles?sym=<K>&tf=5m (graceful no-op if relay v19 not yet deployed)
+      if (window.__ATTACHE_CANDLES_V19__ && (!window.AttacheIndicative || !window.AttacheIndicative.isRthPt())) {
+        const base = "https://attache-tick.shlomoyuckenfutz.workers.dev";
+        Promise.all(["SP500", "XYZ100", "GOLD"].map(async k => {
+          try {
+            const r = await fetch(base + "/v1/candles?sym=" + k + "&tf=5m", { cache: "no-store" });
+            if (!r.ok) return null;
+            const j = await r.json();
+            const arr = Array.isArray(j && j.bars) ? j.bars : (Array.isArray(j) ? j : null);
+            return arr && arr.length ? [k, arr] : null;
+          } catch (e) { return null; }
+        })).then(res => {
+          const map = {};
+          res.forEach(x => { if (x) map[x[0]] = x[1]; });
+          if (Object.keys(map).length) applyMap(map);
+        });
+      }
+    })();
 
     // Initial render
     renderAlerts();

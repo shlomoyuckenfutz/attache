@@ -263,7 +263,7 @@ function wireLive(){
     if(!num(p))return;
     p=r2(p);
     const isInd=(k==='indicative');
-    if(k==='last'&&!isInd){restore();return}
+    if(k==='last'&&!isInd){if(S.ind&&S.on)return;restore();return}
     if(num(ms)&&num(S.lastT)&&ms<S.lastT)return;
     if(num(ms))S.lastT=ms;
     S.wall=Date.now();

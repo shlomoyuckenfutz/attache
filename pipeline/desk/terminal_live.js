@@ -18,9 +18,14 @@
     css.id = "tlCss";
     css.textContent =
       ".tl-px{border-radius:2px;padding:0 1px}" +
-      ".tl-fu{animation:tlfu .5s ease-out}.tl-fd{animation:tlfd .5s ease-out}" +
-      "@keyframes tlfu{0%{background:rgba(61,220,92,.5);color:#fff}100%{background:transparent}}" +
-      "@keyframes tlfd{0%{background:rgba(255,77,77,.5);color:#fff}100%{background:transparent}}" +
+      ".tl-fu{animation:tlfu .75s ease-out}.tl-fd{animation:tlfd .75s ease-out}" +
+      "@keyframes tlfu{0%{background-color:#1658b8;color:#fff}100%{background-color:transparent}}" +
+      "@keyframes tlfd{0%{background-color:#c8232c;color:#fff}100%{background-color:transparent}}" +
+      "tr.tl-rfu td{animation:tlrfu .75s ease-out}tr.tl-rfd td{animation:tlrfd .75s ease-out}" +
+      ".r.tl-rfu{animation:tlrfu .75s ease-out}.r.tl-rfd{animation:tlrfd .75s ease-out}" +
+      "#sts>div.tl-rfu{animation:tlrfu .75s ease-out}#sts>div.tl-rfd{animation:tlrfd .75s ease-out}" +
+      "@keyframes tlrfu{0%{background-color:#1658b8}100%{background-color:transparent}}" +
+      "@keyframes tlrfd{0%{background-color:#c8232c}100%{background-color:transparent}}" +
       ".tl-last{display:inline-block;margin-left:4px;padding:0 3px;border:1px solid #333;border-radius:3px;color:var(--mut,#857d6a);font-size:9px;letter-spacing:.06em;vertical-align:1px}" +
       ".tl-ind{display:inline-block;margin-left:4px;padding:0 4px;border:1px solid rgba(255,176,0,.55);border-radius:3px;background:rgba(255,176,0,.14);color:#ffb000;font-size:9px;font-weight:700;letter-spacing:.06em;vertical-align:1px}" +
       ".tl-st{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}" +
@@ -100,6 +105,11 @@
         const th = [...t.querySelectorAll("thead th")].map(x => x.textContent.trim().toUpperCase());
         if (th[1] === "LAST" && th[2] === "1D") tagTable(t, "tbody tr.r[data-k]");
       });
+      document.querySelectorAll("#scc .r[data-k]").forEach(el => {
+        const k = el.dataset.k, b = BASE[k]; if (!eligible(k, b)) return;
+        const prev = prevFor(k, b); if (!prev) return;
+        setTag(el, relayOf(k), k, b, prev); el.setAttribute("data-tl", "sec");
+      });
       document.querySelectorAll("#tape .i[data-k]").forEach(el => {
         const k = el.dataset.k, b = BASE[k]; if (!eligible(k, b)) return;
         const prev = prevFor(k, b); if (!prev) return;
@@ -165,9 +175,23 @@
         put(b, "1D " + '<span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>");
         pxEl = a.firstElementChild;
       }
+      else if (kind === "sec") {
+        const chgEl = el.lastElementChild;
+        if (chgEl) {
+          keep(chgEl);
+          put(chgEl, '<span class="' + cls(d1) + '">' + pctTxt(d1) + "</span>");
+        }
+      }
       el.setAttribute("data-tl-k", v.k || "");
       const was = PREV[sym];
-      if (doFlash && live && num(was) && was !== v.p) flash(pxEl, v.p > was);
+      if (doFlash && live && num(was) && was !== v.p) {
+        const up = v.p > was;
+        if (kind === "row" || kind === "sec" || kind === "stat") {
+          el.classList.remove("tl-rfu", "tl-rfd"); void el.offsetWidth; el.classList.add(up ? "tl-rfu" : "tl-rfd");
+        } else {
+          flash(pxEl, up);
+        }
+      }
     }
 
     function restoreEl(el) {

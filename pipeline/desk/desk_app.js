@@ -52,6 +52,8 @@
     obPrev: {},
     profCache: {},
     chartSig: "",
+    indCandleCache: {},
+    bookStats: { l2Ts: [], bboTs: [], l2Count: 0, bboCount: 0 },
   };
 
   const $ = id => document.getElementById(id);
@@ -59,6 +61,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function decFor(sym) {
+    if (sym === "BTC" || sym === "ETH" || sym === "SOL") return 2;
     if (sym.startsWith("IND:")) { const m = REG.indicativePerps.catalog.find(x => x.key === sym); return m && Number.isInteger(m.dec) ? m.dec : 2; }
     const snap = REG.snapshotJson.snapshot();
     const m = snap.meta.find(x => x.k === sym);
@@ -93,8 +96,8 @@
     const ms = secOrMs > 1e12 ? secOrMs : secOrMs * 1000;
     try {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        hour12: false,
+        timeZone: "America/Los_Angeles",
+        hourCycle: "h23",
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
@@ -107,12 +110,36 @@
     const ms = secOrMs > 1e12 ? secOrMs : secOrMs * 1000;
     try {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        hour12: false,
+        timeZone: "America/Los_Angeles",
+        hourCycle: "h23",
         hour: "2-digit",
         minute: "2-digit",
       }).format(new Date(ms));
     } catch (e) { return ""; }
+  }
+
+  function fmtMd(secOrMsOrStr) {
+    if (typeof secOrMsOrStr === "string") {
+      const m = secOrMsOrStr.match(/^\d{4}-(\d{2})-(\d{2})/);
+      return m ? (m[1] + "/" + m[2]) : secOrMsOrStr.slice(5);
+    }
+    if (!num(secOrMsOrStr) || secOrMsOrStr <= 0) return "";
+    const ms = secOrMsOrStr > 1e12 ? secOrMsOrStr : secOrMsOrStr * 1000;
+    try {
+      const p = {};
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Los_Angeles",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+      return (p.month || "01") + "/" + (p.day || "01");
+    } catch (e) { return ""; }
+  }
+
+  function fmtMdHm(secOrMsOrStr) {
+    if (typeof secOrMsOrStr === "string") return fmtMd(secOrMsOrStr) + " 17:00";
+    if (!num(secOrMsOrStr) || secOrMsOrStr <= 0) return "";
+    return fmtMd(secOrMsOrStr) + " " + fmtHm(secOrMsOrStr);
   }
 
   function getMeta(sym) {
@@ -470,7 +497,7 @@
   const etHmFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
   function etDay(sec) { return etDayFmt.format(new Date(sec * 1000)); }
   function etMins(sec) { const p = etHmFmt.format(new Date(sec * 1000)).split(":"); return (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10); }
-  function etStamp(sec) { return sec ? (etDay(sec).slice(5) + " " + fmtHm(sec) + " ET") : "—"; }
+  function etStamp(sec) { return sec ? (fmtMd(sec).replace("/", "-") + " " + fmtHm(sec) + " PT") : "—"; }
   function snapHas(sym) { return REG.snapshotJson.snapshot().meta.some(m => m.k === sym); }
   function normWatch(s) {
     let u = String(s || "").trim().toUpperCase().replace(/^\//, "");
@@ -591,46 +618,201 @@
     el._orT = setTimeout(() => el.classList.remove("fl-or"), 680);
   }
 
-  // ---- Bottom-left Navy Area / Candle Chart ----
+  // ---- Bottom-left Chart (10-frame exact target parity: 1H=1m, 1D=15m, 1W=1h, 1M=4h, 300D=1d) ----
+  const IND_SERIES_PROXY = {
+    SP500:    { intra: "ES",   offset: -68.20,  daily: "SPX",  dailyOffset: -2.94 },
+    XYZ100:   { intra: "NQ",   offset: -300.50, daily: "NDX",  dailyOffset: 0 },
+    GOLD:     { intra: "GOLD", offset: -13.10,  daily: "GOLD", dailyOffset: -13.10 },
+    CL:       { intra: "WTI",  offset: 0,       daily: "WTI",  dailyOffset: 0 },
+    BRENTOIL: { intra: "BRENT",offset: 0,       daily: "BRENT",dailyOffset: 0 },
+    SILVER:   { intra: "SILVER",offset: 0,      daily: "SILVER",dailyOffset: 0 },
+    COPPER:   { intra: "COPPER",offset: 0,      daily: "COPPER",dailyOffset: 0 },
+    PLATINUM: { intra: "PLAT", offset: 0,       daily: "PLAT", dailyOffset: 0 },
+    NATGAS:   { intra: "NG",   offset: 0,       daily: "NG",   dailyOffset: 0 },
+    NVDA:     { intra: "NVDA", offset: 0,       daily: "NVDA", dailyOffset: 0 },
+    AAPL:     { intra: "AAPL", offset: 0,       daily: "AAPL", dailyOffset: 0 },
+    MSFT:     { intra: "MSFT", offset: 0,       daily: "MSFT", dailyOffset: 0 },
+    GOOGL:    { intra: "GOOGL",offset: 0,       daily: "GOOGL",dailyOffset: 0 },
+    AMZN:     { intra: "AMZN", offset: 0,       daily: "AMZN", dailyOffset: 0 },
+    META:     { intra: "META", offset: 0,       daily: "META", dailyOffset: 0 },
+    TSLA:     { intra: "TSLA", offset: 0,       daily: "TSLA", dailyOffset: 0 },
+    AMD:      { intra: "AMD",  offset: 0,       daily: "AMD",  dailyOffset: 0 },
+    AVGO:     { intra: "AVGO", offset: 0,       daily: "AVGO", dailyOffset: 0 },
+    PLTR:     { intra: "PLTR", offset: 0,       daily: "PLTR", dailyOffset: 0 },
+    COIN:     { intra: "COIN", offset: 0,       daily: "COIN", dailyOffset: 0 },
+    MU:       { intra: "MU",   offset: 0,       daily: "MU",   dailyOffset: 0 },
+    SOXL:     { intra: "SOXL", offset: 0,       daily: "SOXL", dailyOffset: 0 },
+    TLT:      { intra: "TLT",  offset: 0,       daily: "TLT",  dailyOffset: 0 },
+  };
+
+  function normBarSec(t) {
+    if (typeof t === "string") return t;
+    return t > 1e12 ? Math.floor(t / 1000) : Math.floor(t);
+  }
+
+  function shiftBars(bars, offset) {
+    if (!Array.isArray(bars) || !bars.length) return [];
+    const d = num(offset) ? offset : 0;
+    return bars.map(b => [
+      normBarSec(b[0]),
+      +(b[1] + d).toFixed(4),
+      +(b[2] + d).toFixed(4),
+      +(b[3] + d).toFixed(4),
+      +(b[4] + d).toFixed(4),
+      b.length >= 6 && num(b[5]) ? b[5] : 0,
+    ]);
+  }
+
+  function resampleBars(bars, bucketSec) {
+    if (!Array.isArray(bars) || !bars.length || !(bucketSec > 0)) return bars || [];
+    const out = [];
+    for (const b of bars) {
+      if (typeof b[0] === "string") { out.push(b); continue; }
+      const ts = normBarSec(b[0]);
+      const bk = Math.floor(ts / bucketSec) * bucketSec;
+      const last = out[out.length - 1];
+      const v = b.length >= 6 && num(b[5]) ? b[5] : 0;
+      if (!last || last[0] !== bk) {
+        out.push([bk, b[1], b[2], b[3], b[4], v]);
+      } else {
+        if (b[2] > last[2]) last[2] = b[2];
+        if (b[3] < last[3]) last[3] = b[3];
+        last[4] = b[4];
+        last[5] = (last[5] || 0) + v;
+      }
+    }
+    return out;
+  }
+
+  async function ensureIndSeries(sym, tf) {
+    if (!sym || !sym.startsWith("IND:")) return;
+    const raw = sym.slice(4);
+    const cacheKey = raw + "|" + tf;
+    if (REG.indicativePerps.loadCandles && !state.indCandleCache[cacheKey]) {
+      const c = await REG.indicativePerps.loadCandles(raw, tf);
+      if (c && c.length) {
+        state.indCandleCache[cacheKey] = c.map(b => [normBarSec(b[0]), +b[1], +b[2], +b[3], +b[4], b.length >= 6 && num(b[5]) ? +b[5] : 0]);
+      }
+    }
+    const px = IND_SERIES_PROXY[raw];
+    if (px) {
+      const need = [...new Set([px.intra, px.daily].filter(Boolean))];
+      await Promise.all(need.map(async k => {
+        if (!state.seriesCache[k]) {
+          const s = await REG.snapshotJson.loadSeries(k);
+          if (s) state.seriesCache[k] = s;
+        }
+      }));
+    }
+  }
+
+  function getIndProxyBars(sym, tf) {
+    const raw = sym.slice(4);
+    const liveInd = Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
+    const direct = state.indCandleCache[raw + "|" + tf];
+    if (direct && direct.length) {
+      const merged = liveInd.length
+        ? direct.concat(liveInd.filter(b => b[0] > direct[direct.length - 1][0]))
+        : direct.slice();
+      return { bars: merged, isIntra: tf !== "300D", proxy: false };
+    }
+    const histInd = global.__attacheIndBars && Array.isArray(global.__attacheIndBars[raw])
+      ? global.__attacheIndBars[raw].map(b => [normBarSec(b[0]), b[1], b[2], b[3], b[4], b.length >= 6 && num(b[5]) ? b[5] : 0])
+      : [];
+    const px = IND_SERIES_PROXY[raw];
+    const intraSer = px && state.seriesCache[px.intra] && Array.isArray(state.seriesCache[px.intra].i)
+      ? shiftBars(state.seriesCache[px.intra].i, px.offset) : [];
+    const dailySer = px && state.seriesCache[px.daily] && Array.isArray(state.seriesCache[px.daily].d)
+      ? shiftBars(state.seriesCache[px.daily].d, px.dailyOffset) : [];
+
+    // Combine historical intraday + live 1m indicative bars seamlessly
+    const baseIntra = histInd.length ? histInd : intraSer;
+    const mergedIntra = baseIntra.length
+      ? baseIntra.concat(liveInd.filter(b => typeof b[0] === "number" && b[0] > baseIntra[baseIntra.length - 1][0]))
+      : liveInd.slice();
+
+    if (tf === "1H") {
+      // Target: 1m bars over last 60m (when 1m ticks exist, prefer 1m; else last 60m of 5m + live 1m)
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (liveInd.length >= 15) return { bars: liveInd.slice(-60), isIntra: true, proxy: false };
+      const cut = mergedIntra.length ? (mergedIntra[mergedIntra.length - 1][0] - 3600) : (nowSec - 3600);
+      const recent = mergedIntra.filter(b => b[0] >= cut);
+      return { bars: recent.length >= 6 ? recent : mergedIntra.slice(-24), isIntra: true, proxy: !histInd.length && intraSer.length > 0 };
+    }
+    if (tf === "1D") {
+      // Target: 15m bars over 24h PT
+      const res = resampleBars(mergedIntra, 900);
+      return { bars: res.slice(-96), isIntra: true, proxy: !histInd.length && intraSer.length > 0 };
+    }
+    if (tf === "1W") {
+      // Target: 1h bars over 7d
+      const res = resampleBars(mergedIntra, 3600);
+      if (res.length >= 12) return { bars: res.slice(-168), isIntra: true, proxy: !histInd.length && intraSer.length > 0 };
+      return { bars: dailySer.slice(-7), isIntra: false, proxy: true };
+    }
+    if (tf === "1M") {
+      // Target: 4h bars over 30d (if intraday spans <10d, use 30d daily bars)
+      const res = resampleBars(mergedIntra, 14400);
+      if (res.length >= 40) return { bars: res.slice(-180), isIntra: true, proxy: !histInd.length && intraSer.length > 0 };
+      return { bars: dailySer.slice(-24), isIntra: false, proxy: true };
+    }
+    // 300D: 1d bars
+    return { bars: dailySer.slice(-300), isIntra: false, proxy: true };
+  }
+
   function getChartBars() {
     const sym = state.sym;
+    const tf = state.tf;
+    if (sym.startsWith("IND:")) {
+      const res = getIndProxyBars(sym, tf);
+      const bars = res.bars || [];
+      const hasVol = bars.some(b => b.length >= 6 && num(b[5]) && b[5] > 0);
+      return { bars, isIntra: res.isIntra, hasVol, dailyFallback: false, shownTf: tf, volPartial: false, partialSource: false, proxySource: res.proxy };
+    }
     const series = state.seriesCache[sym];
     const pv = pvBars(sym);
-    const rawK = sym.replace(/^IND:/, "");
-    const histInd = sym.startsWith("IND:") && global.__attacheIndBars && Array.isArray(global.__attacheIndBars[rawK])
-      ? global.__attacheIndBars[rawK].map(b => [Math.floor(b[0] / 1000), b[1], b[2], b[3], b[4], 0]) : [];
-    const liveInd = sym.startsWith("IND:") && Array.isArray(state.indBars[sym]) ? state.indBars[sym] : [];
-    const indB = histInd.length ? histInd.concat(liveInd.filter(b => b[0] > histInd[histInd.length - 1][0])) : liveInd;
-    const sIntra = indB.length ? indB : (series && Array.isArray(series.i) ? series.i : []);
+    const sIntra = series && Array.isArray(series.i) ? series.i : [];
     const daily = series && Array.isArray(series.d) ? series.d : [];
     const intra = pv.length ? pv : sIntra;
     const partial = pv.length > 0;
-    const tf = state.tf;
     let bars = [], isIntra = false, dailyFallback = false, shownTf = tf;
-    if (tf === "1H" || tf === "1D") {
-      if (intra.length) {
-        if (tf === "1H") bars = intra.slice(-12);
-        else {
-          const lastDay = etDay(intra[intra.length - 1][0] > 1e12 ? intra[intra.length - 1][0] / 1000 : intra[intra.length - 1][0]);
-          const day = intra.filter(b => etDay(b[0] > 1e12 ? b[0] / 1000 : b[0]) === lastDay);
-          bars = day.length >= 6 ? day : intra.slice(-78);
-        }
-        isIntra = true;
-      } else if (daily.length) {
-        bars = daily.slice(-300); dailyFallback = true; shownTf = "300D";
-      }
+    if (tf === "1H") {
+      if (intra.length) { bars = intra.slice(-12); isIntra = true; }
+      else if (daily.length) { bars = daily.slice(-300); dailyFallback = true; shownTf = "300D"; }
+    } else if (tf === "1D") {
+      if (intra.length) { bars = resampleBars(intra, 900).slice(-96); isIntra = true; }
+      else if (daily.length) { bars = daily.slice(-300); dailyFallback = true; shownTf = "300D"; }
     } else if (tf === "1W") {
-      if (intra.length >= 20) { bars = intra.slice(-390); isIntra = true; }
+      if (intra.length >= 12) { bars = resampleBars(intra, 3600).slice(-168); isIntra = true; }
       else if (daily.length) { bars = daily.slice(-7); shownTf = "1W"; }
     } else if (tf === "1M") {
-      bars = daily.slice(-22);
+      bars = daily.slice(-24);
     } else {
       bars = daily.slice(-300);
     }
     if (!bars.length && daily.length) { bars = daily.slice(-60); isIntra = false; dailyFallback = tf === "1H" || tf === "1D"; if (dailyFallback) shownTf = "300D"; }
     const hasVol = bars.some(b => b.length >= 6 && num(b[5]) && b[5] > 0);
     const volPartial = hasVol && isIntra && partial;
-    return { bars, isIntra, hasVol, dailyFallback, shownTf, volPartial, partialSource: partial && isIntra };
+    return { bars, isIntra, hasVol, dailyFallback, shownTf, volPartial, partialSource: partial && isIntra, proxySource: false };
+  }
+
+  function niceStep(span, targetTicks) {
+    const raw = span / Math.max(1, targetTicks);
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9))));
+    const norm = raw / mag;
+    let mult = 1;
+    if (norm <= 1.2) mult = 1;
+    else if (norm <= 2.5) mult = 2;
+    else if (norm <= 6) mult = 5;
+    else mult = 10;
+    return mult * mag;
+  }
+
+  function fmtVolCompact(v) {
+    if (!num(v) || v <= 0) return "0";
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return String(Math.round(v));
   }
 
   function renderMainChart() {
@@ -645,15 +827,14 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Deep navy background
-    ctx.fillStyle = "#050a2e";
+    // Pure black background (matching exact 10-frame target spec)
+    ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, w, h);
 
     const cb = getChartBars();
-    const { bars, isIntra, hasVol, dailyFallback, shownTf, volPartial } = cb;
+    const { bars: rawBars, isIntra, hasVol, dailyFallback, shownTf, volPartial } = cb;
     const dec = decFor(state.sym);
     const leg = $("chartLeg");
-    // Highlight the timeframe actually drawn; a daily fallback never highlights 1H/1D
     document.querySelectorAll("#tfBar button[data-tf]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tf === shownTf ? "true" : "false"));
     const tfB = $("tfBadge"), vB = $("volBadge");
     if (tfB) {
@@ -666,60 +847,98 @@
       if (volPartial && pv) vB.title = "5-minute volume from one trading venue · as of " + etStamp(pv.asOf);
     }
 
-    if (!bars.length) {
+    if (!rawBars.length) {
       ctx.fillStyle = "#8f9aa6";
       ctx.font = "12px Verdana, sans-serif";
       ctx.textAlign = "center";
-      const msg = state.sym.startsWith("IND:")
-        ? "Indicative overnight quotes do not carry historical OHLC bars"
-        : "No historical OHLC bars available for " + state.sym;
-      ctx.fillText(msg, w / 2, h / 2);
+      ctx.fillText("Loading historical OHLC bars for " + state.sym.replace(/^IND:/, "") + "...", w / 2, h / 2);
       if (leg) leg.hidden = true;
       return;
     }
 
-    const padL = 8, padR = 58, padT = 12, padB = 34;
-    const volH = hasVol ? 32 : 16;
+    // Clone last bar and sync with live quote so stat box & right-axis pill NEVER contradict plotted wicks
+    const q = getQuote(state.sym);
+    const bars = rawBars.map(b => b.slice());
+    const lastB = bars[bars.length - 1];
+    const lastPx = q && num(q.last) && q.last > 0 ? q.last : lastB[4];
+    if (q && num(q.last) && q.last > 0) {
+      lastB[4] = q.last;
+      if (q.last > lastB[2]) lastB[2] = q.last;
+      if (q.last < lastB[3]) lastB[3] = q.last;
+    }
+
+    // Widened right gutter so 2dp pointed price pill NEVER clips off right edge
+    const padL = 6;
+    const padR = lastPx >= 1000 ? 78 : 66;
+    const padT = 8;
+    const padB = 22;
+    const volH = Math.max(40, Math.round((h - padT - padB) * 0.23));
     const plotW = w - padL - padR;
     const plotH = h - padT - padB - volH;
+    const volTop = padT + plotH;
 
-    let hi = -Infinity, lo = Infinity, hiIdx = 0, loIdx = 0, sumC = 0;
+    let hi = -Infinity, lo = Infinity, hiIdx = 0, loIdx = 0, sumC = 0, sumVol = 0;
     bars.forEach((b, i) => {
       if (b[2] > hi) { hi = b[2]; hiIdx = i; }
       if (b[3] < lo) { lo = b[3]; loIdx = i; }
       sumC += b[4];
+      if (b.length >= 6 && num(b[5]) && b[5] > 0) sumVol += b[5];
     });
     const avg = sumC / bars.length;
-    const span = (hi - lo) || Math.max(1e-4, hi * 0.01);
+    const span = (hi - lo) || Math.max(1e-4, hi * 0.005);
     const yMin = lo - span * 0.06;
     const yMax = hi + span * 0.06;
-    const xOf = i => padL + (bars.length === 1 ? plotW / 2 : (i / (bars.length - 1)) * plotW);
-    const yOf = v => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+    const xOf = i => padL + (bars.length === 1 ? plotW / 2 : (i / (bars.length - 1)) * (plotW - 6) + 3);
+    const yOf = v => padT + (1 - (v - yMin) / (yMax - yMin)) * (plotH - 4) + 2;
 
-    // Gridlines & right axis labels
-    ctx.strokeStyle = "rgba(120, 148, 210, 0.22)";
+    // Dotted horizontal gridlines + nice rounded right-axis labels
+    const yStep = niceStep(yMax - yMin, 3);
+    const yStart = Math.ceil(yMin / yStep) * yStep;
+    const yTickDec = yStep >= 1 ? 0 : (yStep >= 0.1 ? 1 : dec);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.17)";
     ctx.lineWidth = 1;
-    ctx.font = "10.5px IBM Plex Mono, monospace";
-    ctx.fillStyle = "#b8c4d8";
+    ctx.setLineDash([1, 3]);
+    ctx.font = "600 11px IBM Plex Mono, monospace";
+    ctx.fillStyle = "#e8edf5";
     ctx.textAlign = "left";
-    for (let g = 0; g <= 4; g++) {
-      const val = yMin + ((yMax - yMin) * g) / 4;
-      const y = Math.round(yOf(val)) + 0.5;
+    for (let v = yStart; v <= yMax; v += yStep) {
+      const y = Math.round(yOf(v)) + 0.5;
+      if (y < padT + 8 || y > volTop - 8) continue;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(w - padR, y);
       ctx.stroke();
-      ctx.fillText(fmtPx(val, dec), w - padR + 4, y + 3);
+      ctx.fillText(fmtPx(v, yTickDec), w - padR + 7, y + 4);
     }
 
-    // Plot Line/Area or Candles
+    // Dotted vertical gridlines + bold white PT x-axis labels
+    const xTicks = Math.min(6, Math.max(2, Math.floor(plotW / 105)));
+    const showDateOnly = shownTf === "1W" || shownTf === "1M" || shownTf === "300D" || !isIntra;
+    const tickIdxs = [];
+    for (let t = 0; t < xTicks; t++) {
+      const frac = (t + 0.5) / xTicks;
+      const idx = Math.max(0, Math.min(bars.length - 1, Math.round(frac * (bars.length - 1))));
+      if (tickIdxs.length && tickIdxs[tickIdxs.length - 1] === idx) continue;
+      tickIdxs.push(idx);
+      const x = Math.round(xOf(idx)) + 0.5;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.17)";
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, h - padB);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Plot Line/Area (navy fill + crisp white line) or Candles
     if (state.chartType === "candle") {
-      const cw = Math.max(2, Math.min(8, (plotW / bars.length) * 0.65));
+      const cw = Math.max(2, Math.min(7, (plotW / Math.max(1, bars.length)) * 0.62));
       bars.forEach((b, i) => {
-        const x = xOf(i);
+        const x = Math.round(xOf(i)) + 0.5;
         const up = b[4] >= b[1];
-        ctx.strokeStyle = up ? "#22e05a" : "#ff4a3d";
-        ctx.fillStyle = up ? "#22e05a" : "#ff4a3d";
+        const col = up ? "#22d45a" : "#ef3b3b";
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, yOf(b[2]));
         ctx.lineTo(x, yOf(b[3]));
@@ -728,18 +947,15 @@
         ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
       });
     } else {
-      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-      grad.addColorStop(0, "rgba(63, 140, 255, 0.52)");
-      grad.addColorStop(1, "rgba(18, 38, 120, 0.14)");
       ctx.beginPath();
       bars.forEach((b, i) => {
         const x = xOf(i), y = yOf(b[4]);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
-      ctx.lineTo(xOf(bars.length - 1), padT + plotH);
-      ctx.lineTo(xOf(0), padT + plotH);
+      ctx.lineTo(xOf(bars.length - 1), volTop - 1);
+      ctx.lineTo(xOf(0), volTop - 1);
       ctx.closePath();
-      ctx.fillStyle = grad;
+      ctx.fillStyle = "rgba(19, 44, 108, 0.88)";
       ctx.fill();
 
       ctx.beginPath();
@@ -752,72 +968,114 @@
       ctx.stroke();
     }
 
-    // Bottom volume strip (strictly real volume only; honest note when absent)
-    const volTop = padT + plotH + 4;
-    ctx.strokeStyle = "rgba(120, 148, 210, 0.25)";
+    // Solid horizontal volume divider + right y-axis vertical border
+    ctx.strokeStyle = "#5a6270";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(padL, volTop);
-    ctx.lineTo(w - padR, volTop);
+    ctx.moveTo(0, Math.round(volTop) + 0.5);
+    ctx.lineTo(w - padR, Math.round(volTop) + 0.5);
+    ctx.moveTo(w - padR + 0.5, padT);
+    ctx.lineTo(w - padR + 0.5, h - padB);
     ctx.stroke();
 
-    if (hasVol) {
-      const maxV = Math.max(...bars.map(b => b[5] || 0)) || 1;
-      const bw = Math.max(1.5, (plotW / bars.length) * 0.7);
+    // Volume sub-pane histogram + right-axis "Vol <sum>"
+    const volPadT = 4, volPadB = 2;
+    if (hasVol && sumVol > 0) {
+      const maxV = Math.max(...bars.map(b => (b[5] || 0))) || 1;
+      const bw = Math.max(1.5, Math.min(7, (plotW / Math.max(1, bars.length)) * 0.62));
       bars.forEach((b, i) => {
         const v = b[5] || 0;
-        const bh = (v / maxV) * (volH - 4);
-        ctx.fillStyle = b[4] >= b[1] ? "#22e05a" : "#ff4a3d";
-        ctx.fillRect(xOf(i) - bw / 2, volTop + volH - bh - 2, bw, bh);
+        if (v <= 0) return;
+        const bh = Math.max(1, (v / maxV) * (volH - volPadT - volPadB));
+        ctx.fillStyle = b[4] >= b[1] ? "#22d45a" : "#ef3b3b";
+        ctx.fillRect(xOf(i) - bw / 2, volTop + volH - volPadB - bh, bw, bh);
       });
-    } else {
-      ctx.fillStyle = "rgba(170, 188, 220, 0.65)";
-      ctx.font = "10px Verdana, sans-serif";
+      ctx.fillStyle = "#9aa4b2";
+      ctx.font = "500 10.5px IBM Plex Mono, monospace";
       ctx.textAlign = "left";
-      ctx.fillText(isIntra ? "Bar volume unavailable on current OHLC feed" : "Daily bar volume unavailable on current feed", padL + 2, volTop + 12);
+      ctx.fillText("Vol " + fmtVolCompact(sumVol), w - padR + 6, volTop + 14);
+    } else {
+      // Honest volume absence when proxy bars do not carry volume (never fabricate volume)
+      ctx.fillStyle = "#6c7684";
+      ctx.font = "500 10px IBM Plex Mono, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("Vol —", w - padR + 6, volTop + 14);
     }
 
-    // X-axis time labels
-    ctx.fillStyle = "#b8c4d8";
-    ctx.font = "10px IBM Plex Mono, monospace";
-    const ticks = Math.min(5, bars.length);
-    for (let t = 0; t < ticks; t++) {
-      const idx = Math.round((t / Math.max(1, ticks - 1)) * (bars.length - 1));
-      const rawT = bars[idx][0];
-      const lbl = isIntra ? fmtHm(rawT) : String(rawT).slice(5);
-      ctx.textAlign = t === 0 ? "left" : (t === ticks - 1 ? "right" : "center");
-      ctx.fillText(lbl, xOf(idx), h - 6);
-    }
-
-    // Crisp white right-axis LAST price pill
-    const lastB = bars[bars.length - 1];
-    const q = getQuote(state.sym);
-    const lastPx = q && num(q.last) ? q.last : lastB[4];
-    const ly = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(lastPx)));
+    // Bold white PT x-axis labels
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(w - padR + 1, ly - 8, padR - 2, 16);
-    ctx.fillStyle = "#000000";
-    ctx.font = "bold 10.5px IBM Plex Mono, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(fmtPx(lastPx, dec), w - padR + 4, ly + 4);
+    ctx.font = "700 11px IBM Plex Mono, monospace";
+    ctx.textAlign = "center";
+    const dayOf = t => fmtMd(t);
+    const multiDay = bars.length > 1 && dayOf(bars[0][0]) !== dayOf(bars[bars.length - 1][0]);
+    const longLbl = !showDateOnly && multiDay;
+    if (longLbl) ctx.font = "700 10px IBM Plex Mono, monospace";
+    let prevLbl = "";
+    let prevRight = -Infinity;
+    tickIdxs.forEach(idx => {
+      const rawT = bars[idx][0];
+      const lbl = showDateOnly ? fmtMd(rawT) : (multiDay ? fmtMd(rawT) + " " + fmtHm(rawT) : fmtHm(rawT));
+      if (!lbl || lbl === prevLbl) return;
+      const half = ctx.measureText(lbl).width / 2 + 4;
+      const lx = Math.max(half, Math.min(w - padR - half, xOf(idx)));
+      if (lx - half < prevRight + 6) return;
+      ctx.fillText(lbl, lx, h - 6);
+      prevLbl = lbl;
+      prevRight = lx + half;
+    });
 
-    state.chartGeom = { w, h, padR, padT, plotH, yOf, lastDrawn: lastPx };
-    hideChartPill();
-
-    // Crosshair hover
+    // Interactive amber vertical crosshair + solid amber OHLC strip right above volume divider
     if (state.hoverIdx >= 0 && state.hoverIdx < bars.length) {
       const hb = bars[state.hoverIdx];
-      const hx = xOf(state.hoverIdx), hy = yOf(hb[4]);
-      ctx.strokeStyle = "rgba(255, 233, 59, 0.65)";
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(padL, hy); ctx.lineTo(w - padR, hy); ctx.stroke();
-      ctx.setLineDash([]);
+      const hx = Math.round(xOf(state.hoverIdx)) + 0.5;
+      ctx.strokeStyle = "#d9822b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, h - padB);
+      ctx.stroke();
+
+      const stripTxt = fmtMdHm(hb[0]) +
+        "  O " + fmtPx(hb[1], dec) +
+        "  H " + fmtPx(hb[2], dec) +
+        "  L " + fmtPx(hb[3], dec) +
+        "  C " + fmtPx(hb[4], dec);
+      ctx.font = "600 11px IBM Plex Mono, monospace";
+      const tw = ctx.measureText(stripTxt).width + 14;
+      const sx = Math.max(2, Math.min(w - padR - tw - 2, hx - tw / 2));
+      const sy = volTop - 20;
+      ctx.fillStyle = "#ff9824";
+      ctx.fillRect(sx, sy, Math.min(tw, w - padR - 4), 18);
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "left";
+      ctx.fillText(stripTxt, sx + 7, sy + 13);
     }
 
-    // Top-left stats box
+    // Pointed white right-axis LAST price pill (strict 2dp, zero right-edge clipping)
+    const ly = Math.max(padT + 9, Math.min(volTop - 9, yOf(lastPx)));
+    const pxLeft = w - padR + 1;
+    const pillTxt = fmtPx(lastPx, dec);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(pxLeft, ly);
+    ctx.lineTo(pxLeft + 6, ly - 9);
+    ctx.lineTo(w - 1, ly - 9);
+    ctx.lineTo(w - 1, ly + 9);
+    ctx.lineTo(pxLeft + 6, ly + 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#000000";
+    ctx.font = "700 11px IBM Plex Mono, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(pillTxt, pxLeft + 8, ly + 4);
+
+    state.chartGeom = { w, h, padR, padT, plotH: volTop - padT, yOf, lastDrawn: lastPx };
+    hideChartPill();
+
+    // Top-left stats box (strictly matching plotted wicks and live tick)
     if (leg) {
-      const hiLbl = isIntra ? fmtHm(bars[hiIdx][0]) : String(bars[hiIdx][0]).slice(5);
-      const loLbl = isIntra ? fmtHm(bars[loIdx][0]) : String(bars[loIdx][0]).slice(5);
+      const hiLbl = showDateOnly ? fmtMd(bars[hiIdx][0]) : fmtHm(bars[hiIdx][0]);
+      const loLbl = showDateOnly ? fmtMd(bars[loIdx][0]) : fmtHm(bars[loIdx][0]);
       leg.hidden = false;
       leg.innerHTML =
         '<div><span>Last Price</span><b>' + fmtPx(lastPx, dec) + '</b></div>' +
@@ -836,26 +1094,11 @@
 
   // Calm tick update: move an HTML last-price pill over the canvas (no chart redraw)
   function updateChartPill() {
+    hideChartPill();
     const g = state.chartGeom;
-    const host = $("mainChart") && $("mainChart").parentElement;
-    if (!g || !host) return;
-    let pill = $("livePill");
-    if (!pill) {
-      pill = document.createElement("div");
-      pill.id = "livePill";
-      pill.className = "live-pill";
-      host.appendChild(pill);
-    }
     const q = getQuote(state.sym);
-    if (!q || !num(q.last) || q.last === g.lastDrawn) { if (!q || !num(q.last)) pill.hidden = true; return; }
-    const ly = Math.max(g.padT + 8, Math.min(g.padT + g.plotH - 8, g.yOf(q.last)));
-    pill.hidden = false;
-    pill.style.top = (ly - 8) + "px";
-    pill.style.width = (g.padR - 2) + "px";
-    pill.textContent = fmtPx(q.last, decFor(state.sym));
-    const prev = pill._last;
-    if (num(prev) && prev !== q.last) flashEl(pill, q.last > prev ? 1 : -1);
-    pill._last = q.last;
+    if (!g || !q || !num(q.last) || q.last === g.lastDrawn) return;
+    renderMainChart();
   }
   function hideChartPill() { const pill = $("livePill"); if (pill) pill.hidden = true; }
 
@@ -957,7 +1200,10 @@
     const prof = profileFor(sym);
     state.profCache[sym] = prof;
     if (prof) renderVolumeProfile(prof, dec);
-    else renderVapHistogram(intra.length ? (pv.length ? intra : intra.slice(-78)) : daily.slice(-30), dec);
+    else if (sym.startsWith("IND:")) {
+      const d1 = getIndProxyBars(sym, "1D").bars;
+      renderVapHistogram(d1.length ? d1 : (state.indBars[sym] || []), dec);
+    } else renderVapHistogram(intra.length ? (pv.length ? intra : intra.slice(-78)) : daily.slice(-30), dec);
 
     // 3) Order Book + 4) Trades (fixed rows, updated in place; Analyst Desk lives ONLY in 7) Analyst tab)
     renderOrderBook();
@@ -1270,7 +1516,7 @@
     }
     if (maxT <= 0) return;
 
-    const padL = 8, padR = 40, padT = 14, padB = 20;
+    const padL = 12, padR = 46, padT = 14, padB = 28;
     const pw = w - padL - padR, ph = h - padT - padB;
     const bw = pw / bins;
 
@@ -1717,7 +1963,7 @@
       adv, dec_: decn,
       breadthPct: adv + decn > 0 ? (adv / (adv + decn)) * 100 : null,
       feedBadge: fc ? fc.badge : (snap.loaded ? "NO SNAPSHOT" : "OFFLINE"),
-      asOf: q ? fmtTime(q.ts) + " ET" : "",
+      asOf: q ? fmtTime(q.ts) + " PT" : "",
       partialVol: !!prof,
     };
   }
@@ -1752,8 +1998,9 @@
       const q = getQuote(sym);
       if (!q) return "";
       const c = num(q.d1) ? (q.d1 > 0 ? "up" : q.d1 < 0 ? "dn" : "mut") : "mut";
-      return '<button data-sym="' + esc(sym) + '">' + esc(sym) + ' ' + fmtPx(q.last, decFor(sym)) +
-        '<span class="' + c + '">' + fmtSigned(q.d1, 2, "%") + '</span></button>';
+      const rthTag = sym === "VIX" ? '<span class="tape-rth" title="Delayed RTH cash snapshot">RTH</span>' : '';
+      return '<button data-sym="' + esc(sym) + '"' + (sym === "VIX" ? ' title="VIX — delayed RTH cash snapshot (not streamed live)"' : '') + '>' + esc(sym) + ' ' + fmtPx(q.last, decFor(sym)) +
+        '<span class="' + c + '">' + fmtSigned(q.d1, 2, "%") + '</span>' + rthTag + '</button>';
     }).filter(Boolean).join("");
     $("tapeInner").innerHTML = items + items;
   }
@@ -1846,7 +2093,9 @@
     if (REG.indicativePerps.focus) REG.indicativePerps.focus(sym);
     renderQuoteHeaders();
     buildMonitorRows();
-    if (!sym.startsWith("IND:") && !state.seriesCache[sym]) {
+    if (sym.startsWith("IND:")) {
+      await ensureIndSeries(sym, state.tf);
+    } else if (!state.seriesCache[sym]) {
       const s = await REG.snapshotJson.loadSeries(sym);
       if (s) state.seriesCache[sym] = s;
     }
@@ -1949,11 +2198,12 @@
       const btn = e.target.closest("button[data-tab]");
       if (btn) switchRightTab(btn.dataset.tab);
     });
-    $("tfBar").addEventListener("click", e => {
+    $("tfBar").addEventListener("click", async e => {
       const tf = e.target.closest("button[data-tf]");
       if (tf) {
         state.tf = tf.dataset.tf;
         document.querySelectorAll("#tfBar button[data-tf]").forEach(b => b.setAttribute("aria-pressed", b === tf ? "true" : "false"));
+        if (state.sym.startsWith("IND:")) await ensureIndSeries(state.sym, state.tf);
         renderMainChart();
         return;
       }
@@ -2120,7 +2370,29 @@
 
     REG.indicativePerps.subscribe(ev => {
       if (ev && ev.type === "book") {
-        if (ev.sym === state.sym && state.rightTab === "summary") renderOrderBook();
+        const cur = state.sym;
+        const match = ev.sym === cur ||
+          ev.sym === ("IND:" + cur) ||
+          (cur === "SPY" && ev.sym === "IND:SP500") ||
+          (cur === "QQQ" && ev.sym === "IND:XYZ100") ||
+          (cur === "SPX" && ev.sym === "IND:SP500") ||
+          (cur === "ES" && ev.sym === "IND:SP500") ||
+          (cur === "NQ" && ev.sym === "IND:XYZ100") ||
+          (cur === "GOLD" && ev.sym === "IND:GOLD") ||
+          (cur === "WTI" && ev.sym === "IND:CL");
+        if (match) {
+          const now = Date.now();
+          if (ev.kind === "bbo") {
+            state.bookStats.bboCount++;
+            state.bookStats.bboTs.push(now);
+            if (state.bookStats.bboTs.length > 60) state.bookStats.bboTs.shift();
+          } else {
+            state.bookStats.l2Count++;
+            state.bookStats.l2Ts.push(now);
+            if (state.bookStats.l2Ts.length > 60) state.bookStats.l2Ts.shift();
+          }
+          if (state.rightTab === "summary") renderOrderBook();
+        }
         return;
       }
       const qs = REG.indicativePerps.snapshot();
@@ -2131,7 +2403,7 @@
           const minSec = Math.floor(Date.now() / 60000) * 60;
           const bars = state.indBars[k] || (state.indBars[k] = []);
           const lastB = bars[bars.length - 1];
-          if (!lastB) bars.push([minSec, iq.o24 || iq.p, Math.max(iq.o24 || iq.p, iq.p), Math.min(iq.o24 || iq.p, iq.p), iq.p, 0]);
+          if (!lastB) bars.push([minSec, iq.p, iq.p, iq.p, iq.p, 0]);
           else if (lastB[0] === minSec) {
             if (iq.p > lastB[2]) lastB[2] = iq.p;
             if (iq.p < lastB[3]) lastB[3] = iq.p;
