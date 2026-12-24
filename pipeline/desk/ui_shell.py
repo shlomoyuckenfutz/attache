@@ -13,7 +13,7 @@ LOCK = '<svg class="ub-lk" viewBox="0 0 10 12" width="9" height="11" aria-hidden
 
 CSS = """<style id="uishell">
 :root{--bg:#000;--ln:#232323;--ln2:#333;--amb:#ffb000;--amb2:#a87400;--txt:#e6e0cc;--mut:#857d6a;--up:#3ddc5c;--dn:#ff4d4d;--acc:#22c7e8;--na:#6b6b6b;--rad:6px;--gap:10px}
-html,body{overflow-x:hidden;max-width:100%}
+html{height:auto!important}/* returning visitors keep the lock shell, whose html,body{height:100%} would otherwise cap body at one screen and unstick #ub */html,body{overflow-x:clip;max-width:100%}/* clip (not hidden): hidden makes html/body a scroll container, which stops #ub position:sticky from pinning */
 #ub{position:sticky;top:0;z-index:999;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 12px;background:rgba(0,0,0,.94);border-bottom:1px solid var(--amb2);font:12px/1.3 'DejaVu Sans Mono',Consolas,monospace;color:var(--txt);backdrop-filter:blur(4px)}
 #ub .ub-w{color:var(--amb);font-weight:700;letter-spacing:.18em;text-decoration:none;font-size:14px;flex:0 0 auto}
 /* tab SIZE = original (padding 4px 9px); keep horizontal scroll / wrap behavior from mobile-nav pass */
@@ -84,14 +84,20 @@ img,svg,canvas,video{max-width:100%!important;height:auto}
 @media(max-width:430px){
 .brief,.eqs,.sp-g,.fb-lv,.vz-kp{grid-template-columns:minmax(0,1fr)!important}
 }
-@media(max-width:420px){
-#ub nav{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none;row-gap:4px}
-#ub nav a{flex:1 1 calc(33.33% - 4px);min-width:calc(33.33% - 4px);text-align:center;padding:4px 6px;min-height:40px;font-size:11px}
-#ub nav a.ub-bb{flex-basis:100%;min-width:100%}
+@media(max-width:980px){
+/* compact single-row pinned strip on phones/tablets: wordmark + horizontally scrollable pills */
+#ub{flex-wrap:nowrap!important;align-items:center;gap:6px 8px;padding:5px 8px}
+#ub .ub-w{flex:0 0 auto}
+#ub nav{flex:1 1 auto;width:auto!important;min-width:0;flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;row-gap:0;padding-bottom:0}
+#ub nav a{flex:0 0 auto!important;min-width:0!important;min-height:34px;padding:4px 9px;font-size:12px;white-space:nowrap}
+#ub nav a.ub-bb{flex-basis:auto!important;min-width:0!important}
 }
+html{scroll-padding-top:calc(var(--ub-h,44px) + 6px)}
+#ub ~ * [id]{scroll-margin-top:calc(var(--ub-h,44px) + 6px)}
 </style>"""
 
 JS = """<script>(()=>{
+const ub0=document.getElementById('ub');if(ub0){const setH=()=>document.documentElement.style.setProperty('--ub-h',ub0.offsetHeight+'px');setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(ub0);addEventListener('resize',setH)}
 const nav=document.querySelector('#ub nav'),on=nav&&nav.querySelector('a.on');
 if(nav&&on&&nav.scrollWidth>nav.clientWidth){try{on.scrollIntoView({inline:'center',block:'nearest',behavior:'instant'})}catch(e){on.scrollIntoView(false)}}
 const run=()=>{document.querySelectorAll('table').forEach(tb=>{if(tb.closest('#ub')||tb.closest('.ux-tw'))return;const w=document.createElement('div');w.className='ux-tw';tb.parentNode.insertBefore(w,tb);w.appendChild(tb);

@@ -26,6 +26,18 @@ HERE = Path(__file__).resolve().parent
 PT = ZoneInfo("America/Los_Angeles")
 
 
+NAV_H_JS = """<script id="ubh">(()=>{const ub=document.getElementById('ub');if(!ub)return;const set=()=>document.body.style.setProperty('--ub-h',ub.offsetHeight+'px');set();if(window.ResizeObserver)new ResizeObserver(set).observe(ub);addEventListener('resize',set)})()</script>"""
+
+
+def _add_nav_height_sync(out_file: Path) -> None:
+    """Expose the shared nav height as --ub-h so the sticky command bar pins just below it."""
+    s = out_file.read_text(encoding="utf-8")
+    if 'id="ubh"' in s:
+        return
+    s = s.replace("</body>", NAV_H_JS + "\n</body>", 1)
+    out_file.write_text(s, encoding="utf-8")
+
+
 def build(site_root: Path) -> Path:
     css = (HERE / "desk_style.css").read_text(encoding="utf-8")
     adapters_js = (HERE / "desk_adapters.js").read_text(encoding="utf-8")
@@ -336,6 +348,12 @@ def build(site_root: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_file = out_dir / "index.html"
     out_file.write_text(html, encoding="utf-8")
+    # Shared site top nav (#ub): bake it into every build so a rebuild never drops it again.
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import ui_shell
+    ui_shell.inject("fatui", str(out_file))
+    _add_nav_height_sync(out_file)
     print(f"desk_build: wrote {out_file} ({len(html):,} bytes, title={DESK_TITLE!r}, slug={DESK_SLUG!r}, perp={PERP_WS_MODE!r})")
     return out_file
 

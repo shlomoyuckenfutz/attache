@@ -30,7 +30,7 @@ body {
   height: 100dvh;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 /* Shared site nav (#ub) injected as the first body child: give it its own auto row so the
    flexible 1fr row stays on <main> (otherwise the clock strip absorbs the free space). */
@@ -871,7 +871,7 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 .al .al-sub { white-space: nowrap; color: #c5ced6; }
 .al .al-sub::before { content: "·"; margin-right: 8px; color: var(--amber); font-weight: 700; }
 @media (max-width: 980px) {
-  html, body { max-width: 100%; overflow-x: hidden; height: auto !important; }
+  html, body { max-width: 100%; overflow-x: clip; height: auto !important; }
   #ub { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bar, #clkStrip, .tape, .al, footer, .ft { max-width: 100%; overflow-x: auto; }
   main, .left, .right, .pg, .cell { max-width: 100%; min-width: 0; overflow-x: hidden; }
@@ -962,4 +962,16 @@ td.tm-tick { animation: tmTk 460ms ease-out; }
 #obHdr .fc { margin-left: 0; flex: none; flex-shrink: 0; white-space: nowrap; font-size: 8px; letter-spacing: 0.01em; padding: 1px 3px; }
 @media (max-width: 520px) {
   #symSel { max-width: min(230px, calc(100vw - 118px)); font-size: 12px; padding: 0 4px; }
+}
+
+/* ---- AB-37: shared site nav (#ub) stays pinned at the very top on phones too ---- */
+@media (max-width: 980px) {
+  #ub { position: sticky; top: 0; z-index: 999; }
+  body:has(> #ub) > .bar { top: var(--ub-h, 0px); }
+}
+
+/* ---- AB-37 (approved): on phones only the compact pinned #ub top nav stays pinned;
+   the yellow Fatui command bar scrolls away with the page. Tablet/desktop unchanged. ---- */
+@media (max-width: 640px) {
+  .bar, body:has(> #ub) > .bar { position: static !important; top: auto !important; }
 }
