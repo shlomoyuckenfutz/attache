@@ -472,6 +472,21 @@ def spy_week_levels(path: Path | None = None):
     return out
 
 
+def _dist_html(lo, hi, spot, sym):
+    if spot is None or not spot:
+        return ""
+    mid = (lo + hi) / 2.0
+    diff = mid - spot
+    pct = (diff / spot) * 100.0
+    dec = 1 if sym in ("ES", "SPX", "NQ", "NDX") else 2
+    if abs(diff) < (0.05 if dec == 1 else 0.005):
+        return '<span class="dist">at spot</span>'
+    sign = "+" if diff > 0 else "−"
+    psign = sign if abs(pct) >= 0.05 else ""
+    cls = "ab" if diff > 0 else "bl"
+    return f'<span class="dist {cls}">{sign}{abs(diff):.{dec}f} ({psign}{abs(pct):.1f}%)</span>'
+
+
 def map_page(data, plan, spy_week=None, built=""):
     a = data.get("asof_label", "") if data else ""
     title = "ATTACHÉ — GAMMA MAP"
@@ -523,7 +538,7 @@ def map_page(data, plan, spy_week=None, built=""):
         spot_done = False
         for c in cl:
             if spot_v is not None and not spot_done and spot_v > c["hi"]:
-                rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</td></tr>')
+                rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}"><span class="sn">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</span></td></tr>')
                 spot_done = True
             ncol = len({x[2] for x in c["items"]})
             heat = min(len(c["items"]), 5)
@@ -536,9 +551,10 @@ def map_page(data, plan, spy_week=None, built=""):
                     tds.append('<td class="e">·</td>')
                     continue
                 tds.append('<td class="h">' + "".join(f'<span class="tag" style="--k:{KIND[x[3]][1]}" title="{E(x[4])}">{KIND[x[3]][0]} <b>{E(x[4])}</b></span>' for x in xs) + "</td>")
-            rows.append(f'<tr class="lv{" cf" if cf else ""}" style="--heat:{heat}"><td>{lab}{" <i>CONFLUENCE</i>" if cf else ""}</td>{"".join(tds)}</tr>')
+            dist = _dist_html(c["lo"], c["hi"], spot_v, sym)
+            rows.append(f'<tr class="lv{" cf" if cf else ""}" style="--heat:{heat}"><td>{lab}{" <i>CONFLUENCE</i>" if cf else ""}{dist}</td>{"".join(tds)}</tr>')
         if spot_v is not None and not spot_done:
-            rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</td></tr>')
+            rows.append(f'<tr class="spot"><td>◆ {f(spot_v, 2)}</td><td colspan="{len(cols)}"><span class="sn">{E(a)}{" (SPX close + basis)" if sym == "ES" else (" (NDX close + basis)" if sym == "NQ" else "")}</span></td></tr>')
         mn = ""
         if pl_minor and sym in ("ES", "SPX"):  # minor plan levels: collapsed drop-down, supports and resistances apart
             off = 0 if sym == "ES" else (data.get("es_basis") or 0)
@@ -584,7 +600,8 @@ table.hm{border-collapse:collapse;width:100%;font-size:11px}
 .gb-n{color:var(--mut);font-size:11px}
 .mn{margin-top:6px;border-top:1px dashed var(--ln2)}.mn>summary{cursor:pointer;color:var(--amb);font-size:11px;letter-spacing:.06em;padding:8px 0;min-height:36px;list-style:none}.mn>summary::-webkit-details-marker{display:none}.mn>summary::before{content:'▸ ';color:var(--amb2)}.mn[open]>summary::before{content:'▾ '}.mnc{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mnc h4{color:var(--mut);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:4px 0 2px}.mnc ul{list-style:none;margin:0;padding:0;columns:2}.mnc li{padding:1px 0;font-size:11px}
 .ft{color:var(--mut);font-size:11px;margin-top:12px}
-@media(max-width:700px){.hm td:first-child{width:auto}.tk{padding:8px}}
+.hm .dist{display:block;font-size:10px;font-weight:400;color:var(--mut);letter-spacing:.02em;margin-top:1px}.hm .dist.ab{color:#8ea894}.hm .dist.bl{color:#b38888}
+@media(max-width:700px){.tk{padding:8px}table.hm{border-collapse:separate;border-spacing:0}.hm th:first-child,.hm td:first-child{width:110px;min-width:110px;max-width:110px;position:sticky;left:0;z-index:2;background:#070707;box-shadow:4px 0 8px rgba(0,0,0,.6);white-space:normal;padding-left:5px;padding-right:5px;line-height:1.3}.hm td:first-child{font-size:10.5px}.hm tr.cf td:first-child{background:#0d0900;box-shadow:inset 3px 0 0 var(--amb),4px 0 8px rgba(0,0,0,.6)}.hm tr.cf td:first-child i{display:table;margin:2px 0 0 0;line-height:1.35}.hm .dist{font-size:9px;letter-spacing:0}.hm tr.spot td:first-child{background:#120d00;z-index:3}.hm tr.spot td[colspan] .sn{display:inline-block;position:sticky;left:116px;max-width:min(220px,calc(100vw - 160px));white-space:normal;vertical-align:top}}
 </style>"""
 
 
