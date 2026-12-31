@@ -219,6 +219,8 @@ main {
 .fc-official { border-color: #1f7a3d; color: var(--green); background: #071f10; }
 .fc-partial { border-color: #1f6f8b; color: var(--cyan); background: #071b24; }
 .fc-delayed { border-color: #6b5218; color: var(--amber); background: #1e1504; }
+.fc-asof { border-color: var(--line); color: #8f9aa6; background: transparent; font-weight: 400; letter-spacing: normal; }
+.fc-dot.asof { background: #8f9aa6; }
 .fc-indicative { border-color: var(--amber); color: #000; background: var(--amber); }
 
 .fc-dot {

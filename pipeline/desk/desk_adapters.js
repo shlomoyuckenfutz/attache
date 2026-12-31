@@ -15,7 +15,7 @@
   const FEED_META = {
     official: { badge: "OFFICIAL", cls: "fc-official", dot: "official" },
     partial: { badge: "PARTIAL SLICE", cls: "fc-partial", dot: "partial" },
-    delayed: { badge: "DELAYED", cls: "fc-delayed", dot: "delayed" },
+    delayed: { badge: "awaiting data", cls: "fc-asof", dot: "asof" },
     indicative: { badge: "INDICATIVE · AFTER-HOURS", cls: "fc-indicative", dot: "indicative" },
     stale: { badge: "STALE · LAST INDICATIVE", cls: "fc-stale", dot: "stale" },
   };
@@ -573,7 +573,7 @@
       id: "delayedOptions",
       feedClass: "delayed",
       badgeLabel: FEED_META.delayed.badge,
-      tooltip: "Delayed options positioning adapter (ready for scheduled chain sync).",
+      tooltip: "Options positioning snapshot adapter (ready for scheduled chain sync).",
       staleAfterMs: 3600 * 1000,
       subscribe: em.subscribe,
       snapshot: () => ({ chains: {} }),
@@ -709,6 +709,13 @@
       backoffMs = Math.min(15000, Math.round(backoffMs * 1.6));
     }
 
+    function newsAsOfPT(ms) {
+      const p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true })
+        .formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+      return "as of " + p.month + "/" + p.day + " " + p.hour + ":" + p.minute + " " + p.dayPeriod + " PT";
+    }
+
     function status() {
       const updMs = updatedAt ? Date.parse(updatedAt) : NaN;
       const ageMs = Number.isFinite(updMs) ? (Date.now() - updMs) : Infinity;
@@ -727,9 +734,9 @@
       return {
         active: false,
         delayed: true,
-        badge: "DELAYED",
-        badgeCls: "fc-delayed",
-        label: Number.isFinite(updMs) ? "Delayed · >10m since last update" : "Delayed · awaiting live feed",
+        badge: Number.isFinite(updMs) ? newsAsOfPT(updMs) : "awaiting live feed",
+        badgeCls: "fc-asof",
+        label: Number.isFinite(updMs) ? newsAsOfPT(updMs) + " · >10m since last update" : "awaiting live feed",
         updatedAt,
       };
     }

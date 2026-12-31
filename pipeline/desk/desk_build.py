@@ -240,8 +240,8 @@ def build(site_root: Path) -> Path:
     <div class="pg" data-pane="replay" hidden>
       <div class="rp-head">
         <b id="rpSym">SPY</b>
-        <span class="fc fc-delayed">REPLAY · HISTORICAL SIMULATED</span>
-        <span id="rpFeed" class="fc fc-delayed">DELAYED</span>
+        <span class="fc fc-delayed">REPLAY · HISTORICAL</span>
+        <span id="rpFeed" class="fc fc-asof">awaiting data</span>
         <span id="rpSpan" class="mut"></span>
       </div>
       <form id="rpForm" class="rp-form" autocomplete="off">
@@ -282,7 +282,7 @@ def build(site_root: Path) -> Path:
       <div class="rp-head">
         <b id="anSym">SPY</b>
         <span class="fc fc-delayed">ANALYST DESK · RULE-BASED · $0</span>
-        <span id="anFeed" class="fc fc-delayed">DELAYED</span>
+        <span id="anFeed" class="fc fc-asof">awaiting data</span>
         <span id="anAsOf" class="mut"></span>
         <span id="anTilt" class="an-tilt"></span>
       </div>
@@ -308,7 +308,7 @@ def build(site_root: Path) -> Path:
 
 <footer class="ft">
   <span class="ft-brand">ATTACHÉ <em id="ftTitle">{DESK_TITLE}</em></span>
-  <span>Feed badges: <span class="fc fc-partial">PARTIAL SLICE</span> live stream &middot; <span class="fc fc-delayed">DELAYED</span> refresh &middot; <span class="fc fc-indicative">INDICATIVE</span> after-hours proxy (never replaces official RTH quotes)</span>
+  <span>Feed badges: <span class="fc fc-partial">PARTIAL SLICE</span> live stream &middot; <span class="fc fc-asof">as of &lt;time&gt; PT</span> refresh &middot; <span class="fc fc-indicative">INDICATIVE</span> after-hours proxy (never replaces official RTH quotes)</span>
   <span id="ftBuilt" class="ft-meta">{built_pt}</span>
 </footer>
 
