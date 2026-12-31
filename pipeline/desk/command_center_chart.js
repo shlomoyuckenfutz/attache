@@ -2624,9 +2624,42 @@
       scheduleDraw();
     }
 
+    function syncFreshFutures() {
+      /* Fresh real-time ticks take priority over initial backfill and indicative data. */
+      const RT = window.AttacheFuturesRT;
+      if (!RT) return false;
+      let changed = false;
+      ["ES", "NQ"].forEach(sym => {
+        const st = state[sym], v = RT.get(sym);
+        if (!st || !v || !v.fresh || !num(v.p)) return;
+        const last = st.candles && st.candles[st.candles.length - 1];
+        if (st.isInd || st.isLast || st.last !== v.p || (last && last.c !== v.p)) {
+          const ts = Math.max(Date.now(), num(st.lastTickT) ? st.lastTickT : 0);
+          applyLiveTick(sym, v.p, ts, false, false);
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function refreshFreshFutures() {
+      if (syncFreshFutures()) {
+        updateHeader(0, 0);
+        scheduleDraw();
+      } else updateCountdown();
+    }
+
     function onSignal(ev) {
       const d = ev && ev.detail;
       if (!d) return;
+      handleSignal(d);
+      if (syncFreshFutures()) {
+        updateHeader(0, 0);
+        scheduleDraw();
+      }
+    }
+
+    function handleSignal(d) {
       if (d.type === "clear") { resetSignalOnly(); return; }
       let activePxDir = 0;
       let scoreDir = 0;
@@ -2842,6 +2875,7 @@
     }
 
     window.addEventListener("attache:sig", onSignal);
+    window.addEventListener("attache:futrt", refreshFreshFutures);
     window.addEventListener("resize", scheduleDraw);
     setInterval(updateCountdown, 1000);
 
@@ -2936,6 +2970,7 @@
         const src = LINK[sym];
         if (src && Array.isArray(map[src])) mergeIndBars(sym, map[src]);
       });
+      syncFreshFutures();
       updateHeader(0, 0);
       scheduleDraw();
     };
@@ -3149,6 +3184,7 @@
           touched = true;
         });
         if (touched) {
+          syncFreshFutures();
           updateHeader(0, 0);
           scheduleDraw();
         }
@@ -3163,6 +3199,7 @@
     // Initial render
     renderAlerts();
     renderV17Drawer();
+    syncFreshFutures();
     updateHeader(0, 0);
     if (window.__attacheSig) onSignal({ detail: { type: "snap", sig: window.__attacheSig } });
     else scheduleDraw();
