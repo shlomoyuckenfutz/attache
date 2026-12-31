@@ -188,3 +188,13 @@
 .pc-chip{margin-left:auto;border:1px solid var(--amb2);border-radius:4px;background:transparent;color:var(--amb);font:inherit;font-size:11px;padding:2px 8px;cursor:pointer}
 .pc-chip + .pc-chip{margin-left:0}
 .pc-chip:hover{background:var(--amb);color:#000}
+
+.tc-history{border-top:1px solid var(--ln2);margin-top:8px;padding-top:8px;min-width:0}
+.tc-history[hidden]{display:none}
+.tc-history-h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.tc-history-row{padding:6px 0;min-width:0}
+.tc-history-row+.tc-history-row{border-top:1px solid var(--ln2)}
+.tc-history-main{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:12px}
+.tc-history-main .ins{font-weight:600}
+.tc-history-time{margin-left:auto}
+@media(max-width:700px){.tc-history-time{margin-left:0}}
