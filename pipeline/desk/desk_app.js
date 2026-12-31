@@ -1882,14 +1882,80 @@
   }
 
   // ---- Right Tab 5: News & Filings ----
+  const PT_DAY_FMT = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const PT_TIME_FMT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  const PT_DATE_FMT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    month: "short",
+    day: "numeric",
+  });
+
+  function fmtNewsTimePT(iso) {
+    const ms = Date.parse(iso || "");
+    if (!Number.isFinite(ms)) return "—";
+    const d = new Date(ms);
+    const tStr = PT_TIME_FMT.format(d).toLowerCase();
+    const todayKey = PT_DAY_FMT.format(new Date());
+    const itemKey = PT_DAY_FMT.format(d);
+    if (itemKey === todayKey) return tStr;
+    return PT_DATE_FMT.format(d) + " " + tStr;
+  }
+
+  function orderNewsItems(rawItems) {
+    const list = Array.isArray(rawItems) ? rawItems : [];
+    const pinned = [];
+    const regular = [];
+    for (const it of list) {
+      if (it && it.pinned) pinned.push(it);
+      else if (it) regular.push(it);
+    }
+    return pinned.concat(regular);
+  }
+
   function renderNewsTab() {
     const nSt = REG.newsroom.status();
+    const snap = REG.newsroom.snapshot();
     const sSt = REG.secFilings.status();
+    const ordered = orderNewsItems(snap && snap.items);
+    const syncText = nSt.updatedAt ? ("Sync " + fmtNewsTimePT(nSt.updatedAt) + " PT") : nSt.label;
+
+    let listHtml = "";
+    if (!ordered.length) {
+      listHtml = '<p class="news-empty">' + esc(nSt.label) + '.</p>';
+    } else {
+      listHtml = '<div class="news-list">' + ordered.map(it => {
+        const tsLabel = fmtNewsTimePT(it.ts);
+        const pinHtml = it.pinned ? '<span class="news-pin" title="Pinned macro headline">&#9650; PIN</span>' : '';
+        const tagsHtml = (it.tags && it.tags.length)
+          ? '<span class="news-tags">' + it.tags.map(t => '<span class="news-tag nt-' + esc(t.toLowerCase()) + '">' + esc(t) + '</span>').join('') + '</span>'
+          : '';
+        return '<div class="news-row' + (it.pinned ? ' is-pinned' : '') + '">' +
+          '<span class="news-ts">' + esc(tsLabel) + '</span>' +
+          '<div class="news-body">' + pinHtml + '<span class="news-txt">' + esc(it.text) + '</span>' + tagsHtml + '</div>' +
+          '</div>';
+      }).join('') + '</div>';
+    }
+
     $("newsSlots").innerHTML =
-      '<div class="news-slot"><h3><span>Wire 1</span><span class="fc fc-delayed">' + esc(REG.newsroom.badgeLabel) + '</span></h3>' +
-      '<p>' + esc(nSt.label) + '. Headlines render under Wire 1 with no publisher names or outbound links.</p></div>' +
-      '<div class="news-slot"><h3><span>Corporate Filings &amp; Insider Reports</span><span class="fc fc-official">' + esc(REG.secFilings.badgeLabel) + '</span></h3>' +
-      '<p>' + esc(sSt.label) + '. Scheduled sync will populate Form 4, 13F, and 8-K items with direct public-record links.</p></div>';
+      '<div class="news-slot news-wire">' +
+        '<h3>' +
+          '<span class="nw-title">Wire 1 <small class="nw-meta">' + esc(ordered.length ? (ordered.length + " items · " + syncText) : syncText) + '</small></span>' +
+          '<span class="fc ' + esc(nSt.badgeCls || "fc-delayed") + '">' + esc(nSt.badge || "DELAYED") + '</span>' +
+        '</h3>' +
+        listHtml +
+      '</div>' +
+      '<div class="news-slot news-filings"><h3><span>Corporate Filings &amp; Insider Reports</span><span class="fc fc-official">' + esc(REG.secFilings.badgeLabel) + '</span></h3>' +
+      '<p>' + esc(sSt.label) + '.</p></div>';
   }
 
   // ---- Right Tab 6: Market Check ----
@@ -2056,9 +2122,26 @@
 
   function renderHeadlinesStrip() {
     const st = REG.newsroom.status();
-    $("newsBar").innerHTML =
-      '<div class="nb-row"><span>WIRE 1</span><span>—</span><span>HEADLINES</span><span>' + esc(st.label) + '</span></div>' +
-      '<div class="nb-row"><span>SEC</span><span>—</span><span>FILINGS</span><span>' + esc(REG.secFilings.status().label) + '</span></div>';
+    const snap = REG.newsroom.snapshot();
+    const ordered = orderNewsItems(snap && snap.items);
+    const bar = $("newsBar");
+    if (!bar) return;
+    if (ordered.length) {
+      const top = ordered.slice(0, 2);
+      bar.innerHTML = top.map(it => {
+        const tag = it.pinned ? "MACRO" : ((it.tags && it.tags[0]) || (st.delayed ? "DELAYED" : "WIRE 1"));
+        return '<div class="nb-row' + (it.pinned ? ' is-pinned' : '') + '">' +
+          '<span>' + esc(fmtNewsTimePT(it.ts)) + '</span>' +
+          '<span>' + esc(st.delayed ? "DELAYED" : "WIRE 1") + '</span>' +
+          '<span>' + esc(tag) + '</span>' +
+          '<span>' + esc(it.text) + '</span>' +
+          '</div>';
+      }).join("");
+    } else {
+      bar.innerHTML =
+        '<div class="nb-row"><span>WIRE 1</span><span>—</span><span>' + esc(st.badge || "DELAYED") + '</span><span>' + esc(st.label) + '</span></div>' +
+        '<div class="nb-row"><span>SEC</span><span>—</span><span>FILINGS</span><span>' + esc(REG.secFilings.status().label) + '</span></div>';
+    }
   }
 
   // ---- Navigation & Selection ----
@@ -2469,6 +2552,22 @@
     renderTape();
     renderAlertStrip();
     await selectSymbol("SPY", false);
+
+    // Live Wire 1 news feed (Hibernatable WS push + 10s HTTP fallback)
+    REG.newsroom.subscribe(() => {
+      renderHeadlinesStrip();
+      if (state.rightTab === "news") renderNewsTab();
+    });
+    const nb = $("newsBar");
+    if (nb) {
+      nb.style.cursor = "pointer";
+      nb.addEventListener("click", () => switchRightTab("news"));
+    }
+    setInterval(() => {
+      renderHeadlinesStrip();
+      if (state.rightTab === "news") renderNewsTab();
+    }, 15000);
+    REG.newsroom.connect();
 
     // Single shared WebSocket + piggybacked indicative proxy (zero extra WS)
     REG.indicativePerps.connect();

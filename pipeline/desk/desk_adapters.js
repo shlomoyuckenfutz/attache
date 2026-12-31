@@ -9,6 +9,8 @@
   const DATA_BASE = CFG.dataBase || "../terminal/d/2fc7a03231e3b043";
   const PERP_WS_MODE = CFG.perpWsMode || "proxy"; // "hold" | "proxy" | "direct" | "off"
   const RELAY_WS_URL = CFG.relayWsUrl || "wss://attache-tick.shlomoyuckenfutz.workers.dev/v1/ws";
+  const NEWS_API_URL = CFG.newsApiUrl || "https://attache-news.shlomoyuckenfutz.workers.dev/v1/news";
+  const NEWS_WS_URL = CFG.newsWsUrl || "wss://attache-news.shlomoyuckenfutz.workers.dev/v1/ws";
 
   const FEED_META = {
     official: { badge: "OFFICIAL", cls: "fc-official", dot: "official" },
@@ -581,20 +583,181 @@
     };
   }
 
-  // 5) Newsroom adapter (Wire 1 — no publisher names or outbound links)
+  // 5) Newsroom adapter (Wire 1 — live push over WebSocket + HTTP fallback poll)
   function createNewsroomAdapter() {
     const em = makeEmitter();
+    const STALE_MS = 10 * 60 * 1000;
+    const POLL_FALLBACK_MS = 10 * 1000;
+    const POLL_BACKSTOP_MS = 30 * 1000;
+    const MAX_ITEMS = 150;
+
+    let items = [];
+    let updatedAt = null;
+    let ws = null;
+    let wsOpen = false;
+    let pollFailed = false;
+    let closed = false;
+    let reconnectTimer = null;
+    let pollTimer = null;
+    let pingTimer = null;
+    let backoffMs = 2000;
+
+    function mergeItems(incoming, replaceAll) {
+      if (!Array.isArray(incoming)) return;
+      const byId = new Map();
+      if (!replaceAll) {
+        for (const it of items) {
+          if (it && it.id) byId.set(String(it.id), it);
+        }
+      }
+      for (const it of incoming) {
+        if (!it || !it.id || !it.text) continue;
+        byId.set(String(it.id), {
+          id: String(it.id),
+          ts: String(it.ts || ""),
+          text: String(it.text),
+          tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
+          pinned: Boolean(it.pinned),
+        });
+      }
+      items = Array.from(byId.values())
+        .sort((a, b) => (Date.parse(b.ts) || 0) - (Date.parse(a.ts) || 0))
+        .slice(0, MAX_ITEMS);
+    }
+
+    function applyPayload(doc, replaceAll) {
+      if (!doc || typeof doc !== "object") return;
+      if (replaceAll && !doc.updated_at && items.length) return;
+      if (doc.updated_at) updatedAt = String(doc.updated_at);
+      if (Array.isArray(doc.items)) mergeItems(doc.items, replaceAll);
+      em.emit({ type: "update", updatedAt, items });
+    }
+
+    async function pollOnce() {
+      if (closed) return;
+      try {
+        const r = await fetch(NEWS_API_URL, { cache: "no-store" });
+        if (!r.ok) {
+          pollFailed = true;
+          em.emit({ type: "status" });
+          return;
+        }
+        const doc = await r.json();
+        pollFailed = false;
+        applyPayload(doc, true);
+      } catch (_e) {
+        pollFailed = true;
+        em.emit({ type: "status" });
+      }
+    }
+
+    function schedulePoll() {
+      if (pollTimer) clearTimeout(pollTimer);
+      if (closed) return;
+      const wait = wsOpen ? POLL_BACKSTOP_MS : POLL_FALLBACK_MS;
+      pollTimer = setTimeout(async () => {
+        await pollOnce();
+        schedulePoll();
+      }, wait);
+    }
+
+    function openSocket() {
+      if (closed || typeof WebSocket === "undefined") return;
+      try {
+        ws = new WebSocket(NEWS_WS_URL);
+      } catch (_e) {
+        wsOpen = false;
+        scheduleReconnect();
+        return;
+      }
+      ws.onopen = () => {
+        wsOpen = true;
+        backoffMs = 2000;
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          try { if (ws && ws.readyState === 1) ws.send("ping"); } catch (_e) {}
+        }, 25000);
+        schedulePoll();
+        em.emit({ type: "status" });
+      };
+      ws.onmessage = (ev) => {
+        if (!ev || ev.data === "pong") return;
+        try {
+          const doc = JSON.parse(ev.data);
+          if (doc && doc.type === "snapshot") applyPayload(doc, true);
+          else if (doc && doc.type === "news") applyPayload(doc, false);
+        } catch (_e) {}
+      };
+      ws.onclose = () => {
+        wsOpen = false;
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        schedulePoll();
+        em.emit({ type: "status" });
+        scheduleReconnect();
+      };
+      ws.onerror = () => {
+        try { if (ws) ws.close(); } catch (_e) {}
+      };
+    }
+
+    function scheduleReconnect() {
+      if (closed || reconnectTimer) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        openSocket();
+      }, backoffMs);
+      backoffMs = Math.min(15000, Math.round(backoffMs * 1.6));
+    }
+
+    function status() {
+      const updMs = updatedAt ? Date.parse(updatedAt) : NaN;
+      const ageMs = Number.isFinite(updMs) ? (Date.now() - updMs) : Infinity;
+      const fresh = Number.isFinite(updMs) && ageMs <= STALE_MS;
+      const healthy = fresh && (wsOpen || !pollFailed);
+      if (healthy) {
+        return {
+          active: true,
+          delayed: false,
+          badge: wsOpen ? "LIVE" : "SYNC",
+          badgeCls: "fc-partial",
+          label: wsOpen ? "Live wire" : "Live wire · 10s sync",
+          updatedAt,
+        };
+      }
+      return {
+        active: false,
+        delayed: true,
+        badge: "DELAYED",
+        badgeCls: "fc-delayed",
+        label: Number.isFinite(updMs) ? "Delayed · >10m since last update" : "Delayed · awaiting live feed",
+        updatedAt,
+      };
+    }
+
     return {
       id: "newsroom",
-      feedClass: "delayed",
+      feedClass: "partial",
       badgeLabel: "WIRE 1",
-      tooltip: "Wire 1 headlines (no publisher names or outbound links; pending scheduled sync).",
-      staleAfterMs: 600 * 1000,
+      tooltip: "Wire 1 live headlines (macro pins first, PT timestamps, no publisher names or outbound links).",
+      staleAfterMs: STALE_MS,
       subscribe: em.subscribe,
-      snapshot: () => [],
-      status: () => ({ active: false, label: "Wire 1 — headlines pending scheduled sync" }),
-      connect: () => {},
-      disconnect: () => {},
+      snapshot: () => ({ updatedAt, items: items.slice() }),
+      status,
+      connect: () => {
+        closed = false;
+        pollOnce();
+        openSocket();
+        schedulePoll();
+      },
+      disconnect: () => {
+        closed = true;
+        wsOpen = false;
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        try { if (ws) ws.close(); } catch (_e) {}
+        ws = null;
+      },
     };
   }
 
