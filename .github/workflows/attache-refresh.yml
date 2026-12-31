@@ -41,6 +41,7 @@ jobs:
       - name: Unlock
         env:
           ATTACHE_LOCK_PASSCODE: ${{ secrets.ATTACHE_LOCK_PASSCODE }}
+          ATTACHE_GATE_SECRET: ${{ secrets.ATTACHE_GATE_SECRET }}
         run: node pipeline/lock/attache_lock.js unlock
 
       - name: Install Python deps
