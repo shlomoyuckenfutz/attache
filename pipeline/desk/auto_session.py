@@ -12,6 +12,8 @@ rewrites, every run and idempotently:
   inputs/plans/weekly_blurbs.json       text for the weekly charts sections
 Optional dated hand-offs, each ignored unless dated for the target session (or still inside valid_until):
   inputs/levels_extra.json, inputs/gex_override.json, inputs/events.json, inputs/research/YYYY-MM-DD.json
+  inputs/research/plans/YYYY-MM-DD.json   Research desk plan; the Daily plan (and the Gamma Map plan column) carries its levels,
+                                          /ES paths and bias when it is dated for the target session (newer than the older hand-off if both exist)
 No trader, source or vendor names are ever written. Nothing here places orders."""
 from __future__ import annotations
 import json, math, re, sys, time, urllib.request
@@ -177,6 +179,102 @@ def merge_src(rows, tol):
         out.append((p, [d], [fl]))
     return [(p, ", ".join(ds), any(fs)) for p, ds, fs in out]
 
+
+
+def _ts(v):
+    try:
+        return datetime.fromisoformat(str(v)).timestamp()
+    except Exception:
+        return None
+
+
+def desk_plan_for(sess, legacy):
+    """Research desk plan inputs/research/plans/<session>.json for the target session, or None.
+
+    Used only when dated for this session. When the older inputs/research/<session>.json hand-off is also
+    present, the desk plan wins only if it is newer (generated_at); otherwise the older hand-off stays."""
+    p = INP / "research" / "plans" / f"{sess.isoformat()}.json"
+    doc = jload(p, None)
+    if not isinstance(doc, dict) or not isinstance(doc.get("instruments"), dict):
+        return None
+    if str(doc.get("session_date", ""))[:10] != sess.isoformat():
+        return None
+    if legacy:
+        a, b = _ts(doc.get("generated_at")), _ts((legacy or {}).get("generated_at"))
+        if b is not None and (a is None or a < b):
+            return None
+    return doc
+
+
+def _px_txt(k, x):
+    return f"{x:,.2f}" if k in ("NQ", "BTC", "GC") else (fp(x) if k == "ES" else f"{x:.2f}")
+
+
+def desk_plan_rows(doc):
+    """Daily key_levels rows from a Research desk plan (same note shape the Daily and Gamma Map already read)."""
+    rows = []
+    inst = doc.get("instruments") or {}
+    for k in ("ES", "SPX", "SPY", "NQ", "QQQ", "VIX"):
+        for it in ((inst.get(k) or {}).get("levels") or []):
+            try:
+                lo = float(it["price"])
+                hi = float(it["hi"]) if it.get("hi") not in (None, "") else None
+            except (KeyError, TypeError, ValueError):
+                continue
+            lab = _safe(str(it.get("label") or "").strip())
+            if not lab:
+                continue
+            side = str(it.get("side") or "").lower()
+            word = "pivot" if "pivot" in lab.lower() else ("support" if side.startswith("sup") else "resistance")
+            shown = _px_txt(k, lo) + (f"-{_px_txt(k, hi)}" if hi and hi != lo else "")
+            rows.append({"price": round(lo, 2), "major": bool(it.get("major", True)),
+                         "note": f"{k} {shown} {word} — {lab}.", "research_plan": True})
+    return rows
+
+
+def apply_desk_plan(plan, doc):
+    """Daily plan carries the Research desk plan: its levels are added to key_levels (duplicates within
+    0.01 kept once), and its /ES bull / bear paths and bias lead the Daily paths and bias reason."""
+    rows = desk_plan_rows(doc)
+    if not rows:
+        return plan
+    keyl = list(plan.get("key_levels") or [])
+    have = {}
+    for i, x in enumerate(keyl):
+        m = re.match(r"^(/?[A-Z]+)", str(x.get("note") or ""))
+        try:
+            have.setdefault(((m.group(1).lstrip("/") if m else ""), round(float(x.get("price")), 2)), i)
+        except (TypeError, ValueError):
+            pass
+    added = 0
+    for r in rows:
+        k = r["note"].split(" ", 1)[0]
+        if (k, r["price"]) in have:
+            # same price already listed: the Research plan's own label and major flag win
+            keyl[have[(k, r["price"])]] = r; added += 1
+            continue
+        have[(k, r["price"])] = len(keyl)
+        keyl.append(r); added += 1
+    plan["key_levels"] = keyl
+    es = (doc.get("instruments") or {}).get("ES") or {}
+    bull, bear = _safe(str(es.get("bull") or "").strip()), _safe(str(es.get("bear") or "").strip())
+    path = dict(plan.get("path") or {})
+    if bull: path["bull"] = "/ES: " + bull[0].upper() + bull[1:]
+    if bear: path["bear"] = "/ES: " + bear[0].upper() + bear[1:]
+    plan["path"] = path
+    bias_txt = _safe(str(es.get("bias") or "").strip())
+    if bias_txt:
+        b = dict(plan.get("bias") or {})
+        b["reason"] = bias_txt + " " + str(b.get("reason") or "")
+        plan["bias"] = b
+        plan["overnight_bias"] = b["reason"]
+    lss = dict(plan.get("long_story_short") or {})
+    if bull: lss["bullish"] = path["bull"]
+    if bear: lss["bearish"] = path["bear"]
+    if bias_txt: lss["context"] = str(lss.get("context") or "") + " " + bias_txt
+    plan["long_story_short"] = lss
+    plan["research_plan"] = {"session_date": doc.get("session_date"), "generated_at": doc.get("generated_at"), "levels_added": added}
+    return plan
 
 def main():
     now = datetime.now(PT)
@@ -425,6 +523,10 @@ def main():
                                  "levels": "ES above: " + " / ".join(fp(p) for p, _ in LV["ES"]["above"]) + "; below: " + " / ".join(fp(p) for p, _ in LV["ES"]["below"]) + ".",
                                  "bearish": bear_p, "bullish": bull_p, "general": neutral_p},
             "generated_by": "auto_session.py"}
+    _legacy = jload(INP / "research" / f"{sess.isoformat()}.json", None)
+    _desk = desk_plan_for(sess, _legacy if isinstance(_legacy, dict) else None)
+    if _desk:
+        plan = apply_desk_plan(plan, _desk)
     jsave(INP / "plan.json", plan)
 
     ad = jload(INP / "plans" / "addenda.json", {"schema": 1}) or {"schema": 1}
