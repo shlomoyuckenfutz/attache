@@ -703,7 +703,7 @@ def build_topics(*, sess, ref, refname, asof, c_es, settle, cl, rd, ext, LV, ups
     if oh.get("SPY") and oh.get("QQQ"):
         s0, q0 = oh["SPY"][0], oh["QQQ"][0]
         add("flow", "ORB status", f"{dlab(date.fromisoformat(orb['asof'])) if orb.get('asof') else D} first hour: SPY {s0['L']:.2f}–{s0['H']:.2f}, QQQ {q0['L']:.2f}–{q0['H']:.2f}. Closes SPY {cl['SPY']:.2f}, QQQ {cl['QQQ']:.2f} "
-            f"({'above' if cl['SPY'] > s0['H'] else 'below' if cl['SPY'] < s0['L'] else 'inside'} / {'above' if cl['QQQ'] > q0['H'] else 'below' if cl['QQQ'] < q0['L'] else 'inside'} the first-hour range). Monday's 15-minute range builds from 6:30 AM PT.", "ORB",
+            f"({'above' if cl['SPY'] > s0['H'] else 'below' if cl['SPY'] < s0['L'] else 'inside'} / {'above' if cl['QQQ'] > q0['H'] else 'below' if cl['QQQ'] < q0['L'] else 'inside'} the first-hour range). {DAYN[sess.weekday()]}'s 15-minute range builds from 6:30 AM PT.", "ORB",
             "fresh" if orb.get("asof") == ref.isoformat() else "quiet")
 
     # ---- MACRO
