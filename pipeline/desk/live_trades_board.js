@@ -494,9 +494,154 @@ function tradeTab(t){
 }
 var TAB_LABEL = { SPX: 'SPX', SPY: 'SPY', QQQ: 'QQQ', MNQ: '/MNQ', MES: '/MES' };
 var TABS = ['SPX', 'SPY', 'QQQ', 'MNQ', 'MES'];
-/* cc_bars_full symbols: MES bars are the /ES continuous 1-minute bars (same index price as /MES);
-   MNQ bars are the /NQ continuous 1-minute bars. No SPX 1-minute bars exist on the site. */
-var TAB_BARS = { MES: 'ES', MNQ: 'NQ', SPY: 'SPY', QQQ: 'QQQ', SPX: null };
+/* Futures bars: MES uses /ES and MNQ uses /NQ continuous 1-minute bars. */
+var TAB_BARS = { MES: 'ES', MNQ: 'NQ', SPY: 'SPY', QQQ: 'QQQ', SPX: 'SPX' };
+var eqData = { SPX: {}, SPY: {}, QQQ: {} };
+function isEqTab(tab){ return tab === 'SPX' || tab === 'SPY' || tab === 'QQQ'; }
+function eqNumber(v){
+  if (typeof v !== 'number' && typeof v !== 'string') return null;
+  if (typeof v === 'string' && !v.trim()) return null;
+  var n = Number(v); return isFinite(n) ? n : null;
+}
+function eqTime(v){
+  if (typeof v === 'number') {
+    if (!isFinite(v) || v <= 0) return null;
+    v = v < 1e12 ? v * 1000 : v;
+    return isFinite(new Date(v).getTime()) ? v : null;
+  }
+  if (typeof v !== 'string' || !v.trim()) return null;
+  var t = parseTsMs(v.trim());
+  return t !== null && isFinite(t) && isFinite(new Date(t).getTime()) ? t : null;
+}
+function eqRth(t){
+  if (!t) return false;
+  var p = ptParts(t);
+  return p.wd >= 1 && p.wd <= 5 && !HOL[p.iso] && p.mins >= 390 && p.mins < 780;
+}
+function eqQuote(tab, d){
+  d = d || state.data;
+  var q = d && d.quotes && typeof d.quotes === 'object' ? d.quotes[tab] : null;
+  if (!q || typeof q !== 'object') return null;
+  var p = eqNumber(q.price); if (p === null || p <= 0) return null;
+  var t = eqTime(q.quote_ts_pt);
+  if (t === null) t = eqTime(q.quote_ts_utc);
+  var now = Date.now();
+  var fresh = !!(t && q.stale !== true && eqRth(now) && eqRth(t) && t <= now + 60000 && now - t <= 20 * 60000);
+  return { p: p, t: t, fresh: fresh, src: 'board' };
+}
+function normalizeEqBars(rows){
+  var byTime = new Map();
+  rows.forEach(function(r){
+    if (!r || typeof r !== 'object') return;
+    var a = Array.isArray(r) ? r : [r.t != null ? r.t : r.time, r.o != null ? r.o : r.open, r.h != null ? r.h : r.high, r.l != null ? r.l : r.low, r.c != null ? r.c : r.close];
+    var t = eqTime(a[0]), o = eqNumber(a[1]), h = eqNumber(a[2]), l = eqNumber(a[3]), c = eqNumber(a[4]);
+    if (t === null || o === null || h === null || l === null || c === null || o <= 0 || h <= 0 || l <= 0 || c <= 0) return;
+    if (h < Math.max(o, c, l) || l > Math.min(o, c, h)) return;
+    byTime.set(t, [t, o, h, l, c]);
+  });
+  return Array.from(byTime.values()).sort(function(a, b){ return a[0] - b[0]; });
+}
+function loadEqBars(tab){
+  if (!isEqTab(tab) || document.hidden) return;
+  var st = eqData[tab], now = Date.now();
+  if (st.busy || (st.at && now - st.at < 45000)) return;
+  st.busy = true; st.at = now;
+  var ac = ('AbortController' in window) ? new AbortController() : null;
+  var to = setTimeout(function(){ if (ac) ac.abort(); }, TIMEOUT);
+  fetch(FEED.base + '/public/bars?sym=' + encodeURIComponent(tab) + '&tf=1m', { cache: 'no-store', signal: ac ? ac.signal : undefined })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(j){
+      if (!j || j.ok === false || (j.tf && j.tf !== '1m')) throw 0;
+      var sd = j.symbols && j.symbols[tab];
+      var rows = sd && Array.isArray(sd.bars) ? sd.bars : (j.sym === tab && Array.isArray(j.bars) ? j.bars : null);
+      if (!rows) throw 0;
+      var all = normalizeEqBars(rows);
+      var rth = all.filter(function(r){ return eqRth(r[0]); });
+      st.bars = rth.length ? rth : all;
+      st.regular = !!rth.length;
+    })
+    .catch(function(){ /* Keep the last chart data through a temporary connection problem. */ })
+    .then(function(){ clearTimeout(to); st.busy = false; scheduleDraw(); });
+}
+function mergeEqQuote(tab, bars, mk){
+  var st = eqData[tab];
+  var ticks = st.ticks || (st.ticks = []);
+  if (mk && mk.src === 'board' && mk.fresh && eqRth(mk.t)) {
+    var minute = Math.floor(mk.t / 60000) * 60000, last = ticks[ticks.length - 1];
+    if (!st.lastTick || mk.t >= st.lastTick) {
+      if (last && last.t === minute) {
+        last.c = mk.p; last.h = Math.max(last.h, mk.p); last.l = Math.min(last.l, mk.p);
+      } else if (!last || minute > last.t) {
+        ticks.push({ t: minute, o: mk.p, h: mk.p, l: mk.p, c: mk.p });
+      }
+      st.lastTick = mk.t;
+    }
+    while (ticks.length > 500) ticks.shift();
+  }
+  ticks.forEach(function(tb){
+    var lb = bars[bars.length - 1];
+    if (tb.t === lb.t) {
+      lb.c = tb.c; lb.h = Math.max(lb.h, tb.h); lb.l = Math.min(lb.l, tb.l);
+    } else if (tb.t > lb.t) {
+      bars.push({ t: tb.t, o: tb.o, h: tb.h, l: tb.l, c: tb.c, liveBar: true });
+    }
+  });
+  if (!st.regular && bars.length && eqRth(bars[bars.length - 1].t)) return bars.filter(function(b){ return eqRth(b.t); });
+  return bars;
+}
+function eqLevels(pos, d){
+  var levels = tpLevels(pos, d);
+  if (!levels.length) {
+    var e = eqNumber(pos.entry_price), dir = dirOf(pos);
+    var targets = Array.isArray(pos.underlying_targets) ? pos.underlying_targets : Array.isArray(pos.targets) ? pos.targets : [];
+    targets.forEach(function(v, i){
+      var p = eqNumber(v && typeof v === 'object' ? (v.price != null ? v.price : v.p) : v);
+      if (p !== null && e !== null) levels.push({ name: 'T' + (i + 1), p: p, pts: Math.abs(p - e), hit: Array.isArray(pos.tp_hits) && pos.tp_hits.map(String).indexOf('tp' + (i + 1)) >= 0 });
+    });
+    var tg = pos.targets && typeof pos.targets === 'object' ? pos.targets : {};
+    if (!levels.length && e !== null) {
+      [pos.underlying_target_price, pos.target_price, tg.first_target, tg.next_level].some(function(v){
+        var p = eqNumber(v);
+        if (p !== null && (p - e) * dir > 0) { levels.push({ name: 'T1', p: p, pts: Math.abs(p - e), hit: false }); return true; }
+        return false;
+      });
+    }
+  }
+  return levels;
+}
+function eqOptionChart(pos, bars, d){
+  var levels = eqLevels(pos, d);
+  if (!isOptionTrade(pos)) return { pos: pos, levels: levels };
+  var ref = bars[bars.length - 1].c;
+  function underlying(v){ var n = eqNumber(v); return n !== null && n > ref * 0.5 && n < ref * 1.5 ? n : null; }
+  function first(fields){
+    for (var i = 0; i < fields.length; i++) { var n = underlying(pos[fields[i]]); if (n !== null) return n; }
+    return null;
+  }
+  var explicit = first(['underlying_entry', 'underlying_entry_price', 'entry_underlying']);
+  if (explicit === null && underlying(pos.entry_price) !== null) {
+    var copy0 = Object.assign({}, pos, { eqChartOption: true, stop_price: underlying(pos.stop_price) });
+    return { pos: copy0, levels: levels.filter(function(l){ return underlying(l.p) !== null; }) };
+  }
+  /* Contract premiums cannot be plotted on the underlying price scale. */
+  var opened = parseTsMs(pos.opened_ts_pt), at = bars[0];
+  if (opened) for (var i = 0; i < bars.length; i++) { if (bars[i].t <= opened) at = bars[i]; else break; }
+  var copy = Object.assign({}, pos, { eqChartOption: true });
+  copy.entry_price = explicit !== null ? explicit : at.o;
+  copy.stop_price = first(['underlying_stop', 'underlying_stop_price']);
+  if (copy.stop_price === null && explicit !== null) copy.stop_price = underlying(pos.stop_price);
+  var out = [];
+  var targets = Array.isArray(pos.underlying_targets) ? pos.underlying_targets : [];
+  targets.forEach(function(v, i){
+    var p = underlying(v && typeof v === 'object' ? (v.price != null ? v.price : v.p) : v);
+    if (p !== null) out.push({ name: 'T' + (i + 1), p: p, pts: Math.abs(p - copy.entry_price), hit: false });
+  });
+  if (!out.length) {
+    var p = first(['underlying_target_price']);
+    if (p !== null) out.push({ name: 'T1', p: p, pts: Math.abs(p - copy.entry_price), hit: false });
+  }
+  return { pos: copy, levels: out };
+}
 var TAB_QUOTE = { MES: '/MES', MNQ: '/MNQ', SPY: 'SPY', QQQ: 'QQQ', SPX: 'SPX' };
 
 function fmtDur(ms){
@@ -542,7 +687,7 @@ function liveMarkFresh(m, sym){
   return !quoteStale(sym, { quote_ts_utc: new Date(m.t).toISOString(), stale: m.stale });
 }
 function isOptionTrade(t){
-  return !!(t.option_symbol || (state.data && list(state.data.options_active_trades).indexOf(t) >= 0));
+  return !!(t.eqChartOption || t.option_symbol || (state.data && list(state.data.options_active_trades).indexOf(t) >= 0));
 }
 function priceFor(tab, d){
   var m = live.marks[tab];
@@ -745,6 +890,7 @@ function lastClosedFor(tab, d){
   return best;
 }
 function barsFor(tab){
+  if (isEqTab(tab)) return Array.isArray(eqData[tab].bars) ? eqData[tab] : null;
   var key = TAB_BARS[tab];
   if (!key || !live.bars || !live.bars.symbols || !live.bars.symbols[key]) return null;
   var sd = live.bars.symbols[key];
@@ -764,6 +910,10 @@ function chartBars(tab){
 }
 function barsFresh(tab, bars){
   if (!bars.length) return false;
+  if (isEqTab(tab)) {
+    var lastEq = bars[bars.length - 1].t;
+    return eqRth(Date.now()) && eqRth(lastEq) && Date.now() - lastEq <= 20 * 60000;
+  }
   var last = bars[bars.length - 1].t;
   return !quoteStale(TAB_QUOTE[tab], { quote_ts_utc: new Date(last + 60000).toISOString() });
 }
@@ -784,6 +934,7 @@ function drawChart(){
   var host = document.getElementById('ltb-chart'); if (!host) return;
   var cv = host.querySelector('canvas'); if (!cv) return;
   var d = state.data, tab = selectedTab || 'MES';
+  if (selectedTab && isEqTab(tab)) loadEqBars(tab);
   syncChartTabs(host, tab);
   var W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -801,12 +952,20 @@ function drawChart(){
       mk = { p: lastB.c, t: bt, fresh: !quoteStale(TAB_QUOTE[tab], { quote_ts_utc: new Date(bt).toISOString() }), src: 'bars' };
     }
   }
+  if (isEqTab(tab)) {
+    mk = eqQuote(tab, d);
+    if (!mk && bars.length) {
+      var eqLast = bars[bars.length - 1];
+      mk = { p: eqLast.c, t: eqLast.t, fresh: false, src: 'bars' };
+    }
+    if (pos && isOptionTrade(pos) && bars.length) pos = eqOptionChart(pos, bars, d).pos;
+  }
   var freshPx = !!(mk && mk.fresh);
   if (!bars.length) {
     msg.hidden = false;
-    var q = priceFor(tab, d);
+    var q = isEqTab(tab) ? eqQuote(tab, d) : priceFor(tab, d);
     var lm = live.marks[tab];
-    if (q && lm && lm.t && (!q.t || lm.t > q.t)) q = lm;
+    if (!isEqTab(tab) && q && lm && lm.t && (!q.t || lm.t > q.t)) q = lm;
     msg.innerHTML = q ? '<span class="tc-last">' + px(q.p) + '</span>' + (q.t ? '<span>' + esc(asOfTxt(q.t)) + '</span>' : '') : '';
     updateChartHead(host, tab, null, false);
     var emptyPx = host.querySelector('[data-tc="px"]'); if (emptyPx) emptyPx.textContent = '';
@@ -819,7 +978,8 @@ function drawChart(){
   var bFresh = barsFresh(tab, bars);
   /* Keep historical candles intact and append or update candles using each quote's own minute. */
   bars = bars.map(function(b){ return { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }; });
-  (live.tickBars[tab] || []).forEach(function(tb){
+  if (isEqTab(tab)) bars = mergeEqQuote(tab, bars, mk);
+  else (live.tickBars[tab] || []).forEach(function(tb){
     var lb = bars[bars.length - 1];
     if (tb.t === lb.t) {
       lb.c = tb.c; lb.h = Math.max(lb.h, tb.h); lb.l = Math.min(lb.l, tb.l); lb.liveBar = true;
@@ -827,7 +987,7 @@ function drawChart(){
       bars.push({ t: tb.t, o: tb.o, h: tb.h, l: tb.l, c: tb.c, liveBar: true });
     }
   });
-  if (mk && freshPx && mk.src !== 'live-marks') {
+  if (!isEqTab(tab) && mk && freshPx && mk.src !== 'live-marks') {
     var lb = bars[bars.length - 1];
     var mmn = mk.t ? Math.floor(mk.t / 60000) * 60000 : null;
     if (mmn !== null && mmn > lb.t) {
@@ -845,6 +1005,11 @@ function drawChart(){
     if (i1 - i0 < 20) i0 = Math.max(0, i1 - 20);
   } else {
     i0 = Math.max(0, n - 75);
+    if (isEqTab(tab)) {
+      var sessionDay = ptParts(bars[n - 1].t).iso;
+      while (i0 < n - 1 && ptParts(bars[i0].t).iso !== sessionDay) i0++;
+      /* A tick may start a new session before the next bars response. */
+    }
   }
   var rightPad = pos ? 5 : 2;
   var visCount = (i1 - i0 + 1) + rightPad;
@@ -855,7 +1020,7 @@ function drawChart(){
   if (live.follow) live.viewEnd = null;
   var tagLines = [];
   if (pos && mk) {
-    var tagPnl = posPnl(pos, mk);
+    var tagPnl = posPnl(isEqTab(tab) ? openByTab(d)[tab] : pos, mk);
     if (tagPnl.pts !== null) {
       if (W < 520) {
         tagLines = [tagPnl.usd !== null ? usd(tagPnl.usd, true) : pts(tagPnl.pts, true) + 'p'];
@@ -863,6 +1028,8 @@ function drawChart(){
         tagLines = [pts(tagPnl.pts, true) + ' pts'];
         if (tagPnl.usd !== null) tagLines[0] += ' · ' + usd(tagPnl.usd, true);
       }
+    } else if (isEqTab(tab) && tagPnl.usd !== null) {
+      tagLines = [usd(tagPnl.usd, true)];
     }
   }
   var padR = 64, padB = 20, padT = 8;
@@ -876,10 +1043,19 @@ function drawChart(){
   var lo = Infinity, hi = -Infinity;
   for (var i = start; i <= i1; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
   var lv = pos ? tpLevels(pos, d) : [];
+  if (pos && isEqTab(tab)) {
+    var originalPos = openByTab(d)[tab];
+    if (isOptionTrade(originalPos)) lv = eqOptionChart(originalPos, bars, d).levels;
+    else lv = eqLevels(originalPos, d);
+  }
   if (pos) {
     [num(pos.entry_price), num(pos.stop_price)].concat(lv.map(function(l){ return l.p; })).forEach(function(p){ if (p !== null) { lo = Math.min(lo, p); hi = Math.max(hi, p); } });
   }
   var closed = !pos ? lastClosedFor(tab, d) : null;
+  if (closed && isEqTab(tab) && closed.option_symbol) {
+    var closeRef = bars[n - 1].c;
+    if ([num(closed.entry_price), exitOf(closed)].some(function(v){ return v !== null && (v <= closeRef * 0.5 || v >= closeRef * 1.5); })) closed = null;
+  }
   if (closed) { [num(closed.entry_price), exitOf(closed)].forEach(function(p){ if (p !== null) { lo = Math.min(lo, p); hi = Math.max(hi, p); } }); }
   if (mk && freshPx) { lo = Math.min(lo, mk.p); hi = Math.max(hi, mk.p); }
   if (!isFinite(lo) || !isFinite(hi)) return;
@@ -1002,7 +1178,7 @@ function drawChart(){
       if (tagLines.length && plTop + plH > bottom) plTop = priceTop - plH - 1;
       var plBg = bg;
       if (tagLines.length) {
-        plBg = !freshPx ? '#3a3f47' : tagPnl.pts > 0 ? '#1f8f85' : tagPnl.pts < 0 ? '#c9433f' : '#3a3f47';
+        plBg = !freshPx ? '#3a3f47' : (tagPnl.pts !== null ? tagPnl.pts : tagPnl.usd) > 0 ? '#1f8f85' : (tagPnl.pts !== null ? tagPnl.pts : tagPnl.usd) < 0 ? '#c9433f' : '#3a3f47';
       }
       g.fillStyle = '#0d0f12';
       g.fillRect(pw + 1, priceTop - 1, W - pw - 1, priceH + 2);
@@ -1022,11 +1198,11 @@ function drawChart(){
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(priceText, bx + tw / 2, yp);
     }
   }
-  if (!bFresh) {
+  if (!bFresh && !(isEqTab(tab) && freshPx)) {
     g.fillStyle = '#857d6a'; g.textAlign = 'left'; g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace';
     g.fillText(asOfTxt(bars[n - 1].t + 60000), 6, padT + 6);
   }
-  updateChartHead(host, tab, mk, freshPx && (bFresh || (mk && mk.src === 'live-marks')));
+  updateChartHead(host, tab, mk, isEqTab(tab) ? freshPx : freshPx && (bFresh || (mk && mk.src === 'live-marks')));
 }
 function updateChartHead(host, tab, mk, fresh){
   var pxEl = host.querySelector('[data-tc="px"]'), as = host.querySelector('[data-tc="asof"]'), lv = host.querySelector('[data-tc="live"]');
@@ -1305,6 +1481,7 @@ render(); load(false);
 loadBars(); pollMarks();
 setInterval(function(){ if(!document.hidden) updateLiveDom(); }, 1000);
 setInterval(function(){ if(!document.hidden) loadBars(); }, FEED.barsPollMs);
+setInterval(function(){ if(!document.hidden && selectedTab) loadEqBars(selectedTab); }, 15000);
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) clearTimeout(live.marksTimer);
   else { live.marksOk = false; pollMarks(); }
