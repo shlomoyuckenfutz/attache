@@ -93,7 +93,7 @@
       if (t == null) t = fallbackT;
       if (t == null) return; /* no exchange time: cannot judge freshness, so never treat it as real-time */
       const cur = S[root];
-      if (cur && t < cur.t) return;
+      if (cur && !cur.invalid && t < cur.t) return;
       const changed = !cur || cur.p !== p || cur.t !== t;
       S[root] = { p, t, rx: Date.now() };
       if (changed) addCandle(root, t, p);
@@ -111,7 +111,7 @@
       for (const k of ["ticks", "quotes", "marks", "symbols", "data", "futures"]) {
         if (j[k] && typeof j[k] === "object") { src = j[k]; break; }
       }
-      const before = [S.ES && S.ES.t, S.ES && S.ES.p, S.NQ && S.NQ.t, S.NQ && S.NQ.p].join("|");
+      const before = [S.ES && S.ES.t, S.ES && S.ES.p, S.ES && !!S.ES.invalid, S.NQ && S.NQ.t, S.NQ && S.NQ.p, S.NQ && !!S.NQ.invalid].join("|");
       if (Array.isArray(src)) {
         src.forEach(r => { if (r && typeof r === "object") { const rt = rootOf(r.symbol || r.sym || r.instrument || r.root || r.key); if (rt) readOne(rt, r, topT); } });
       } else {
@@ -124,14 +124,25 @@
           }
         });
       }
+      /* The primary contract's own flags decide immediately; never keep an earlier tick LIVE after it is marked stale or fallback. */
+      if (!Array.isArray(src)) {
+        ["ES", "NQ"].forEach(rt => {
+          const keys = ["/" + rt, rt, rt.toLowerCase(), rt + "=F", "/" + (rt === "ES" ? "MES" : "MNQ")];
+          const k = keys.find(x => src[x] && typeof src[x] === "object");
+          if (!k) return;
+          const q = src[k];
+          const bad = q.stale !== false || q.fallback !== false;
+          if (S[rt] && bad) S[rt].invalid = true;
+        });
+      }
       st.lastOk = Date.now();
-      const after = [S.ES && S.ES.t, S.ES && S.ES.p, S.NQ && S.NQ.t, S.NQ && S.NQ.p].join("|");
+      const after = [S.ES && S.ES.t, S.ES && S.ES.p, S.ES && !!S.ES.invalid, S.NQ && S.NQ.t, S.NQ && S.NQ.p, S.NQ && !!S.NQ.invalid].join("|");
       emit(before !== after ? "tick" : "state");
       return true;
     }
 
     function freshRoot(rt) {
-      const v = S[rt]; if (!v) return false;
+      const v = S[rt]; if (!v || v.invalid) return false;
       const now = Date.now();
       if (!cmeOpen(now)) return false;
       if (v.t > now + 60000) return false;

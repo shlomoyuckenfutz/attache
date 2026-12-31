@@ -102,7 +102,16 @@ function stripQuoteStale(sym,q,nowMs){
   if(!q||typeof q!=='object') return true;
   if(q.stale===true||q.fallback===true) return true;
   var now=nowMs||Date.now(), p=ptParts(now);
-  if(isFutSym(sym)) return !isFutOpen(p)||quoteStale(sym,q,now);
+  if(isFutSym(sym)) {
+    if(!isFutOpen(p)) return true;
+    var RT=window.AttacheFuturesRT;
+    var fs=String(sym||'').trim().toUpperCase().replace('=F','');
+    if(RT&&RT.rootOf(fs)){
+      var ft=parseTsMs(q.quote_ts_utc||q.quote_ts_pt);
+      return !RT.cmeOpen(now)||ft===null||q.stale!==false||q.fallback!==false||ft>now+60000||now-ft>20000;
+    }
+    return quoteStale(sym,q,now);
+  }
   var ts=parseTsMs(q.quote_ts_utc||q.quote_ts_pt);
   if(ts===null) return true;
   var tp=ptParts(ts), age=now-ts;
@@ -721,6 +730,12 @@ function rtFor(tab){
   return v && v.fresh ? v : null;
 }
 function priceFor(tab, d){
+  var m=priceForBase(tab,d);
+  /* Futures show LIVE only from a fresh shared real-time tick. */
+  if(m&&window.AttacheFuturesRT&&(tab==='MES'||tab==='MNQ')&&m.src!=='rt') m.fresh=false;
+  return m;
+}
+function priceForBase(tab, d){
   var rt = rtFor(tab);
   if (rt) return { p: rt.p, t: rt.t, fresh: true, src: 'rt' };
   var m = live.marks[tab];
@@ -735,6 +750,11 @@ function priceFor(tab, d){
   return null;
 }
 function tradeMark(t, d){
+  var m=tradeMarkBase(t,d), tab=tradeTab(t);
+  if(m&&window.AttacheFuturesRT&&!isOptionTrade(t)&&(tab==='MES'||tab==='MNQ')&&m.src!=='rt') m.fresh=false;
+  return m;
+}
+function tradeMarkBase(t, d){
   var tab = tradeTab(t);
   var opt = isOptionTrade(t);
   var rtm = !opt && tab ? rtFor(tab) : null;

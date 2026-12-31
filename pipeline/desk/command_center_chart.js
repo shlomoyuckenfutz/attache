@@ -1324,11 +1324,52 @@
       return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     }
 
+    function futuresStatusApplies() {
+      return !!window.AttacheFuturesRT && (active === "ES" || active === "NQ");
+    }
+    function futuresChartLive() {
+      const v = futuresStatusApplies() ? window.AttacheFuturesRT.get(active) : null;
+      return !!(v && v.fresh && !state[active].isInd && state[active].last === v.p);
+    }
+    function futuresAsOf(ms) {
+      if (!num(ms) || !isFinite(ms)) return "";
+      const opt = { timeZone: "America/Los_Angeles" };
+      const d = new Date(ms);
+      const day = x => x.toLocaleDateString("en-CA", opt);
+      const prefix = day(d) === day(new Date()) ? "" : d.toLocaleDateString("en-US", { ...opt, month: "numeric", day: "numeric" }) + " ";
+      return "as of " + prefix + d.toLocaleTimeString("en-US", { ...opt, hour: "numeric", minute: "2-digit" }) + " PT";
+    }
     function updateCountdown() {
       if (!elLive || !elCd) return;
       const st = state[active], b = st.base;
-      const showLive = !!((liveSig || b.h24) && !st.isLast && st.livePx);
-      elLive.hidden = !showLive;
+      let showLive = !!((liveSig || b.h24) && !st.isLast && st.livePx);
+      const liveTxt = elLive.querySelector("[data-lc='livetxt']"), dot = elLive.querySelector("i");
+      let muted = false, label = "LIVE";
+      if (futuresStatusApplies()) {
+        showLive = futuresChartLive();
+        if (!showLive) {
+          const rt = window.AttacheFuturesRT.get(active);
+          const last = st.candles && st.candles[st.candles.length - 1];
+          let ts = num(st.lastTickT) ? st.lastTickT : (last ? last.t : null);
+          if (st.isInd && last && last.ind && !num(st.lastTickT)) ts = last.t;
+          if (!st.isInd && rt && rt.p === st.last) ts = rt.t;
+          label = futuresAsOf(ts);
+          muted = !!label;
+        }
+      }
+      if (liveTxt && liveTxt.textContent !== label) liveTxt.textContent = label;
+      if (dot) dot.style.display = muted ? "none" : "";
+      elLive.style.color = muted ? "#8a93a6" : "";
+      elLive.style.fontWeight = muted ? "400" : "";
+      elLive.style.letterSpacing = muted ? "normal" : "";
+      if (futuresStatusApplies()) {
+        const key = active + ":" + (showLive ? "live" : "asof");
+        if (root.getAttribute("data-fut-status") !== key) {
+          root.setAttribute("data-fut-status", key);
+          if (typeof scheduleDraw === "function") scheduleDraw();
+        }
+      }
+      elLive.hidden = !(showLive || muted);
       if (showLive && v17State.barClose) {
         const now = Date.now();
         const timeClose = (Math.floor(now / BAR_MS) + 1) * BAR_MS;
@@ -1351,7 +1392,7 @@
       const px = st.last;
       if (elPx) {
         elPx.textContent = num(px) ? fmt(px, b.dec) : "—";
-        if (pxDir && !st.isLast) pulseEl(elPx, pxDir);
+        if (pxDir && !st.isLast && (!futuresStatusApplies() || futuresChartLive())) pulseEl(elPx, pxDir);
         else elPx.classList.remove("lc-fu", "lc-fd");
       }
       if (elLast) {
@@ -2277,7 +2318,7 @@
         g.lineWidth = 1;
         g.beginPath(); g.moveTo(left, ly); g.lineTo(right, ly); g.stroke();
         g.setLineDash([]);
-        tags.push({ y: ly, tag: st.isInd ? "INDICATIVE" : (st.isLast ? "LAST" : "LIVE"), price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
+        tags.push({ y: ly, tag: st.isInd ? "INDICATIVE" : (st.isLast || (futuresStatusApplies() && !futuresChartLive()) ? "LAST" : "LIVE"), price: fmt(st.last, b.dec), color: pillBg, kind: "price", prio: 100 });
       }
 
       // Collision-free right-axis HUD pills (clean spacing; folds dim MINOR/1m200 pills when tight in Key levels mode)
