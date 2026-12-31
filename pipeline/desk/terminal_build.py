@@ -35,6 +35,7 @@ SYMS = CATALOG
 
 import name_guard as NG  # private vendor list
 import live_conv  # noqa: E402  one SPY/SPX/ES converter for every page
+import futures_fallback as ff  # noqa: E402
 SCRUB = re.compile(r"(?i)" + NG.extra("terminal_scrub") + r"|fred\b|\biex\b|free[ _]?feed|free read|paper|\berror\b|orb ?(5|30)\b")
 
 
@@ -482,6 +483,12 @@ def main():
     feed_of = {k: s for k, s, *_ in SYMS if s}
     daily_raw = batch(list(feed_of.values()), "2y", "1d")
     intra_raw = batch([feed_of[k] for k in INTRADAY if k in feed_of], "5d", "5m")
+    for _fsym in ("ES=F", "NQ=F"):
+        _cur = intra_raw.get(_fsym) or []
+        if not _cur or ff.is_futures_stale(_cur[-1][0], now_sec=gen):
+            _alt = ff.fetch_5m_bars_sec(_fsym, now_ms=gen * 1000)
+            if _alt and (not _cur or _alt[-1][0] > _cur[-1][0]):
+                intra_raw[_fsym] = _alt
 
     H = {}  # key -> [(date, close, volume)]
     quotes, meta, dropped = {}, [], []
@@ -538,9 +545,13 @@ def main():
         q = quotes.get(m["k"])
         if q:
             fresh[m["clock"]] = max(fresh.get(m["clock"], 0), q["ts"])
+    fut_keys = {k for k, sym, *_ in SYMS if sym and sym.endswith("=F")}
     for m in meta:
         q = quotes.get(m["k"])
         if not q:
+            continue
+        if m["k"] in fut_keys:
+            q["stale"] = ff.is_futures_stale(q["ts"], now_sec=gen)
             continue
         ref = fresh.get(m["clock"], q["ts"]) if m["clock"] not in ("daily", "world") else q["ts"]
         lim = 4 * 86400 if m["clock"] == "world" else 30 * 3600

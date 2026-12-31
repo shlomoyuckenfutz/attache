@@ -18,6 +18,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 DESK = Path(__file__).resolve().parent
+if str(DESK) not in sys.path:
+    sys.path.insert(0, str(DESK))
+import futures_fallback as ff
 ROOT = DESK.parent.parent
 PT = ZoneInfo("America/Los_Angeles")
 SCHEMA = "attache.cc_bars_full.v1"
@@ -336,9 +339,10 @@ def load_prior(out):
         return {}
 
 
-def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
+def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None, fetch_fut_fallback=None):
     now_ms = now_ms or int(time.time() * 1000)
     fetch_1m = fetch_1m or (lambda s: frame_rows(_download(s, "5d", "1m")))
+    fetch_fut_fallback = fetch_fut_fallback or (lambda s: ff.fetch_1m_rows(s, now_ms=now_ms))
     fetch_relay = fetch_relay or relay_hourly
     fetch_atr = fetch_atr or daily_atr
     prior = load_prior(out)
@@ -354,6 +358,15 @@ def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
                 rows, src = fetch_1m(feed), "pull"
         except Exception as e:
             rows, src = [], "fail:" + type(e).__name__
+        if fut and feed in ff.SYMBOLS:
+            last_s = (rows[-1][0] / 1000) if rows else None
+            if not rows or ff.is_futures_stale(last_s, now_ms / 1000):
+                try:
+                    alt = clean_rows(fetch_fut_fallback(feed))
+                except Exception:
+                    alt = []
+                if alt and (not rows or alt[-1][0] > rows[-1][0]):
+                    rows, src = alt, "fallback"
         win = futures_window(rows) if fut else equity_window(rows)
         scrubbed = ""
         if not fut:  # equities: scrub stray extended-hours prints from fresh pulls
@@ -373,6 +386,10 @@ def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
                 ent["atr_d"] = a
             elif isinstance(prior_syms.get(key), dict) and prior_syms[key].get("atr_d"):
                 ent["atr_d"] = prior_syms[key]["atr_d"]
+            ent["last_bar_ms"] = win[-1][0]
+            ent["last_bar_pt"] = pt_str(win[-1][0])
+            if fut:
+                ent["stale"] = ff.is_futures_stale(win[-1][0] / 1000, now_ms / 1000)
             ent["bars"] = win
             symbols[key] = ent
             notes[key] = f"{src} {len(win)}{scrubbed}"
@@ -384,6 +401,9 @@ def build(out, now_ms=None, fetch_1m=None, fetch_relay=None, fetch_atr=None):
                 if rep or drp:
                     kept = dict(kept, bars=kb)
                 scrubbed = scrub_note(rep, drp)
+            if fut and isinstance(kept.get("bars"), list) and kept["bars"]:
+                lt_ms = kept["bars"][-1][0]
+                kept = dict(kept, last_bar_ms=lt_ms, last_bar_pt=pt_str(lt_ms), stale=ff.is_futures_stale(lt_ms / 1000, now_ms / 1000))
             symbols[key] = kept
             notes[key] = f"{src} kept-prior{scrubbed}"
         else:

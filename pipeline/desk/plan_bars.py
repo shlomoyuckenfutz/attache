@@ -13,6 +13,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 DESK = Path(__file__).resolve().parent
+if str(DESK) not in sys.path:
+    sys.path.insert(0, str(DESK))
+import futures_fallback as ff
 OUT = DESK / "es_levels" / "plan_bars.json"
 PT = ZoneInfo("America/Los_Angeles")
 SYMS = {"ES": ("ES=F", "fut"), "NQ": ("NQ=F", "fut"), "VIX": ("^VIX", "rth"), "GC": ("GC=F", "fut"), "BTC": ("BTC-USD", "24h")}
@@ -91,6 +94,35 @@ def _pull(sym, interval):
     return [(t.to_pydatetime(), float(a), float(b), float(z)) for t, a, b, z in zip(idx, h.values, l.values, c.values)]
 
 
+def _cache_rows(key, rows):
+    """Best effort: store [t_ms, o, h, l, c, v] rows for key in FULL_CACHE. Never raises."""
+    try:
+        if not rows:
+            return
+        try:
+            cache = json.loads(FULL_CACHE.read_text(encoding="utf-8"))
+            if not isinstance(cache, dict):
+                cache = {}
+        except Exception:
+            cache = {}
+        cache.setdefault("symbols", {})[key] = rows
+        cache["saved_ms"] = int(datetime.now(PT).timestamp() * 1000)
+        tmp = FULL_CACHE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cache, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, FULL_CACHE)
+    except Exception:
+        pass
+
+
+def _pull_fallback(sym):
+    rows = ff.fetch_1m_rows(sym)
+    if not rows:
+        return []
+    if sym in FULL_SYMS:
+        _cache_rows(FULL_SYMS[sym], rows)
+    return [(datetime.fromtimestamp(r[0] / 1000, PT), float(r[2]), float(r[3]), float(r[4])) for r in rows]
+
+
 def _cache_full(key, d, idx):
     """Best effort: store [t_ms, o, h, l, c, v] rows (real volume, 0 when missing) for key in FULL_CACHE. Never raises."""
     try:
@@ -137,8 +169,17 @@ def fetch():
                 new = None
             if new:
                 break
+        if kind == "fut" and sym in ff.SYMBOLS and (not new or ff.is_futures_stale(new.get("last_t"))):
+            try:
+                alt = session(kind, _pull_fallback(sym), 1)
+            except Exception:
+                alt = None
+            if alt and (not new or alt.get("last_t", 0) > new.get("last_t", 0)):
+                new = alt
         m = merge(old.get(k), new)
         if m:
+            if kind == "fut":
+                m = dict(m, stale=ff.is_futures_stale(m.get("last_t")), asof_pt=ff.pt_label(m.get("last_t")))
             out[k] = m
     if out != old:
         out["generated_at"] = int(datetime.now(PT).timestamp())

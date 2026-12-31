@@ -6,34 +6,63 @@ from pathlib import Path
 from datetime import datetime
 import numpy as np, pandas as pd, qlib as yf
 HERE = Path(__file__).resolve().parent
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import futures_fallback as ff
 LEVELS_A = HERE.parent / "xnews/levels_a/levels_a.json"
 PINS = HERE / "manual_overrides.json"
 OUT = HERE / "es_conversions.json"
 SYMS = ["ES=F", "SPY"]
 
 def _fa_5m(sym):
-    """Fallback: public free feed v8 chart API (5m, 5d, prepost)."""
+    """Fallback: public free feed v8 chart API (5m, 5d, prepost). Crash-safe on empty/timestamp-less responses."""
     import requests
-    r = requests.get(f"https://2d45ab.feed.invalid/v8/finance/chart/{sym}",
-                     params={"range": "5d", "interval": "5m", "includePrePost": "true"},
-                     headers={"User-Agent": "Mozilla/5.0"}, timeout=20).json()["chart"]["result"][0]
-    idx = pd.to_datetime(r["timestamp"], unit="s", utc=True)
-    return pd.Series(r["indicators"]["quote"][0]["close"], index=idx, dtype="float64")
+    try:
+        resp = requests.get(f"https://2d45ab.feed.invalid/v8/finance/chart/{sym}",
+                            params={"range": "5d", "interval": "5m", "includePrePost": "true"},
+                            headers={"User-Agent": "Mozilla/5.0"}, timeout=20).json()
+    except Exception:
+        return pd.Series(dtype="float64")
+    pairs = ff.parse_chart_v8_closes(resp)
+    if not pairs:
+        return pd.Series(dtype="float64")
+    idx = pd.to_datetime([t for t, _ in pairs], unit="s", utc=True)
+    return pd.Series([c for _, c in pairs], index=idx, dtype="float64")
+
+
+def _es_alt_5m():
+    """Continuous front-month futures 5m close series fallback."""
+    df = ff.fetch_5m_df("ES=F")
+    if df is None or df.empty or "Close" not in df:
+        return pd.Series(dtype="float64")
+    return df["Close"].astype("float64")
 
 def _frame():
     import time, tempfile
     try: yf.set_tz_cache_location(tempfile.mkdtemp(prefix="yfc_"))  # avoid shared sqlite 'database is locked'
     except Exception: pass
+    df, feed = None, None
     for attempt in range(3):
         try:
-            df = yf.download(SYMS, period="5d", interval="5m", progress=False, auto_adjust=False, prepost=True, threads=False)["Close"]
-            if not df.empty and df["SPY"].notna().any() and df["ES=F"].notna().any():
-                return df, "qlib"
+            d = yf.download(SYMS, period="5d", interval="5m", progress=False, auto_adjust=False, prepost=True, threads=False)["Close"]
+            if not d.empty and d["SPY"].notna().any() and d["ES=F"].notna().any():
+                df, feed = d, "qlib"
+                break
         except Exception as e:
             print(f"convert_es: qlib attempt {attempt+1} failed: {e}", file=sys.stderr)
         time.sleep(3 * (attempt + 1))
-    print("convert_es: qlib empty after retries -> chart API fallback", file=sys.stderr)
-    return pd.DataFrame({s: _fa_5m(s) for s in SYMS}), "chart_api"
+    if df is None:
+        print("convert_es: qlib empty after retries -> chart API fallback", file=sys.stderr)
+        df, feed = pd.DataFrame({s: _fa_5m(s) for s in SYMS}), "chart_api"
+    es_ok = "ES=F" in df and df["ES=F"].dropna().size > 0
+    es_stale = (not es_ok) or ff.is_futures_stale(df["ES=F"].dropna().index[-1].timestamp())
+    if es_stale:
+        alt = _es_alt_5m()
+        if not alt.empty:
+            spy_s = df["SPY"].dropna() if "SPY" in df else _fa_5m("SPY")
+            df = pd.DataFrame({"ES=F": alt, "SPY": spy_s})
+            feed = "futures_fallback"
+    return df, feed
 
 def sync_prices():
     df, feed = _frame()
@@ -42,14 +71,25 @@ def sync_prices():
     d = df[df.index.date == day]
     cut = d[d.index.strftime("%H:%M") <= "15:55"].dropna(subset=["SPY", "ES=F"])
     if cut.empty:
-        raise SystemExit("convert_es: no synchronized SPY/ES 5m bar; refusing to write stale converts")
+        raise RuntimeError("convert_es: no synchronized SPY/ES 5m bar")
     row = cut.iloc[-1]  # bar 15:55-16:00 -> close = 16:00 ET print
     ts = row.name + pd.Timedelta(minutes=5)
     p = {s: float(row[s]) for s in SYMS if pd.notna(row[s])}
     return ts, p, feed
 
 def main():
-    ts, p, feed = sync_prices()
+    try:
+        ts, p, feed = sync_prices()
+    except Exception as e:
+        print(f"convert_es: {e}; keeping last good output marked stale", file=sys.stderr)
+        if OUT.exists():
+            try:
+                prev = json.loads(OUT.read_text(encoding="utf-8"))
+                prev["stale"] = True
+                OUT.write_text(json.dumps(prev, indent=1), encoding="utf-8")
+            except Exception:
+                pass
+        return
     es, spy = p["ES=F"], p["SPY"]
     k = spy / es
     def conv(L):

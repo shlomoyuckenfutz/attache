@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """OVERNIGHT board fetch (paper/research only). Free delayed data via the desk's existing qlib feed.
 Writes es_levels/overnight.json. Source names must never reach the public page."""
-import json, warnings, math
+import json, sys, warnings, math
 from pathlib import Path
 from datetime import datetime, timedelta
 import pandas as pd, qlib as yf
 warnings.filterwarnings("ignore")
-HERE = Path(__file__).resolve().parent; ET = "America/New_York"
+HERE = Path(__file__).resolve().parent; ET = "America/New_York"; PT = "America/Los_Angeles"
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import futures_fallback as ff
 # (label, code, symbol or None, status)  status: LIVE | PROXY:<note> | NA
 BOARD = [
  ("INDICES", [("S&P 500","ES","ES=F","LIVE"),("Nasdaq 100","NQ","NQ=F","LIVE"),("DJIA","YM","YM=F","LIVE"),("Russell 2000","RTY","RTY=F","LIVE"),
@@ -76,11 +79,15 @@ def one(sym, df):
     last = float(cur.Close.iloc[-1]); pc = float(prev.Close.iloc[-1]); hi = float(cur.High.max()); lo = float(cur.Low.min())
     hi = max(hi, last); lo = min(lo, last); rng = hi - lo
     flag = "HI" if rng > 0 and hi - last <= 0.03*rng else "LO" if rng > 0 and last - lo <= 0.03*rng else ""
-    stale = (pd.Timestamp.now(tz=ET) - last_t) > timedelta(days=4)
+    ts_sec = int(last_t.timestamp())
+    stale = ff.is_futures_stale(ts_sec) if fut else ((pd.Timestamp.now(tz=ET) - last_t) > timedelta(days=4))
     return dict(last=num(last), prev=num(pc), chg=num(last-pc), pct=num((last/pc-1)*100 if pc else None), hi=num(hi), lo=num(lo),
-                flag=flag, asof=last_t.strftime("%m/%d %H:%M"), stale=bool(stale))
+                flag=flag, asof=last_t.strftime("%m/%d %H:%M"), asof_pt=ff.pt_label(ts_sec), ts=ts_sec, stale=bool(stale))
 def strip(sym, df):
-    df = df.dropna(subset=["Close"]); last_t = df.index[-1]; st = fsess(last_t)
+    if df is None: return None
+    df = df.dropna(subset=["Close"])
+    if not len(df): return None
+    last_t = df.index[-1]; st = fsess(last_t)
     on = df[df.index >= st]
     pd_ = df[df.index < st]; rd = pd_.index[-1].normalize() if len(pd_) else None
     rth = pd_[(pd_.index >= rd + timedelta(hours=9, minutes=30)) & (pd_.index < rd + timedelta(hours=16))] if rd is not None else pd_.iloc[0:0]
@@ -88,19 +95,56 @@ def strip(sym, df):
     lon = on[(on.index >= st + timedelta(hours=9)) & (on.index < st + timedelta(hours=15, minutes=30))]  # 03:00-09:30 ET
     hl = lambda x: (num(x.High.max()), num(x.Low.min())) if len(x) else (None, None)
     gh, gl = hl(on if len(on) else on); rh, rl = hl(rth); ah, al = hl(asia); lh, ll = hl(lon)
-    return dict(last=num(df.Close.iloc[-1]), asof=last_t.strftime("%m/%d %H:%M"), on_hi=gh, on_lo=gl, rth_hi=rh, rth_lo=rl,
+    ts_sec = int(last_t.timestamp())
+    return dict(last=num(df.Close.iloc[-1]), asof=last_t.strftime("%m/%d %H:%M"), asof_pt=ff.pt_label(ts_sec), ts=ts_sec,
+                stale=ff.is_futures_stale(ts_sec), on_hi=gh, on_lo=gl, rth_hi=rh, rth_lo=rl,
                 rth_date=rd.strftime("%m/%d") if rd is not None else None, asia_hi=ah, asia_lo=al, lon_hi=lh, lon_lo=ll,
                 lon_open=bool(len(lon)), sess_start=st.strftime("%m/%d %H:%M"))
+def _get_df(sym, raw, alt_cache):
+    df = None
+    try:
+        d = raw[sym].copy()
+        d.index = d.index.tz_convert(ET)
+        if len(d.dropna(subset=["Close"])):
+            df = d
+    except Exception:
+        df = None
+    if sym in ff.SYMBOLS:
+        last_ts = df.dropna(subset=["Close"]).index[-1].timestamp() if df is not None else None
+        if df is None or ff.is_futures_stale(last_ts):
+            if sym not in alt_cache:
+                try:
+                    a = ff.fetch_5m_df(sym)
+                    if a is not None and len(a):
+                        a.index = a.index.tz_convert(ET)
+                        alt_cache[sym] = a
+                    else:
+                        alt_cache[sym] = None
+                except Exception:
+                    alt_cache[sym] = None
+            alt = alt_cache.get(sym)
+            if alt is not None and len(alt):
+                if df is None or alt.index[-1] > df.dropna(subset=["Close"]).index[-1]:
+                    df = alt
+    return df
+
 def main():
     syms = sorted({s for _, r in BOARD for *_, s, _st in r if s} | {r[3] for r in NW if r[3]})
     raw = yf.download(syms, period="5d", interval="5m", prepost=True, progress=False, group_by="ticker", threads=True, auto_adjust=False)
+    alt_cache = {}
+    try:
+        prev_out = json.loads((HERE / "overnight.json").read_text(encoding="utf-8"))
+    except Exception:
+        prev_out = {}
     out = {"generated_et": pd.Timestamp.now(tz=ET).strftime("%Y-%m-%d %H:%M ET"), "groups": [], "strip": {}}
     for g, rows in BOARD:
         R = []
         for name, code, sym, st in rows:
             q = None
             if sym:
-                try: df = raw[sym].copy(); df.index = df.index.tz_convert(ET); q = one(sym, df)
+                try:
+                    df = _get_df(sym, raw, alt_cache)
+                    q = one(sym, df) if df is not None else None
                 except Exception: q = None
             if sym and q is None:  # intraday unavailable -> daily bars (last vs prior settle; day high/low)
                 try:
@@ -131,7 +175,13 @@ def main():
                       yld=code in ("US30Y","US20Y","US10Y","TNX","BUND"), q=q))
     out["nightwatch"] = W
     for c, sym in (("ES","ES=F"),("NQ","NQ=F")):
-        df = raw[sym].copy(); df.index = df.index.tz_convert(ET); out["strip"][c] = strip(sym, df)
+        df = _get_df(sym, raw, alt_cache)
+        srow = strip(sym, df) if df is not None else None
+        if srow:
+            out["strip"][c] = srow
+        elif isinstance((prev_out.get("strip") or {}).get(c), dict):
+            kept = dict(prev_out["strip"][c]); kept["stale"] = True
+            out["strip"][c] = kept
     (HERE / "overnight.json").write_text(json.dumps(out, indent=1))
     print(json.dumps({"NW": {r["code"]: r["status"] for r in out["nightwatch"]}}))
     print(json.dumps({g["name"]: {r["code"]: r["status"] for r in g["rows"]} for g in out["groups"]}))

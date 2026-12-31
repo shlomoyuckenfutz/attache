@@ -24,9 +24,11 @@ for g in D["groups"]:
             rows.append(f'<tr><td class="c">{e(r["code"])}</td><td>{e(r["name"])} {tag}</td>' + '<td class="n">—</td>'*6 + '<td></td></tr>'); continue
         d = dec(q["last"]); c = cls(q["chg"])
         fl = '<span class="fh">▲ AT HI</span>' if q["flag"] == "HI" else '<span class="fl2">▼ AT LO</span>' if q["flag"] == "LO" else ""
-        rows.append(f'<tr><td class="c">{e(r["code"])}</td><td>{e(r["name"])} {tag}</td><td class="n b">{f(q["last"])}</td>'
+        asof_txt = q.get("asof_pt") or q.get("asof") or "—"
+        st_tag = f' <span class="px">DELAYED · {e(asof_txt)}</span>' if q.get("stale") else ""
+        rows.append(f'<tr><td class="c">{e(r["code"])}</td><td>{e(r["name"])} {tag}{st_tag}</td><td class="n b">{f(q["last"])}</td>'
                     f'<td class="n {c}">{sg(q["chg"], d)}</td><td class="n {c}">{sg(q["pct"], 2)}%</td><td class="n">{f(q["hi"], d)}</td>'
-                    f'<td class="n">{f(q["lo"], d)}</td><td>{fl}</td><td class="m">{e(q["asof"])}</td></tr>')
+                    f'<td class="n">{f(q["lo"], d)}</td><td>{fl}</td><td class="m">{e(asof_txt)}</td></tr>')
 nw = []
 for r in D.get("nightwatch", []):
     q = r["q"]; tag = {"LIVE": "", "PROXY": '<span class="px" title="%s">PROXY</span>' % e(r["note"]), "NA": '<span class="na">N/A</span>'}[r["status"]]
@@ -44,7 +46,9 @@ def strip(k):
         x = a - b; return f' <span class="{cls(x)}">{sg(x,2)}</span>' + (' <span class="fh">ABOVE</span>' if hi and x > 0 else ' <span class="fl2">BELOW</span>' if not hi and x < 0 else ' <span class="m">inside</span>')
     lon = (f'{f(s["lon_hi"],2)} / {f(s["lon_lo"],2)}' if s["lon_open"] else '<span class="m">pending (03:00 ET)</span>')
     extra = (f'<div><i>ASIA</i> H {f(s["asia_hi"],2)} · L {f(s["asia_lo"],2)}</div><div><i>LONDON</i> {lon}</div>' if k == "ES" else "")
-    return (f'<div class="sc"><div class="st">/{k} <b>{f(s["last"],2)}</b> <span class="m">{e(s["asof"])} ET</span></div>'
+    s_asof = s.get("asof_pt") or (s["asof"] + " ET")
+    s_st = f' <span class="px">DELAYED · {e(s_asof)}</span>' if s.get("stale") else ""
+    return (f'<div class="sc"><div class="st">/{k} <b>{f(s["last"],2)}</b> <span class="m">{e(s_asof)}</span>{s_st}</div>'
             f'<div><i>GLOBEX H</i> {f(s["on_hi"],2)} vs RTH H {f(s["rth_hi"],2)}{vs(s["on_hi"], s["rth_hi"], True)}</div>'
             f'<div><i>GLOBEX L</i> {f(s["on_lo"],2)} vs RTH L {f(s["rth_lo"],2)}{vs(s["on_lo"], s["rth_lo"], False)}</div>{extra}'
             f'<div class="m">session from {e(s["sess_start"])} ET · prior RTH {e(s["rth_date"] or "—")} 09:30-16:00</div></div>')
@@ -83,7 +87,7 @@ tr:hover td{{background:#0c0c0c}}.px{{color:#000;background:var(--amb2);font-siz
 <small class="m">DELAYED ~10-20 MIN · built {e(D["generated_et"])} · continuous front month</small></div></div>
 <main>{nighthtml}<h2>ES / NQ OVERNIGHT vs PRIOR RTH</h2><div class="dp sec"><div class="strip">{strip("ES")}{strip("NQ")}</div>{charthtml}{nwhtml}</div>
 {dethtml}
-<h2>CROSS-ASSET BOARD</h2><div class="dp sec wrap"><table><thead><tr><th>SYM</th><th>CONTRACT</th><th class="n">LAST</th><th class="n">CHG</th><th class="n">%CHG</th><th class="n">SESS HI</th><th class="n">SESS LO</th><th>FLAG</th><th>AS OF ET</th></tr></thead>
+<h2>CROSS-ASSET BOARD</h2><div class="dp sec wrap"><table><thead><tr><th>SYM</th><th>CONTRACT</th><th class="n">LAST</th><th class="n">CHG</th><th class="n">%CHG</th><th class="n">SESS HI</th><th class="n">SESS LO</th><th>FLAG</th><th>AS OF</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <p class="m">Session = current Globex session (from 18:00 ET) for futures; current trading day for cash/ETF rows. Change vs prior session close. PROXY = nearest freely available instrument (cash index, spot index or ETF). N/A = no free feed. Delayed data; research only, not advice.</p></main>
 <script>document.querySelectorAll('tbody tr:not(.gh)').forEach(function(t){{if(t.cells[1])t.title=t.cells[1].textContent.trim()}});</script>
