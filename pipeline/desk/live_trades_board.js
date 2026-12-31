@@ -786,6 +786,13 @@ function loadEqBars(tab){
       var rows = sd && Array.isArray(sd.bars) ? sd.bars : (j.sym === tab && Array.isArray(j.bars) ? j.bars : null);
       if (!rows) throw 0;
       var all = normalizeEqBars(rows);
+      if (tab === 'SPX' || tab === 'SPY' || tab === 'QQQ') {
+        for (var oi = 1; oi < all.length; oi++) {
+          all[oi][1] = all[oi - 1][4];
+          all[oi][2] = Math.max(all[oi][2], all[oi][1], all[oi][4]);
+          all[oi][3] = Math.min(all[oi][3], all[oi][1], all[oi][4]);
+        }
+      }
       var rth = all.filter(function(r){ return eqRth(r[0]); });
       st.bars = rth.length ? rth : all;
       st.regular = !!rth.length;
@@ -940,14 +947,14 @@ function isOptionTrade(t){
 function rtFor(tab){
   /* /MES and /MNQ follow the /ES and /NQ index price from the shared real-time tick module. */
   var RT = window.AttacheFuturesRT;
-  if (!RT || (tab !== 'MES' && tab !== 'MNQ')) return null;
+  if (!RT || (tab !== 'MES' && tab !== 'MNQ' && tab !== 'SPX' && tab !== 'SPY' && tab !== 'QQQ')) return null;
   var v = RT.get(tab);
   return v && v.fresh ? v : null;
 }
 function priceFor(tab, d){
   var m=priceForBase(tab,d);
   /* Futures show LIVE only from a fresh shared real-time tick. */
-  if(m&&window.AttacheFuturesRT&&(tab==='MES'||tab==='MNQ')&&m.src!=='rt') m.fresh=false;
+  if(m&&window.AttacheFuturesRT&&(tab==='MES'||tab==='MNQ'||tab==='SPX'||tab==='SPY'||tab==='QQQ')&&m.src!=='rt') m.fresh=false;
   return m;
 }
 function priceForBase(tab, d){
