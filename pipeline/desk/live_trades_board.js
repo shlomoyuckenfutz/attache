@@ -238,6 +238,15 @@ function normalizeCallout(c){
     last_mark_ts_pt:c.last_mark_ts_pt||null,
     stop_price:num(pick(c.stop_price,pick(c.stop,c.sl))), box_tf:c.box_tf||null
   };
+  var levels=coFields(c);
+  t.option_type=type;
+  t.underlying_entry=coFirst(levels,['underlying_entry','underlying_entry_price','entry_underlying']);
+  t.underlying_stop=coFirst(levels,['underlying_stop','underlying_stop_price','underlying_sl','spx_stop','spx_stop_price']);
+  t.stop_price=coFirst(levels,['stop_price','stop','sl','stop_loss','stop_loss_price','current_stop','current_stop_price']);
+  if(t.stop_price===null)t.stop_price=t.underlying_stop;
+  t.callout_targets=coTargets(levels,false);
+  t.underlying_targets=coTargets(levels,true);
+  if(!t.callout_targets.length)t.callout_targets=t.underlying_targets.slice();
   var stage=num(c.tp_stage), hits=[];
   if(stage!==null) for(var i=1;i<=Math.min(3,stage);i++) hits.push('tp'+i);
   if(Array.isArray(c.tp_hits)) c.tp_hits.forEach(function(h){var m=String(h).toLowerCase().match(/^tp([123])(?:_hit)?$/);if(m&&hits.indexOf('tp'+m[1])<0)hits.push('tp'+m[1]);});
@@ -249,6 +258,61 @@ function prepareCallouts(d){
     if(Object.prototype.hasOwnProperty.call(d,k)) d[k]=list(d[k]).map(normalizeCallout);
   });
 }
+function calloutChartRows(d){
+  return d ? calloutRows(d,false).filter(function(t){ var tab=tabOf(t.underlying); return !!tab && TABS.indexOf(tab)>=0 && isEqTab(tab); }) : [];
+}
+function coLevel(v){
+  if(v && typeof v==='object' && !Array.isArray(v)){
+    for(var i=0,ks=['price','premium','value','level'];i<ks.length;i++){
+      var x=num(typeof v[ks[i]]==='object'?null:v[ks[i]]);
+      if(x!==null&&x>0)return x;
+    }
+    return null;
+  }
+  if(typeof v!=='number'&&typeof v!=='string')return null;
+  var n=num(v);return n!==null&&n>0?n:null;
+}
+function coFields(c){
+  var out={};
+  ['levels','risk', 'premium_levels'].forEach(function(k){if(c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))Object.assign(out,c[k]);});
+  Object.keys(c).forEach(function(k){if(c[k]!==null&&c[k]!==undefined&&c[k]!=='')out[k]=c[k];});
+  return out;
+}
+function coFirst(c,keys){
+  for(var i=0;i<keys.length;i++){var n=coLevel(c[keys[i]]);if(n!==null)return n;}
+  return null;
+}
+function coTargets(c,underlying){
+  var groups=underlying
+    ? ['underlying_targets','underlying_target','underlying_target_price','underlying_tp','underlying_tp1','underlying_tp2','underlying_tp3','underlying_t1_price','underlying_t2_price','underlying_t3_price']
+    : ['targets','tp','tps','tp1','tp2','tp3','t1','t2','t3','t1_price','t2_price','t3_price','tp1_price','tp2_price','tp3_price','target','target_price','take_profit','take_profit_price','next_tp_price'];
+  var out=[];
+  function add(v){
+    if(Array.isArray(v)){v.forEach(add);return;}
+    if(v&&typeof v==='object'){
+      if(underlying){
+        var u=coFirst(v,['underlying_price','underlying_target','underlying_target_price']);
+        if(u!==null){if(out.indexOf(u)<0)out.push(u);return;}
+      }
+      var n=coLevel(v);
+      if(n===null){
+        ['tp1','tp2','tp3','t1','t2','t3','first_target','second_target','third_target','next_level'].forEach(function(k){if(v[k]!==undefined)add(v[k]);});
+        return;
+      }
+    }
+    var x=coLevel(v);if(x!==null&&out.indexOf(x)<0)out.push(x);
+  }
+  groups.forEach(function(k){if(c[k]!==undefined&&c[k]!==null)add(c[k]);});
+  if(underlying&&Array.isArray(c.targets))c.targets.forEach(function(v){
+    if(v&&typeof v==='object'){var n=coFirst(v,['underlying_price','underlying_target','underlying_target_price']);if(n!==null&&out.indexOf(n)<0)out.push(n);}
+  });
+  return out.slice(0,5);
+}
+function coTargetsText(t){
+  var a=Array.isArray(t.callout_targets)?t.callout_targets:[];
+  return a.length?a.map(px).join(' / '):'—';
+}
+
 function calloutRows(d,closed){
   var existing=list(d[closed?'options_recent_closed':'options_active_trades']);
   var ids={};
@@ -281,8 +345,9 @@ function updateCalloutLists(){
     if(el.tagName==='TR'){
       var cells=el.children;
       set(cells[4],px(p));set(cells[5],usd(u,true),color);set(cells[6],pctTxt(pct),color);
-      set(cells[11],stamp);
-      if(cells[12].innerHTML!==tag)cells[12].innerHTML=tag;
+      var extra=cells.length>13?1:0;
+      set(cells[11+extra],stamp);
+      if(cells[12+extra].innerHTML!==tag)cells[12+extra].innerHTML=tag;
     }else{
       var fields={};
       el.querySelectorAll('.ltb-cg .ltb-kv').forEach(function(k){var a=k.querySelector('span');if(a)fields[a.textContent]=k.querySelector('b');});
@@ -296,8 +361,9 @@ function updateCalloutLists(){
 }
 
 function optOpenTable(rows){
+  var showTargets=rows.some(function(t){return t.callout&&Array.isArray(t.callout_targets)&&t.callout_targets.length;});
   var h='<div class="ltb-tw ux-tw"><table class="ltb-t"><thead><tr>'
-   +'<th>Contract</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Live mark</th><th class="r">Unrl $</th><th class="r">Unrl %</th><th class="r">Realized $</th><th class="r">Stop</th><th>TF</th><th>Opened (PT)</th><th>Last mark (PT)</th><th>Status</th>'
+   +'<th>Contract</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">Live mark</th><th class="r">Unrl $</th><th class="r">Unrl %</th><th class="r">Realized $</th><th class="r">Stop</th>'+(showTargets?'<th class="r">Target</th>':'')+'<th>TF</th><th>Opened (PT)</th><th>Last mark (PT)</th><th>Status</th>'
    +'</tr></thead><tbody>';
   rows.forEach(function(t){
     var sd=sideOf(t), u=num(t.current_price)===null?null:num(t.unrealized_usd), p=oUnrlPct(t), rz=num(t.realized_pnl_usd);
@@ -305,7 +371,7 @@ function optOpenTable(rows){
      +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(num(t.current_price)===null?'<span class="mut">—</span>':px(t.current_price))+'</td>'
      +'<td class="r '+cls(u)+'">'+usd(u,true)+'</td><td class="r '+cls(p)+'">'+pctTxt(p)+'</td>'
      +'<td class="r '+cls(rz)+'">'+(rz===null||rz===0?'<span class="mut">'+(rz===0?'$0':'—')+'</span>':usd(rz,true))+'</td>'
-     +'<td class="r">'+px(t.stop_price)+'</td><td>'+pill(tfOf(t),'tf')+'</td>'
+     +'<td class="r">'+px(t.stop_price)+'</td>'+(showTargets?'<td class="r">'+(t.callout?coTargetsText(t):'—')+'</td>':'')+'<td>'+pill(tfOf(t),'tf')+'</td>'
      +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</td>'
      +'<td>'+oTags(t)+'</td></tr>';
   });
@@ -319,6 +385,7 @@ function optOpenCards(rows){
      +kv('Entry',px(t.entry_price))+kv('Live mark',num(t.current_price)===null?'—':px(t.current_price))
      +kv('Unrl $',usd(u,true),cls(u))+kv('Unrl %',pctTxt(p),cls(p))
      +kv('Realized $',rz===null?'—':usd(rz,true),cls(rz))+kv('Stop',px(t.stop_price))
+     +(t.callout&&t.callout_targets&&t.callout_targets.length?kv('Target',coTargetsText(t)):'')
      +'</div><div class="ltb-cf">'+esc(occRaw(t)||'—')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Last mark '+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</div></div>';
   }).join('')+'</div>';
 }
@@ -492,6 +559,7 @@ function render(){
   }
   detectCloses(d);
   if(!selectedTab) setSelectedTab(pickDefaultTab(d));
+  else if(typeof live!=='undefined'&&live&&!live.chartUserTab&&calloutChartRows(d).length&&!openByTab(d)[selectedTab]) setSelectedTab(pickDefaultTab(d));
   var act=list(d.active_trades).filter(inTf), clo=list(d.recent_closed).filter(inTf);
   var h=head;
   h+='<div id="ltb-pos">'+renderPositions(d)+'</div>';
@@ -725,6 +793,24 @@ function eqLevels(pos, d){
   return levels;
 }
 function eqOptionChart(pos, bars, d){
+  if (pos.callout) {
+    var cref = bars[bars.length - 1].c;
+    var cu = function(v){ var n = eqNumber(v); return n !== null && n > cref * 0.5 && n < cref * 1.5 ? n : null; };
+    var copen = parseTsMs(pos.opened_ts_pt), cat = bars[0];
+    if (copen) for (var ci = 0; ci < bars.length; ci++) { if (bars[ci].t <= copen) cat = bars[ci]; else break; }
+    var cp = Object.assign({}, pos, { eqChartOption: true });
+    cp.entry_price = cu(pos.underlying_entry) !== null ? cu(pos.underlying_entry) : cat.o;
+    cp.stop_price = cu(pos.underlying_stop);
+    if (cp.stop_price === null) cp.stop_price = cu(pos.stop_price);
+    cp.direction = pos.option_type === 'P' ? 'SELL' : 'BUY';
+    var rawTargets = Array.isArray(pos.underlying_targets) && pos.underlying_targets.length ? pos.underlying_targets : (pos.callout_targets || []);
+    var cl = [];
+    rawTargets.forEach(function(v, i){
+      var n = cu(v);
+      if (n !== null) cl.push({ name: 'T' + (i + 1), p: n, pts: Math.abs(n - cp.entry_price), hit: (pos.tp_hits || []).indexOf('tp' + (i + 1)) >= 0 });
+    });
+    return { pos: cp, levels: cl };
+  }
   var levels = eqLevels(pos, d);
   if (!isOptionTrade(pos)) return { pos: pos, levels: levels };
   var ref = bars[bars.length - 1].c;
@@ -872,6 +958,13 @@ function remOf(t){ var r = num(t.remaining_contracts); if (r === null) r = num(t
 
 /* ---- targets ---- */
 function tpLevels(t, d){
+  if (t.callout) {
+    var ce0 = num(t.entry_price);
+    if (ce0 === null) return [];
+    return (t.callout_targets || []).map(function(v, i){
+      return { name: 'T' + (i + 1), p: v, pts: Math.abs(v - ce0), hit: (t.tp_hits || []).indexOf('tp' + (i + 1)) >= 0 };
+    });
+  }
   d = d || state.data;
   var e = num(t.entry_price); if (e === null) return [];
   var dir = dirOf(t);
@@ -1098,17 +1191,18 @@ function positionCard(t, d){
   var stopLbl = stop !== null && e !== null && Math.abs(stop - e) < 0.001 ? ' <small>B/E</small>' : '';
   var h = '<article class="pc' + (fresh ? '' : ' pc-stale') + '" data-id="' + id + '">';
   h += '<header class="pc-h"><span class="pc-live" data-pc="live"' + (fresh ? '' : ' hidden') + '><i></i>LIVE</span>'
-    + '<span class="ins">' + esc(t.instrument || t.underlying || '—') + '</span>'
+    + '<span class="ins">' + esc(t.callout ? occLabel(t) : (t.instrument || t.underlying || '—')) + '</span>'
     + '<span class="' + (sd === 'BUY' ? 'buy' : 'sell') + '">' + esc(sd) + '</span>'
     + '<span class="mut">' + esc(rem === null ? '—' : rem) + (c !== null && rem !== null && rem !== c ? ' / ' + c : '') + '</span>'
-    + pill(tfOf(t), 'tf')
+    + (t.callout && !t.box_tf ? '' : pill(tfOf(t), 'tf'))
     + '<span class="sp"></span><span class="pc-time" data-pc="time" data-open="' + (opened || '') + '">in trade ' + (opened ? fmtDur(Date.now() - opened) : '—') + '</span></header>';
   h += '<div class="pc-main"><div class="pc-pnl ' + cls(pnl.usd !== null ? pnl.usd : pnl.pts) + (fresh ? '' : ' mut') + '" data-pc="pnl">'
-    + '<b data-pc="usd">' + (pnl.usd === null ? '—' : usd(pnl.usd, true)) + '</b><span data-pc="pts">' + (pnl.pts === null ? '' : pts(pnl.pts, true) + ' pts') + '</span></div>'
+    + '<b data-pc="usd">' + (pnl.usd === null || (t.callout && !fresh) ? '—' : usd(pnl.usd, true)) + '</b><span data-pc="pts">' + (t.callout ? (mk && fresh && num(t.entry_price) ? pctTxt((mk.p - num(t.entry_price)) / Math.abs(num(t.entry_price)) * 100) : '') : (pnl.pts === null ? '' : pts(pnl.pts, true) + ' pts')) + '</span></div>'
     + '<div class="pc-mark' + (fresh ? '' : ' mut') + '"><span>MARK</span><b data-pc="mark">' + (mk ? px(mk.p) : '—') + '</b>'
     + '<small data-pc="asof">' + (mk ? (fresh ? esc(clockPT(mk.t || Date.now())) : esc(asOfTxt(mk.t))) : 'awaiting mark') + '</small></div></div>';
   h += railHtml(t, mk, d);
   h += '<div class="pc-grid">' + kv('Entry', px(t.entry_price)) + kv('Stop', px(t.stop_price) + stopLbl)
+    + (t.callout && t.callout_targets && t.callout_targets.length ? kv('Target', coTargetsText(t)) : '')
     + kv('Realized', usd(t.realized_pnl_usd, true), cls(t.realized_pnl_usd)) + kv('Opened', esc(t.opened_ts_pt ? ptTime(t.opened_ts_pt) : '—')) + '</div>';
   h += '<ol class="pc-tl" data-pc="tl">' + timelineHtml(t, d, trims) + '</ol>';
   return h + '</article>';
@@ -1148,11 +1242,11 @@ function tlClosedDetails(t, view){
     + '<summary>' + esc(tlClosedLabel(t)) + '</summary><ol class="pc-tl">' + timelineHtml(t, d, trimEvents(t, d)) + '</ol></details>';
 }
 function openListByTab(d, tab){
-  return list(d && d.active_trades).concat(list(d && d.options_active_trades)).filter(function(t){ return tradeTab(t) === tab; });
+  return list(d && d.active_trades).concat(list(d && d.options_active_trades)).concat(calloutChartRows(d)).filter(function(t){ return tradeTab(t) === tab; });
 }
 function renderPositions(d){
   var tab = selectedTab || pickDefaultTab(d);
-  var act = list(d.active_trades).concat(list(d.options_active_trades)).filter(function(t){ return tradeTab(t) === tab; });
+  var act = list(d.active_trades).concat(list(d.options_active_trades)).concat(calloutChartRows(d)).filter(function(t){ return tradeTab(t) === tab; });
   if (!act.length) {
     var ob = openByTab(d), chips = TABS.filter(function(k){ return ob[k] && k !== tab; }).map(function(k){
       return '<button type="button" class="pc-chip" data-goto="' + k + '">Open on ' + TAB_LABEL[k] + ' ›</button>';
@@ -1174,7 +1268,7 @@ function chartHtml(){
 function openByTab(d){
   var m = {};
   if (!d) return m;
-  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){ var k = tradeTab(t); if (k && !m[k]) m[k] = t; });
+  list(d.active_trades).concat(list(d.options_active_trades)).concat(calloutChartRows(d)).forEach(function(t){ var k = tradeTab(t); if (k && !m[k]) m[k] = t; });
   return m;
 }
 function pickDefaultTab(d){
@@ -1320,7 +1414,11 @@ function drawChart(){
   if (live.follow) live.viewEnd = null;
   var tagLines = [];
   if (pos && mk) {
-    var tagPnl = posPnl(isEqTab(tab) ? openByTab(d)[tab] : pos, mk);
+    var tagPos = isEqTab(tab) ? openByTab(d)[tab] : pos;
+    var calloutMk = tagPos && tagPos.callout ? tradeMark(tagPos, d) : null;
+    var tagPnl = tagPos && tagPos.callout
+      ? (calloutMk && calloutMk.fresh ? posPnl(tagPos, calloutMk) : { pts: null, usd: null })
+      : posPnl(tagPos, mk);
     if (tagPnl.pts !== null) {
       if (W < 520) {
         tagLines = [tagPnl.usd !== null ? usd(tagPnl.usd, true) : pts(tagPnl.pts, true) + 'p'];
@@ -1567,7 +1665,7 @@ function rtCandles(tab){
 function updateLiveDom(){
   var d = state.data; if (!d) return;
   var anyFresh = false;
-  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){
+  list(d.active_trades).concat(list(d.options_active_trades)).concat(calloutChartRows(d)).forEach(function(t){
     var id = String(t.id || (t.instrument + t.opened_ts_pt));
     var card = null;
     root.querySelectorAll('.pc').forEach(function(c){ if (c.getAttribute('data-id') === id) card = c; });
@@ -1581,12 +1679,18 @@ function updateLiveDom(){
     card.classList.toggle('pc-stale', !fresh);
     var le = card.querySelector('[data-pc="live"]'); if (le) le.hidden = !fresh;
     var pe = card.querySelector('[data-pc="pnl"]');
-    if (pe && pnl.usd !== null) {
+    if (pe && t.callout && !fresh) {
+      var cu0 = pe.querySelector('[data-pc="usd"]'), cp0 = pe.querySelector('[data-pc="pts"]');
+      if (cu0) cu0.textContent = '—';
+      if (cp0) cp0.textContent = '';
+      pe.classList.add('mut');
+    }
+    if (pe && pnl.usd !== null && !(t.callout && !fresh)) {
       var u = pe.querySelector('[data-pc="usd"]'), pp = pe.querySelector('[data-pc="pts"]');
       var txt = usd(pnl.usd, true);
       if (u && u.textContent !== txt) {
         var prev = live.prevMarks[id];
-        u.textContent = txt; if (pp) pp.textContent = pts(pnl.pts, true) + ' pts';
+        u.textContent = txt; if (pp) pp.textContent = t.callout ? (mk && num(t.entry_price) ? pctTxt((mk.p - num(t.entry_price)) / Math.abs(num(t.entry_price)) * 100) : '') : pts(pnl.pts, true) + ' pts';
         pe.classList.remove('up', 'dn'); if (pnl.usd) pe.classList.add(pnl.usd > 0 ? 'up' : 'dn');
         if (fresh && prev !== undefined && prev !== pnl.usd) flash(pe, pnl.usd > prev);
       }
@@ -1655,7 +1759,7 @@ function updateLiveDom(){
 }
 function detectCloses(d){
   var ids = {};
-  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){ ids[String(t.id)] = t; });
+  list(d.active_trades).concat(list(d.options_active_trades)).concat(calloutChartRows(d)).forEach(function(t){ ids[String(t.id)] = t; });
   if (live.prevOpen) {
     Object.keys(live.prevOpen).forEach(function(id){
       if (ids[id]) return;
