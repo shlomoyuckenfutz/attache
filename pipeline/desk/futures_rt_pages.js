@@ -23,8 +23,8 @@
     }
     function ccApply(snap) {
       const s = {};
-      ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].forEach(rt => {
-        const v = (snap.q && snap.q[rt]) || snap[rt.toLowerCase()];
+      ["ES", "NQ"].forEach(rt => {
+        const v = snap[rt.toLowerCase()];
         /* Stamp with now: the post-RTH indicative stream stamps its own ticks later than the exchange time,
            and ES MAP ignores a tick older than the last one it applied. */
         if (v && v.fresh) s[rt] = { p: v.p, t: Date.now(), k: "live" };
@@ -53,10 +53,7 @@
     const TORIG = new WeakMap();
     const tPrev = {};
     function termRows() {
-      return [...document.querySelectorAll('tr.r[data-k], #tape .i[data-k], #scc .r[data-k]')].filter(el => {
-        const rt = RT.rootOf(el.getAttribute("data-k"));
-        return rt && rt !== "RTY" && rt !== "VIX";
-      });
+      return [...document.querySelectorAll('tr.r[data-k="ES"], tr.r[data-k="NQ"], tr.r[data-k="MES"], tr.r[data-k="MNQ"], #tape .i[data-k="ES"], #tape .i[data-k="NQ"], #scc .r[data-k="ES"], #scc .r[data-k="NQ"]')];
     }
     function termRestore(el) {
       const o = TORIG.get(el); if (!o) return;
@@ -71,7 +68,8 @@
         const v = rt && snap[rt.toLowerCase()];
         const tape = el.matches("#tape .i");
         if (!v || !v.fresh) { termRestore(el); return; }
-        const micro = false;
+        const micro = /^M/.test(String(k).toUpperCase());
+        if (micro) return; /* MES/MNQ rows are not listed on the Terminal; never relabel */
         if (tape) {
           if (!TORIG.has(el)) TORIG.set(el, { tape: true, html: el.innerHTML });
           const pxEl = el.querySelector(".tl-px") || null;
@@ -107,7 +105,7 @@
       if (!isON) return;
       document.querySelectorAll(".strip .sc").forEach(sc => {
         const stEl = sc.querySelector(".st"); if (!stEl) return;
-        const m = stEl.textContent.trim().match(/^\/(ES|NQ|MES|MNQ)\b/);
+        const m = stEl.textContent.trim().match(/^\/(ES|NQ)\b/);
         if (!m || /OVERNIGHT/.test(stEl.textContent)) return;
         const v = snap[m[1].toLowerCase()];
         const b = stEl.querySelector("b"), tm = stEl.querySelector("span.m");
@@ -119,7 +117,7 @@
       document.querySelectorAll("table tbody tr").forEach(tr => {
         const c0 = tr.children[0]; if (!c0 || tr.children.length < 9) return;
         const code = c0.textContent.trim();
-        if (["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].indexOf(code) < 0) return;
+        if (code !== "ES" && code !== "NQ") return;
         const v = snap[code.toLowerCase()];
         const tds = tr.children;
         if (!v || !v.fresh) { [tds[2], tds[3], tds[4], tds[8]].forEach(restoreHTML); tr.removeAttribute("data-rt"); return; }
@@ -152,9 +150,9 @@
     };
     const flOn = ms => flFull(ms).replace(/^\w+ /, "");
     function flTick(k) {
-      if (["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].indexOf(k) < 0) return null;
+      if (k !== "ES" && k !== "NQ") return null;
       const v = RT.get(k), now = Date.now();
-      return v && v.fresh && num(v.p) && num(v.t) && v.t <= now + 60000 ? v : null;
+      return v && v.fresh && num(v.p) && num(v.t) && v.t <= now + 60000 && now - v.t <= 20000 && RT.cmeOpen(now) ? v : null;
     }
     let ccCardOrig = null;
     function flApply() {

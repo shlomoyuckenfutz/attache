@@ -76,13 +76,8 @@
         const cell = el.querySelector('.tl-c[data-k="' + k + '"]');
         if (!cell) continue;
         const p = cell.querySelector(".tl-p"), tag = cell.querySelector(".tl-k");
-        let v = S[k];
-        const RT = window.AttacheFuturesRT;
-        const rv = RT && RT.get ? RT.get(k) : null;
-        if (rv && typeof rv.p === "number" && isFinite(rv.p) && rv.p > 0) {
-          v = { p: rv.p, t: rv.t, k: rv.fresh ? "live" : "asof", rx: now, fresh: !!rv.fresh };
-        }
-        const ok = v && !paused && (v.k === "asof" || v.k !== "live" || now - v.rx <= FRESH) && (v.k === "asof" || v.k === "live" && rv ? true : now - lastMsg <= FRESH);
+        const v = S[k];
+        const ok = v && !paused && (v.k !== "live" || now - v.rx <= FRESH) && now - lastMsg <= FRESH;
         if (!ok) {
           if (p.textContent !== "\u2014") p.textContent = "\u2014";
           tag.hidden = true;
@@ -102,8 +97,6 @@
         PREV[k] = v.p;
         if (v.k === "indicative") { tag.hidden = false; tag.className = "tl-k ind"; tag.textContent = "INDICATIVE"; }
         else if (v.k === "last") { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "LAST" + (v.t > 1e12 ? " " + ptClock(v.t) : ""); }
-        else if (v.k === "asof") { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "as of " + ptClock(v.t); tag.style.color = "#857d6a"; }
-        else if (rv && rv.fresh) { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "LIVE"; tag.style.color = "#3ddc5c"; }
         else tag.hidden = true;
       }
       el.classList.toggle("on", any);

@@ -1,7 +1,7 @@
 /* Attaché real-time futures ticks: ONE shared connection per browser tab.
    Every futures widget on the page subscribes to window.AttacheFuturesRT instead of opening its own socket or poll.
    Source: a public read-only tick endpoint on the trades service (config below). Until it exists, or while it is
-   missing, stale (exchange time older than 20 s while futures hours are open) or failing, every widget keeps exactly the
+   missing, stale (exchange time older than 20 s while CME is open) or failing, every widget keeps exactly the
    values it already shows from the site's own bars and quotes.
    Exposes: subscribe(fn) -> unsubscribe, get(sym) -> {p,t,fresh,root,candle}|null, candle(sym), status(), cmeOpen().
    Events: window 'attache:futrt' with detail {type:'tick'|'state', status}. Pauses while the tab is hidden. */
@@ -22,26 +22,19 @@
     CFG.pollMs = Math.max(2000, +CFG.pollMs || 1500);
 
     const num = x => typeof x === "number" && isFinite(x);
-    const ROOT = { ES: "ES", "/ES": "ES", "ES=F": "ES",
-                   MES: "MES", "/MES": "MES", "MES=F": "MES", MES_CONTRACT: "MES",
-                   NQ: "NQ", "/NQ": "NQ", "NQ=F": "NQ",
-                   MNQ: "MNQ", "/MNQ": "MNQ", "MNQ=F": "MNQ", MNQ_CONTRACT: "MNQ",
-                   SPX: "SPX", "$SPX": "SPX", SPY: "SPY", QQQ: "QQQ", VIX: "VIX", "$VIX": "VIX",
-                   GC: "GC", "/GC": "GC", GOLD: "GC",
-                   CL: "CL", "/CL": "CL", OIL: "CL", WTI: "CL",
-                   BTC: "BTC", "/BTC": "BTC" };
-    const SYMS = ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "VIX", "GC", "CL", "BTC"];
+    const ROOT = { ES: "ES", MES: "ES", "/ES": "ES", "/MES": "ES", "ES=F": "ES", "MES=F": "ES",
+                   NQ: "NQ", MNQ: "NQ", "/NQ": "NQ", "/MNQ": "NQ", "NQ=F": "NQ", "MNQ=F": "NQ" };
     const rootOf = s => {
       if (s == null) return null;
       let k = String(s).trim().toUpperCase();
       if (ROOT[k]) return ROOT[k];
       k = k.replace(/^\//, "");
-      const m = k.match(/^(ES|NQ|MES|MNQ|GC|CL|BTC)[FGHJKMNQUVXZ]\d{1,2}$/); /* contract codes such as ESH27 */
+      const m = k.match(/^(ES|NQ|MES|MNQ)[FGHJKMNQUVXZ]\d{1,2}$/); /* contract codes such as ESH27 */
       if (m) return ROOT[m[1]];
       return ROOT[k] || null;
     };
 
-    /* ---- Equity index futures hours, Pacific time ---- */
+    /* ---- CME equity index futures hours, Pacific time ---- */
     const HOL = { "2026-01-01": 1, "2026-04-03": 1, "2026-12-25": 1, "2027-01-01": 1, "2027-03-26": 1, "2027-12-24": 1, "2027-12-25": 1 };
     const PTF = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     function ptParts(ms) {
@@ -71,8 +64,8 @@
     }
 
     /* ---- state ---- */
-    const S = { ES: null, NQ: null, MES: null, MNQ: null, SPX: null, SPY: null, QQQ: null, VIX: null, GC: null, CL: null, BTC: null };
-    const C = { ES: [], NQ: [], MES: [], MNQ: [], SPX: [], SPY: [], QQQ: [], VIX: [], GC: [], CL: [], BTC: [] };
+    const S = { ES: null, NQ: null };          /* root -> {p, t, rx} */
+    const C = { ES: [], NQ: [] };              /* root -> recent 1-minute candles built from ticks [{t,o,h,l,c,n}] */
     const subs = new Set();
     const st = { transport: null, state: "idle", httpMissingUntil: 0, wsMissingUntil: 0, wsIdx: 0, lastOk: 0, errors: 0,
                  polls: 0, msgs: 0, conns: 0, timer: 0, ws: null, paused: false, lastFresh: false };
@@ -94,8 +87,7 @@
       else if (typeof v === "object") {
         const pv = pick(v, P_KEYS); p = typeof pv === "string" ? parseFloat(pv) : pv;
         t = pickTime(v);
-        if (v.stale === true) return;
-        if (v.fallback === true && v.feed !== "stream") return; /* a fallback print is not a real-time tick */
+        if (v.stale === true || v.fallback === true) return; /* a fallback print is not a real-time tick */
       }
       if (!num(p) || p <= 0) return;
       if (t == null) t = fallbackT;
@@ -103,9 +95,7 @@
       const cur = S[root];
       if (cur && !cur.invalid && t < cur.t) return;
       const changed = !cur || cur.p !== p || cur.t !== t;
-      const feed = (v && typeof v === "object" && v.feed) ? String(v.feed) : null;
-      const age = (v && typeof v === "object" && typeof v.age_ms === "number" && isFinite(v.age_ms)) ? v.age_ms : null;
-      S[root] = { p, t, rx: Date.now(), feed, age_ms: age };
+      S[root] = { p, t, rx: Date.now() };
       if (changed) addCandle(root, t, p);
     }
     function addCandle(root, t, p) {
@@ -125,12 +115,7 @@
       if (Array.isArray(src)) {
         src.forEach(r => { if (r && typeof r === "object") { const rt = rootOf(r.symbol || r.sym || r.instrument || r.root || r.key); if (rt) readOne(rt, r, topT); } });
       } else {
-        Object.keys(src).forEach(k => {
-          if (k === "/MES" || k === "/MNQ") return;
-          const rt = rootOf(k); if (rt) readOne(rt, src[k], topT);
-        });
-        if (src.MES_CONTRACT) readOne("MES", src.MES_CONTRACT, topT);
-        if (src.MNQ_CONTRACT) readOne("MNQ", src.MNQ_CONTRACT, topT);
+        Object.keys(src).forEach(k => { const rt = rootOf(k); if (rt) readOne(rt, src[k], topT); });
         /* flat shape: { es: 7382.25, es_exchange_time: ... } */
         [["ES", ["es", "ES", "/ES"]], ["NQ", ["nq", "NQ", "/NQ"]]].forEach(([rt, ks]) => {
           for (const k of ks) if (typeof src[k] === "number") {
@@ -141,12 +126,12 @@
       }
       /* The primary contract's own flags decide immediately; never keep an earlier tick LIVE after it is marked stale or fallback. */
       if (!Array.isArray(src)) {
-        ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].forEach(rt => {
-          const keys = rt === "MES" ? ["MES_CONTRACT", "MES"] : rt === "MNQ" ? ["MNQ_CONTRACT", "MNQ"] : ["/" + rt, rt, rt.toLowerCase(), rt + "=F"];
+        ["ES", "NQ"].forEach(rt => {
+          const keys = ["/" + rt, rt, rt.toLowerCase(), rt + "=F", "/" + (rt === "ES" ? "MES" : "MNQ")];
           const k = keys.find(x => src[x] && typeof src[x] === "object");
           if (!k) return;
           const q = src[k];
-          const bad = q.stale === true || (q.fallback === true && q.feed !== "stream");
+          const bad = q.stale !== false || q.fallback !== false;
           if (S[rt] && bad) S[rt].invalid = true;
         });
       }
@@ -159,34 +144,19 @@
     function freshRoot(rt) {
       const v = S[rt]; if (!v || v.invalid) return false;
       const now = Date.now();
+      if (!cmeOpen(now)) return false;
       if (v.t > now + 60000) return false;
-      if (v.feed) {
-        if (v.feed !== "stream") return false;
-        const age = (v.age_ms == null ? (now - v.t) : v.age_ms + (now - v.rx));
-        return age <= CFG.staleMs;
-      }
-      if (rt === "BTC") return now - v.t <= CFG.staleMs;
-      if (rt === "SPX" || rt === "SPY" || rt === "QQQ" || rt === "VIX") {
-        const p = ptParts(now);
-        const mins = p.hr * 60 + 0;
-        const rth = p.wd >= 1 && p.wd <= 5 && !HOL[p.iso] && p.hr >= 6 && p.hr < 13;
-        if (!rth) return false;
-      } else if (!cmeOpen(now)) return false;
       return now - v.t <= CFG.staleMs;
     }
-    function anyFresh() { return SYMS.some(freshRoot); }
+    function anyFresh() { return freshRoot("ES") || freshRoot("NQ"); }
     function snapshot() {
-      const q = {};
-      SYMS.forEach(rt => { q[rt] = pub(rt); });
-      const aliases = {};
-      SYMS.forEach(rt => { aliases[rt.toLowerCase()] = q[rt]; });
-      return Object.assign({ state: st.state, transport: st.transport, fresh: anyFresh(), es: pub("ES"), nq: pub("NQ"), q,
-               polls: st.polls, msgs: st.msgs, conns: st.conns, errors: st.errors, mode: CFG.mode }, aliases);
+      return { state: st.state, transport: st.transport, fresh: anyFresh(), es: pub("ES"), nq: pub("NQ"),
+               polls: st.polls, msgs: st.msgs, conns: st.conns, errors: st.errors, mode: CFG.mode };
     }
     function pub(rt) {
       const v = S[rt]; if (!v) return null;
       const a = C[rt], c = a[a.length - 1];
-      return { p: v.p, t: v.t, fresh: freshRoot(rt), root: rt, feed: v.feed || null, age_ms: v.age_ms, candle: c ? Object.assign({}, c) : null };
+      return { p: v.p, t: v.t, fresh: freshRoot(rt), root: rt, candle: c ? Object.assign({}, c) : null };
     }
     function emit(type) {
       const snap = snapshot();

@@ -1325,7 +1325,7 @@
     }
 
     function futuresStatusApplies() {
-      return !!window.AttacheFuturesRT && ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].indexOf(active) >= 0;
+      return !!window.AttacheFuturesRT && (active === "ES" || active === "NQ");
     }
     function futuresChartLive() {
       const v = futuresStatusApplies() ? window.AttacheFuturesRT.get(active) : null;
@@ -2629,9 +2629,9 @@
       const RT = window.AttacheFuturesRT;
       if (!RT) return false;
       let changed = false;
-      ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].forEach(sym => {
+      ["ES", "NQ"].forEach(sym => {
         const st = state[sym], v = RT.get(sym);
-        if (!st || !v || !num(v.p)) return;
+        if (!st || !v || !v.fresh || !num(v.p)) return;
         const last = st.candles && st.candles[st.candles.length - 1];
         if (st.isInd || st.isLast || st.last !== v.p || (last && last.c !== v.p)) {
           const ts = Math.max(Date.now(), num(st.lastTickT) ? st.lastTickT : 0);
