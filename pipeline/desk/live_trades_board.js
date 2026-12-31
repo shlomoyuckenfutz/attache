@@ -98,13 +98,25 @@ function tradeMarkStale(t,d,nowMs){
   if(q&&quoteStale(sym,q,nowMs)) return true;
   return false;
 }
+function stripQuoteStale(sym,q,nowMs){
+  if(!q||typeof q!=='object') return true;
+  if(q.stale===true||q.fallback===true) return true;
+  var now=nowMs||Date.now(), p=ptParts(now);
+  if(isFutSym(sym)) return !isFutOpen(p)||quoteStale(sym,q,now);
+  var ts=parseTsMs(q.quote_ts_utc||q.quote_ts_pt);
+  if(ts===null) return true;
+  var tp=ptParts(ts), age=now-ts;
+  var rth=function(x){return x.wd>=1&&x.wd<=5&&!HOL[x.iso]&&x.mins>=390&&x.mins<780;};
+  if(!rth(p)||!rth(tp)||tp.iso!==p.iso||age < -60000) return true;
+  return !(age<=60000||(q.stale===false&&q.fallback===false));
+}
 function renderQuotes(d,nowMs){
   if(!d||!d.quotes||typeof d.quotes!=='object') return '';
   var keys=['/MES','/MNQ','SPX','SPY','QQQ'].filter(function(k){return d.quotes[k];});
   Object.keys(d.quotes).forEach(function(k){if(keys.indexOf(k)<0) keys.push(k);});
   if(!keys.length) return '';
   return '<div class="ltb-qs" aria-label="Feed quotes">'+keys.map(function(k){
-    var q=d.quotes[k], st=quoteStale(k,q,nowMs);
+    var q=d.quotes[k], st=stripQuoteStale(k,q,nowMs);
     var ts=q.quote_ts_pt?ptTime(q.quote_ts_pt):(q.quote_ts_utc?ptTime(q.quote_ts_utc):'—');
     return '<div class="ltb-q'+(st?' st':'')+'"><div class="ltb-qh"><span class="ins">'+esc(k)+'</span>'+(st?'':'<span class="ltb-pill ltb-lv">LIVE</span>')+'</div>'
       +'<div class="ltb-qp">'+px(q.price)+'</div>'
@@ -1302,6 +1314,19 @@ function updateLiveDom(){
     if (!freshAny) { var ob = openByTab(d); if (!Object.keys(ob).length) { var pf = priceFor('MES', d); freshAny = !!(pf && pf.fresh); } }
     dot.classList.toggle('on', freshAny && !state.failed);
   }
+  root.querySelectorAll('.ltb-q').forEach(function(el){
+    if(el.getAttribute('data-rt')==='1') return;
+    var ins=el.querySelector('.ins'), k=ins?ins.textContent:'';
+    var q=d.quotes&&d.quotes[k]; if(!q) return;
+    var st=stripQuoteStale(k,q);
+    if(st===el.classList.contains('st') && st===!el.querySelector('.ltb-lv')) return;
+    el.classList.toggle('st',st);
+    var hd=el.querySelector('.ltb-qh'), lv=el.querySelector('.ltb-lv'), te=el.querySelector('.ltb-qt');
+    if(st&&lv) lv.remove();
+    if(!st&&!lv&&hd) hd.insertAdjacentHTML('beforeend','<span class="ltb-pill ltb-lv">LIVE</span>');
+    var ts=q.quote_ts_pt?ptTime(q.quote_ts_pt):(q.quote_ts_utc?ptTime(q.quote_ts_utc):'—');
+    if(te) te.textContent=(st?'As of ':'')+ts;
+  });
   layoutRails();
   scheduleDraw();
 }
