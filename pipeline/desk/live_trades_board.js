@@ -246,7 +246,7 @@ function optClosedTable(rows){
     var sd=sideOf(t), rz=num(t.realized_pnl_usd), p=oRealPct(t), rs=oReason(t);
     h+='<tr><td class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</td><td class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</td><td class="r">'+esc(oQtyTxt(t,true))+'</td>'
      +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+px(exitOf(t))+'</td><td class="r '+cls(rz)+'">'+usd(rz,true)+'</td><td class="r '+cls(p)+'">'+pctTxt(p)+'</td>'
-     +'<td>'+pill(tfOf(t),'tf')+'</td><td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(rs[0],rs[1])+'</td></tr>';
+     +'<td>'+pill(tfOf(t),'tf')+'</td><td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(rs[0],rs[1])+tlClosedDetails(t,'table')+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -255,7 +255,7 @@ function optClosedCards(rows){
     var sd=sideOf(t), rz=num(t.realized_pnl_usd), p=oRealPct(t), rs=oReason(t);
     return '<div class="ltb-card"><div class="ltb-ch"><span class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(oQtyTxt(t,true))+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+pill(rs[0],rs[1])+'</div>'
      +'<div class="ltb-cg">'+kv('Entry',px(t.entry_price))+kv('Exit',px(exitOf(t)))+kv('Realized $',usd(rz,true),cls(rz))+kv('Realized %',pctTxt(p),cls(p))+'</div>'
-     +'<div class="ltb-cf">'+esc(occRaw(t)||'—')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div></div>';
+     +'<div class="ltb-cf">'+esc(occRaw(t)||'—')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div>'+tlClosedDetails(t,'card')+'</div>';
   }).join('')+'</div>';
 }
 function renderOptKpis(d){
@@ -386,7 +386,7 @@ function closedTable(rows){
     h+='<tr><td class="ins">'+esc(t.instrument||'—')+'</td><td class="'+(sideOf(t)==='BUY'?'buy':'sell')+'">'+esc(sideOf(t))+'</td><td class="r">'+esc(t.contracts==null?'—':t.contracts)+'</td>'
      +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+px(exitOf(t))+'</td><td class="r '+cls(t.realized_pnl_usd)+'">'+(t.option_mark_unavailable&&num(t.realized_pnl_usd)===null?'—':usd(t.realized_pnl_usd,true))+'</td>'
      +'<td class="r '+cls(r)+'">'+(r===null?'—':(r>0?'+':'')+r.toFixed(2)+'R')+'</td><td>'+pill(tfOf(t),'tf')+'</td><td>'+esc(alertSrc(t))+'</td><td>'+esc(gt(t))+'</td>'
-     +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(o[0],o[1])+(t.option_mark_unavailable?' '+pill('Underlying only','uo'):'')+'</td></tr>';
+     +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</td><td>'+pill(o[0],o[1])+(t.option_mark_unavailable?' '+pill('Underlying only','uo'):'')+tlClosedDetails(t,'table')+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -395,7 +395,7 @@ function closedCards(rows){
     var o=closedOutcome(t), sd=sideOf(t), r=num(t.r_multiple);
     return '<div class="ltb-card"><div class="ltb-ch"><span class="ins">'+esc(t.instrument||'—')+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(t.contracts==null?'—':t.contracts)+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+pill(o[0],o[1])+'</div>'
      +'<div class="ltb-cg">'+kv('Entry',px(t.entry_price))+kv('Exit',px(exitOf(t)))+kv('Realized $',usd(t.realized_pnl_usd,true),cls(t.realized_pnl_usd))+kv('R',r===null?'—':(r>0?'+':'')+r.toFixed(2)+'R',cls(r))+'</div>'
-     +'<div class="ltb-cf">'+esc(alertSrc(t))+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div></div>';
+     +'<div class="ltb-cf">'+esc(alertSrc(t))+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Closed '+esc(closedTime(t)?ptTime(closedTime(t)):'—')+'</div>'+tlClosedDetails(t,'card')+'</div>';
   }).join('')+'</div>';
 }
 
@@ -824,18 +824,145 @@ function fracTxt(q, c){
   if (Math.abs(f - 2 / 3) < 0.02) return '⅔';
   return q + ' of ' + c;
 }
-function trimEvents(t, d){
-  var lv = tpLevels(t, d), c = num(t.contracts), ev = [];
+function tlOption(t){ return isOptionTrade(t) || isEqTab(tradeTab(t)); }
+function tlClosed(t){ return String(t.status || '').toLowerCase() === 'closed' || !!closedTime(t); }
+function tlValue(v, opt){
+  v = num(v); if (v === null) return '';
+  var n = Math.round(v * 100) / 100;
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) + (opt ? '%' : ' pts');
+}
+function tlMove(t, price){
+  var e = num(t.entry_price), x = num(price);
+  if (e === null || x === null) return null;
+  if (tlOption(t)) return e ? (x - e) / Math.abs(e) * 100 : null;
+  return (x - e) * dirOf(t);
+}
+function tlOptionReturn(t, qty){
+  var e = num(t.entry_price), r = num(t.realized_pnl_usd);
+  if (e === null || !e || r === null || !qty) return null;
+  return r / (Math.abs(e) * qty * 100) * 100;
+}
+function tlStopNote(t, d){
   var be = d && d.tp_config && d.tp_config.move_stop_to_be_after_tp1;
   var stop = num(t.stop_price), e = num(t.entry_price);
-  lv.forEach(function(l, i){
+  if (!be || stop === null || e === null) return '';
+  if (Math.abs(stop - e) < 0.001) return ' · stop to B/E';
+  var moved = tlMove(t, stop);
+  return moved !== null && moved > 0 ? ' · stop locked ' + tlValue(moved, tlOption(t)) : '';
+}
+function tlHits(t){
+  return (Array.isArray(t.tp_hits) ? t.tp_hits : []).map(String);
+}
+function tlPartial(t){
+  var fills = num(t.fills_count);
+  if (fills !== null) return fills > 2;
+  var hits = tlHits(t).filter(function(h){ return /^tp[123]$/i.test(h); });
+  var reason = String(t.close_reason || t.exit_reason || '').toLowerCase();
+  if (/tp|target/.test(reason)) return hits.length > 1;
+  return hits.length > 0;
+}
+function tlCloseKind(t){
+  var s = [t.close_reason, t.exit_reason, t.exit_basis].filter(Boolean).join(' ').toLowerCase();
+  if (/time/.test(s)) return 'Time stop';
+  if (/trail/.test(s)) return 'Trail';
+  if (/stop/.test(s) || t.stopped_out === true) return /trail/i.test(String(t.stop_source || '')) ? 'Trail' : 'Stop';
+  if (/tp|target/.test(s)) return 'Target';
+  return 'Closed';
+}
+function trimEvents(t, d){
+  d = d || state.data;
+  var c = num(t.contracts), ev = [];
+  if (tlOption(t)) {
+    var fills = Array.isArray(t.partial_exits) ? t.partial_exits : [];
+    if (fills.length) {
+      fills.forEach(function(f, i){
+        if (!f) return;
+        var q = num(f.contracts !== undefined ? f.contracts : f.qty);
+        var price = num(f.exit_price !== undefined ? f.exit_price : f.price);
+        var v = tlMove(t, price);
+        if (v === null) v = num(f.pct);
+        var value = tlValue(v, true);
+        ev.push({ qty: q, txt: (q && c ? fracTxt(q, c) + ' off' : 'T' + (i + 1) + ' hit') + (value ? ' ' + value : '') + (i === 0 ? tlStopNote(t, d) : ''), name: 'T' + (i + 1), p: price });
+      });
+      return ev;
+    }
+    var hits = tlHits(t).filter(function(h){ return /^tp[123]$/i.test(h); });
+    var rem = num(t.remaining_contracts);
+    if (!tlClosed(t)) {
+      var q = c !== null && rem !== null ? c - rem : 0;
+      if (q > 0) {
+        /* Public option data records one combined premium result for partial exits. */
+        var v = t.option_mark_unavailable ? null : tlOptionReturn(t, q);
+        var value = tlValue(v, true), e = num(t.entry_price);
+        ev.push({ txt: fracTxt(q, c) + ' off' + (value ? ' ' + value : '') + tlStopNote(t, d),
+          name: hits.map(function(h){ return h.toUpperCase().replace('TP', 'T'); }).join(' · '),
+          p: v !== null && e !== null ? e * (1 + v / 100) : null, average: hits.length > 1 });
+      } else {
+        hits.forEach(function(h){ ev.push({ txt: h.toUpperCase().replace('TP', 'T') + ' hit', name: '', p: null }); });
+      }
+    }
+    return ev;
+  }
+  tpLevels(t, d).forEach(function(l, i){
     if (!l.hit || l.runner) return;
-    var s = (l.qty ? fracTxt(l.qty, c) + ' off' : l.name + ' hit') + ' +' + pts(l.pts);
-    if (i === 0 && be && stop !== null && e !== null && Math.abs(stop - e) < 0.001) s += ' · stop to B/E';
-    else if (i === 0 && be && stop !== null && e !== null && ((dirOf(t) > 0 && stop > e) || (dirOf(t) < 0 && stop < e))) s += ' · stop locked +' + pts(Math.abs(stop - e));
-    ev.push({ txt: s, name: l.name, p: l.p });
+    var s = (l.qty ? fracTxt(l.qty, c) + ' off' : l.name + ' hit') + ' ' + tlValue(l.pts, false);
+    if (i === 0) s += tlStopNote(t, d);
+    ev.push({ txt: s, name: l.name, p: l.p, qty: l.qty, pts: l.pts });
   });
   return ev;
+}
+function tlPriorTrims(t, d, trims){
+  if (!tlClosed(t)) return trims;
+  if (tlOption(t)) return trims;
+  if (!tlPartial(t)) return [];
+  if (tlCloseKind(t) === 'Target') {
+    var reason = String(t.close_reason || t.exit_reason || '').toLowerCase();
+    var m = reason.match(/^tp([123])(?:_hit)?$/);
+    if (m) return trims.filter(function(ev){ return ev.name !== 'T' + m[1]; });
+    var fills = num(t.fills_count);
+    if (fills !== null && trims.length >= fills - 1) return trims.slice(0, Math.max(0, fills - 2));
+  }
+  return trims;
+}
+function tlCloseEvent(t, d, trims){
+  d = d || state.data;
+  var kind = tlCloseKind(t), opt = tlOption(t), e = num(t.entry_price), c = num(t.contracts);
+  var price = num(t.final_leg_exit_price), v = null, partial = tlPartial(t);
+  var noPremium = opt && t.option_mark_unavailable && num(t.realized_pnl_usd) === null;
+  if (price === null && !partial) price = exitOf(t);
+
+  /* After partial exits, the published exit price is the average of all exits. */
+  if (price === null && partial && !opt && (kind === 'Stop' || kind === 'Trail')) price = num(t.stop_price);
+  if (price !== null) v = tlMove(t, price);
+  else if (partial) {
+    if (opt) {
+      var usedOpt = 0, previous = 0;
+      (trims || []).forEach(function(ev){
+        var q = num(ev.qty) || 0, move = tlMove(t, ev.p);
+        if (q && move !== null) { usedOpt += q; previous += q * move; }
+      });
+      var total = tlOptionReturn(t, c);
+      if (total !== null && c > usedOpt && usedOpt > 0) v = (total * c - previous) / (c - usedOpt);
+      else if (/be_stop|breakeven/.test(String(t.close_reason || t.exit_reason || '').toLowerCase())) v = 0;
+      else if (!t.option_symbol && (kind === 'Stop' || kind === 'Trail') && num(t.stop_price) !== null) {
+        price = num(t.stop_price); v = tlMove(t, price);
+      }
+      if (v === null && total !== null) return { txt: kind, p: null, overall: total };
+    } else {
+      var used = 0, prior = 0;
+      (trims || []).forEach(function(ev){
+        var q = Math.min(Math.max(0, num(ev.qty) || 0), Math.max(0, (c || 0) - used));
+        used += q; prior += q * (num(ev.pts) || 0);
+      });
+      var avg = tlMove(t, exitOf(t));
+      if (avg !== null && c !== null && c > used) v = (avg * c - prior) / (c - used);
+      else if (avg !== null) return { txt: kind, p: null, overall: avg };
+    }
+    if (v !== null && e !== null) price = opt ? e * (1 + v / 100) : e + dirOf(t) * v;
+  }
+  if (noPremium) { v = null; price = null; }
+  var value = tlValue(v, opt);
+  return { txt: kind + (value ? ' ' + value : ''), p: price };
 }
 
 /* ---- position cards ---- */
@@ -904,10 +1031,39 @@ function positionCard(t, d){
   h += '<ol class="pc-tl" data-pc="tl">' + timelineHtml(t, d, trims) + '</ol>';
   return h + '</article>';
 }
+function tlText(txt){
+  return String(txt).split(' · ').map(function(part){ return '<span class="pc-tl-part">' + esc(part) + '</span>'; }).join(' · ');
+}
 function timelineHtml(t, d, trims){
+  d = d || state.data;
+  var closed = tlClosed(t);
+  if (closed) trims = tlPriorTrims(t, d, trims);
   var h = '<li><i></i><span>Opened ' + esc(sideOf(t) === 'SELL' ? 'short' : 'long') + ' ' + esc(num(t.contracts) === null ? '' : t.contracts) + ' @ ' + px(t.entry_price) + '</span><small>' + esc(t.opened_ts_pt ? ptTime(t.opened_ts_pt) : '') + '</small></li>';
-  trims.forEach(function(ev){ h += '<li class="trim"><i></i><span>' + esc(ev.txt) + '</span><small>' + esc(ev.name) + ' ' + px(ev.p) + '</small></li>'; });
+  trims.forEach(function(ev){
+    var detail = ev.p !== null && ev.p !== undefined ? esc(ev.name) + ' ' + (ev.average ? 'avg ' : '') + px(ev.p) : esc(ev.name);
+    h += '<li class="trim"><i></i><span>' + tlText(ev.txt) + '</span><small>' + detail + '</small></li>';
+  });
+  if (closed) {
+    var end = tlCloseEvent(t, d, trims);
+    h += '<li class="exit"><i></i><span>' + tlText(end.txt) + '</span><small>' + esc(end.p !== null ? px(end.p) : (closedTime(t) ? ptTime(closedTime(t)) : '')) + '</small></li>';
+    if (end.overall !== undefined) h += '<li><i></i><span>Whole trade ' + esc(tlValue(end.overall, tlOption(t))) + '</span><small>All exits</small></li>';
+  }
   return h;
+}
+function tlClosedLabel(t){
+  var d = state.data, trims = tlPriorTrims(t, d, trimEvents(t, d));
+  var end = tlCloseEvent(t, d, trims);
+  return end.txt + (end.overall !== undefined ? ' · whole trade ' + tlValue(end.overall, tlOption(t)) : '');
+}
+var tlOpenDetails = {};
+root.addEventListener('toggle', function(e){
+  var el = e.target;
+  if (el && el.matches && el.matches('details[data-tl]')) tlOpenDetails[el.getAttribute('data-tl')] = el.open;
+}, true);
+function tlClosedDetails(t, view){
+  var d = state.data, key = view + ':' + String(t.id || (t.instrument || t.underlying || '') + t.opened_ts_pt);
+  return '<details class="ltb-tl-details" data-tl="' + esc(key) + '"' + (tlOpenDetails[key] ? ' open' : '') + '>'
+    + '<summary>' + esc(tlClosedLabel(t)) + '</summary><ol class="pc-tl">' + timelineHtml(t, d, trimEvents(t, d)) + '</ol></details>';
 }
 function openListByTab(d, tab){
   return list(d && d.active_trades).concat(list(d && d.options_active_trades)).filter(function(t){ return tradeTab(t) === tab; });
@@ -1438,7 +1594,7 @@ function showCloseFlash(open, c){
   var el = document.createElement('div');
   el.className = 'pc-close ' + (v !== null && v < 0 ? 'dn' : 'up');
   el.setAttribute('role', 'status');
-  el.innerHTML = '<b>' + esc((c || open).instrument || '') + ' closed</b> · ' + esc(c ? exitLabel(c) : 'Closed') + (v !== null ? ' · ' + usd(v, true) : '');
+  el.innerHTML = '<b>' + esc((c || open).instrument || '') + ' closed</b> · ' + esc(c ? tlClosedLabel(c) : 'Closed') + (v !== null ? ' · ' + usd(v, true) : '');
   root.insertBefore(el, root.firstChild);
   setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 600); }, 3200);
 }
