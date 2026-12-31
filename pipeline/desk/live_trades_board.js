@@ -253,7 +253,7 @@ function normalizeCallout(c){
   var reason=String(c.close_reason||c.exit_reason||c.exit_basis||'').trim().toLowerCase().replace(/[\s-]+/g,'_');
   var safeReason=reason?coReasonCode(reason):null;
   var t={
-    callout:true, id:String(pick(c.trade_id,c.id)||''), status:String(c.status||''),
+    callout:true, id:String(pick(c.trade_id,c.id)||''), trade_id:c.trade_id, status:String(c.status||''),
     instrument:sym, underlying:sym, option_symbol:contract,
     direction:'BUY', contracts:num(pick(c.contracts,c.qty)),
     remaining_contracts:num(pick(c.remaining_contracts,c.remaining_qty)),
@@ -630,7 +630,7 @@ function render(){
   h+='<h2 class="ltb-h">RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!clo.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed or stopped-out trades yet.':'No closed or stopped-out trades on '+state.tf+'.')+'</p>';
   else h+=closedTable(clo)+closedCards(clo);
-  root.innerHTML=h; bind(); bindChart(); updateLiveDom();
+  root.innerHTML=h; bind(); bindChart(); updateLiveDom(); flatSync(); flatAsk();
 }
 function bind(){
   var b=document.getElementById('ltb-rf'); if(b) b.onclick=function(){load(true);};
@@ -644,7 +644,7 @@ function load(manual){
     if(!d||d.ok===false||typeof d!=='object') throw 0;
     prepareCallouts(d); state.data=d; state.failed=false; state.lastOk=Date.now();
   }).catch(function(){ state.failed=true; }).then(function(){
-    state.busy=false; render(); schedule();
+    state.busy=false; render(); schedule(); if(typeof FLAT!=='undefined'&&FLAT&&FLAT.refresh){FLAT.refresh=false;flatRefresh();}
   });
 }
 document.addEventListener('visibilitychange',function(){ if(document.hidden){clearTimeout(state.timer);} else {load(false);} });
@@ -694,7 +694,7 @@ root.addEventListener('click', function(e){
     setSelectedTab(ct);
     live.chartUserTab = true; live.follow = true; live.viewEnd = null; live.drag = null;
     var cbox = document.getElementById('ltb-pos');
-    if (cbox && state.data) { cbox.innerHTML = renderPositions(state.data); layoutRails(); }
+    if (cbox && state.data) { cbox.innerHTML = renderPositions(state.data); layoutRails(); flatSync(); }
     drawChart();
     return;
   }
@@ -706,7 +706,7 @@ root.addEventListener('click', function(e){
   setSelectedTab(tab);
   live.chartUserTab = true; live.follow = true; live.viewEnd = null; live.drag = null;
   var box = document.getElementById('ltb-pos');
-  if (box && state.data) { box.innerHTML = renderPositions(state.data); layoutRails(); }
+  if (box && state.data) { box.innerHTML = renderPositions(state.data); layoutRails(); flatSync(); }
   drawChart();
 });
 
@@ -2046,4 +2046,166 @@ document.addEventListener('visibilitychange', function(){
 window.__ltbLive = live;
 if (window.AttacheFuturesRT) window.AttacheFuturesRT.subscribe(function(){ if (!document.hidden) updateLiveDom(); });
 
+
+/* AB-68 owner-only FLATTEN. Buttons exist only after the access gate says this session is the owner.
+   One delegated click listener on the board container. No observers, no pollers. */
+var FLAT = { GW: 'https://attache-gate.shlomoyuckenfutz.workers.dev', owner: false, st: {}, timers: {}, asked: false };
+function flatSession(){ try { var g = JSON.parse(localStorage.getItem('attache.g') || 'null'); return g && typeof g.t === 'string' ? g.t : null; } catch (e) { return null; } }
+function flatId(){
+  try { if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID(); } catch (e) {}
+  var a = new Uint8Array(16);
+  try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256); }
+  a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128;
+  var h = Array.prototype.map.call(a, function(x){ return (x + 256).toString(16).slice(1); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function flatFetch(path, body, ms){
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = null;
+  var opts = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store' };
+  if (ctl) opts.signal = ctl.signal;
+  var timeout = new Promise(function(_, rej){ timer = setTimeout(function(){ if (ctl) ctl.abort(); rej(new Error('timeout')); }, ms); });
+  return Promise.race([fetch(FLAT.GW + path, opts), timeout]).then(function(r){
+    clearTimeout(timer);
+    return r.json().then(function(j){ return { status: r.status, j: j || {} }; }, function(){ return { status: r.status, j: {} }; });
+  }, function(e){ clearTimeout(timer); throw e; });
+}
+function flatIndex(){
+  var d = state.data, m = Object.create(null);
+  if (!d) return m;
+  /* Only futures and callouts can be closed from here; indicator options get no button. */
+  list(d.active_trades).forEach(function(t){
+    if (!t || t.id == null || t.id === '') return;
+    if (t.callout || t.option_symbol || /^ao_/.test(String(t.id))) return;
+    m[String(t.id)] = { id: String(t.id), kind: 'futures' };
+  });
+  list(d.callout_active_trades).forEach(function(t){
+    if (!t || t.status === 'pending_entry') return;
+    /* prepareCallouts copies the feed's trade_id into id. */
+    var id = t.trade_id != null ? String(t.trade_id) : (t.callout && t.id != null ? String(t.id) : '');
+    if (id && !m[id]) m[id] = { id: id, kind: 'callout' };
+  });
+  return m;
+}
+function flatClock(iso){
+  var ms = typeof iso === 'string' && iso ? Date.parse(iso) : NaN; if (!isFinite(ms)) return '';
+  try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).format(new Date(ms)).toLowerCase(); }
+  catch (e) { return ''; }
+}
+function flatReason(r){
+  r = String(r || '').toLowerCase();
+  if (r === 'unsupported_kind') return 'not supported for this position';
+  if (r === 'not_found') return 'position not found';
+  if (r === 'not_available_yet' || r === 'busy') return 'closing is not ready yet';
+  if (r === 'timed_out' || r === 'timeout') return 'no reply in time, check the position';
+  if (r === 'signin') return 'please sign in again';
+  if (r === 'not_allowed') return 'not allowed';
+  if (/not_found|unknown|no_position|already|closed/.test(r)) return 'position not found or already closed';
+  return 'close was not confirmed';
+}
+function flatHtml(id){
+  var s = FLAT.st[id] || { s: 'idle' };
+  var b = function(act, label, cls){ return '<button type="button" class="flat-b ' + cls + '" data-flat-act="' + act + '">' + label + '</button>'; };
+  if (s.s === 'confirm') return '<span class="flat-q">Confirm flatten?</span>' + b('yes', 'Yes', 'flat-yes') + b('cancel', 'Cancel', 'flat-no');
+  if (s.s === 'busy') return '<button type="button" class="flat-b flat-go" disabled>Flattening…</button>';
+  if (s.s === 'done') return '<span class="flat-done">' + esc(s.msg) + '</span>';
+  if (s.s === 'pending' || s.s === 'conflict') return '<span class="flat-q">' + esc(s.msg) + '</span>';
+  if (s.s === 'dry') return '<span class="flat-done">' + esc(s.msg) + '</span>' + b('start', 'FLATTEN', 'flat-go');
+  if (s.s === 'fail') return b('start', 'FLATTEN', 'flat-go') + '<span class="flat-fail">' + esc(s.msg) + '</span>';
+  return b('start', 'FLATTEN', 'flat-go');
+}
+function flatTargets(){
+  var idx = flatIndex(), out = [];
+  function push(host, id, cell){ if (id && idx[id]) out.push({ host: host, cell: cell || host, id: id }); }
+  root.querySelectorAll('#ltb-pos article.pc[data-id]').forEach(function(a){ push(a, a.getAttribute('data-id')); });
+  var hs = root.querySelectorAll('h2.ltb-h');
+  Array.prototype.forEach.call(hs, function(h){
+    var label = (h.textContent || '').trim();
+    var isOpt = label.indexOf('OPEN OPTIONS') === 0, isFut = label.indexOf('ACTIVE TRADES') === 0;
+    if (!isOpt && !isFut) return;
+    var n = h.nextElementSibling;
+    while (n && n.tagName !== 'H2') {
+      if (isOpt) {
+        n.querySelectorAll('tr[data-callout], .ltb-card[data-callout]').forEach(function(el){ push(el, el.getAttribute('data-callout'), el.tagName === 'TR' ? el.firstElementChild : el); });
+      } else {
+        var frows = list(state.data.active_trades).filter(inTf);
+        if (n.matches('.ltb-tw')) { var ftrs = n.querySelectorAll('tbody tr'); Array.prototype.forEach.call(ftrs, function(tr, i){ if (frows[i] && frows[i].id != null) push(tr, String(frows[i].id), tr.firstElementChild); }); }
+        else if (n.matches('.ltb-cards')) { var fc = n.querySelectorAll('.ltb-card'); Array.prototype.forEach.call(fc, function(c, i){ if (frows[i] && frows[i].id != null) push(c, String(frows[i].id)); }); }
+      }
+      n = n.nextElementSibling;
+    }
+  });
+  return out;
+}
+function flatSync(){
+  if (!FLAT.owner || !state.data) return;
+  var idx = flatIndex();
+  flatTargets().forEach(function(tg){
+    var box = null, kids = tg.cell.children;
+    for (var i = 0; i < kids.length; i++) if (kids[i].classList && kids[i].classList.contains('flat-box') && kids[i].getAttribute('data-flat-for') === tg.id) box = kids[i];
+    if (!box) {
+      box = document.createElement(tg.cell.tagName === 'TD' ? 'div' : 'div');
+      box.className = 'flat-box'; box.setAttribute('data-flat-for', tg.id);
+      if (tg.cell.tagName === 'TR') { var td = document.createElement('td'); td.className = 'flat-td'; td.appendChild(box); tg.cell.appendChild(td); }
+      else tg.cell.appendChild(box);
+    }
+    box.setAttribute('data-flat-kind', idx[tg.id].kind);
+    var h = flatHtml(tg.id);
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  });
+  root.querySelectorAll('tr.flat-head-done').forEach(function(x){ x.classList.remove('flat-head-done'); });
+  root.querySelectorAll('.flat-td').forEach(function(td){ var tr = td.parentNode; var tbl = tr.parentNode && tr.parentNode.parentNode; var hd = tbl && tbl.tHead && tbl.tHead.rows[0]; if (hd && !hd.querySelector('.flat-th')) { var th = document.createElement('th'); th.className = 'flat-th'; hd.appendChild(th); } });
+}
+function flatSet(id, s){ FLAT.st[id] = s; flatSync(); }
+function flatRefresh(){
+  if (state.busy) { FLAT.refresh = true; return; }
+  clearTimeout(state.timer); load(true);
+}
+function flatAsk(){
+  if (FLAT.asked) return; FLAT.asked = true;
+  var t = flatSession(); if (!t) return;
+  flatFetch('/me/caps', { t: t }, 8000).then(function(r){
+    if (r.status === 200 && r.j && r.j.flatten === true) { FLAT.owner = true; flatSync(); }
+  }, function(){});
+}
+function flatSend(id, kind){
+  var cur = flatIndex()[id];
+  if (!cur || (cur.kind !== 'futures' && cur.kind !== 'callout')) { flatSet(id, { s: 'idle' }); return; }
+  kind = cur.kind;
+  var idem = flatId();
+  flatSet(id, { s: 'busy' });
+  var t = flatSession();
+  if (!t) { flatSet(id, { s: 'fail', msg: "Didn't close: please sign in again" }); return; }
+  flatFetch('/flatten', { t: t, position_id: id, kind: kind, idem: idem, dry_run: false }, 15000).then(function(r){
+    var j = r.j || {};
+    if (r.status === 202 || j.reason === 'fill_pending') {
+      flatSet(id, { s: 'pending', msg: 'Close sent · filling…' });
+      flatRefresh();
+    } else if ((r.status === 409 || r.status === 200) && (j.reason === 'not_open' || j.reason === 'exit_pending')) {
+      flatSet(id, { s: 'conflict', msg: 'Already closing or closed' });
+      flatRefresh();
+    } else if (r.status === 200 && j.ok === true) {
+      var fill = j.fill_price !== null && j.fill_price !== undefined && j.fill_price !== '' ? px(j.fill_price) : '—';
+      var tm = flatClock(j.filled_at_utc);
+      if (j.dry_run === true) flatSet(id, { s: 'dry', msg: 'Checked @ ' + fill + (tm ? ' · ' + tm + ' PT' : '') + ' · not closed' });
+      else flatSet(id, { s: 'done', msg: tm ? 'Flattened @ ' + fill + ' · ' + tm + ' PT' : 'Close sent' });
+    } else flatSet(id, { s: 'fail', msg: "Didn't close: " + flatReason(j.reason || (r.status === 403 ? 'not_allowed' : r.status === 401 ? 'signin' : '')) });
+  }, function(e){
+    flatSet(id, { s: 'fail', msg: "Didn't close: " + flatReason(e && e.message === 'timeout' ? 'timed_out' : 'not_available_yet') });
+  });
+}
+root.addEventListener('click', function(e){
+  if (!FLAT.owner) return;
+  var btn = e.target && e.target.closest ? e.target.closest('[data-flat-act]') : null;
+  if (!btn || !root.contains(btn)) return;
+  var box = btn.closest('.flat-box'); if (!box) return;
+  var id = box.getAttribute('data-flat-for'), kind = box.getAttribute('data-flat-kind'), act = btn.getAttribute('data-flat-act');
+  e.preventDefault(); e.stopPropagation();
+  clearTimeout(FLAT.timers[id]);
+  if (act === 'start') {
+    flatSet(id, { s: 'confirm' });
+    FLAT.timers[id] = setTimeout(function(){ if (FLAT.st[id] && FLAT.st[id].s === 'confirm') flatSet(id, { s: 'idle' }); }, 5000);
+  } else if (act === 'cancel') flatSet(id, { s: 'idle' });
+  else if (act === 'yes') { if (FLAT.st[id] && FLAT.st[id].s === 'confirm') flatSend(id, kind); }
+});
 })();

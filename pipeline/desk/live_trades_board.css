@@ -198,3 +198,15 @@
 .tc-history-main .ins{font-weight:600}
 .tc-history-time{margin-left:auto}
 @media(max-width:700px){.tc-history-time{margin-left:0}}
+
+/* AB-68 owner-only flatten */
+.flat-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.flat-td .flat-box{margin-top:0;justify-content:flex-end}
+.flat-b{font:700 11px 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;border-radius:4px;padding:5px 10px;min-height:30px;cursor:pointer;background:#0c0c0c}
+.flat-go{color:#ff5a5a;border:1px solid #8a2a2a}
+.flat-yes{color:#000;background:#ff5a5a;border:1px solid #ff5a5a}
+.flat-no{color:var(--mut);border:1px solid var(--ln2)}
+.flat-b[disabled]{opacity:.6;cursor:default}
+.flat-q{font-size:11px;color:#ffb000;font-weight:700}
+.flat-done{font-size:11px;color:var(--up);font-weight:700}
+.flat-fail{font-size:11px;color:#ffb000}
