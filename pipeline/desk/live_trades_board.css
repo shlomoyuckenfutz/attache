@@ -165,3 +165,8 @@
 @media (prefers-reduced-motion:reduce){.ltb-livedot.on i,.pc-live i,.tc-live i{animation:none}.pc-mk{transition:none}}
 .tc-msg[hidden],.tc-live[hidden],.tc-follow[hidden],.tc-dot[hidden],.pc-live[hidden]{display:none!important}
 .pc-grid .ltb-kv b{white-space:nowrap}
+.pc-tabflat{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:14px 12px;font-size:12px}
+.pc-tabflat .ins{font-size:15px;font-weight:600}
+.tc-flat{position:absolute;top:26px;left:50%;transform:translateX(-50%);z-index:1;pointer-events:none;padding:3px 10px;border:1px solid #343943;border-radius:12px;background:rgba(13,15,18,.82);color:#b5b0a0;font-size:11px;white-space:nowrap}
+.tc-last{color:#b5b0a0;font-size:24px;font-weight:600;margin-bottom:4px}
+.tc-flat[hidden],.tc-tf[hidden]{display:none!important}
