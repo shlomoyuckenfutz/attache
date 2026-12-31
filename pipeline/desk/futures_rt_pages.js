@@ -139,15 +139,115 @@
       });
     }
 
+    /* ---------- Freshness labels: LIVE only for fresh real-time ticks ---------- */
+    const FLBASE = new WeakMap(), FLHTML = new WeakMap();
+    const flEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const flFull = ms => {
+      const p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
+        .formatToParts(new Date(ms)).forEach(x => p[x.type] = x.value);
+      return p.weekday + " " + p.month + "/" + p.day + " " + p.hour + ":" + p.minute + " " + p.dayPeriod + " PT";
+    };
+    const flOn = ms => flFull(ms).replace(/^\w+ /, "");
+    function flTick(k) {
+      if (k !== "ES" && k !== "NQ") return null;
+      const v = RT.get(k), now = Date.now();
+      return v && v.fresh && num(v.p) && num(v.t) && v.t <= now + 60000 && now - v.t <= 20000 && RT.cmeOpen(now) ? v : null;
+    }
+    let ccCardOrig = null;
+    function flApply() {
+      const els = document.querySelectorAll("[data-fl]");
+      els.forEach(el => {
+        const ks = (el.getAttribute("data-fl") || "").split(",").filter(Boolean);
+        if (!ks.length) return;
+        if (!el.hasAttribute("data-fl-base")) el.setAttribute("data-fl-base", el.textContent);
+        const base = el.getAttribute("data-fl-base");
+        const live = ks.filter(k => flTick(k));
+        let out = flEsc(base), color = "#8a93a6", weight = "400";
+        const liveHTML = '<span style="color:#3ddc5c;font-weight:700">LIVE</span>';
+        if (live.length && live.length === ks.length && !el.hasAttribute("data-fl-times")) {
+          out = liveHTML;
+          if (el.getAttribute("data-fl-kind") === "chart") {
+            /* The panel's chart history comes from the refresh; show the actual real-time price beside LIVE. */
+            out += " · " + escLive(live[0]);
+          }
+          color = "#3ddc5c"; weight = "700";
+        } else if (live.length) {
+          let times = {};
+          try { times = JSON.parse(el.getAttribute("data-fl-times") || "{}"); } catch (e) {}
+          if (live.length === ks.length && times._other == null) {
+            out = liveHTML; color = "#3ddc5c"; weight = "700";
+          } else {
+            const rest = ks.filter(k => !live.includes(k));
+            let ts = rest.map(k => times[k]).filter(x => x != null);
+            if (times._other != null) ts.push(times._other);
+            let other = base;
+            if (ts.length) {
+              if (isON) {
+                const oldest = ts.map(x => Number(x)).sort((a, b) => a - b)[0];
+                other = "as of " + flOn(oldest * 1000);
+              } else {
+                const newest = Math.max(...ts.map(Number));
+                other = "other quotes as of " + flFull(newest * 1000);
+              }
+            }
+            const names = live.map(k => isON ? "/" + k : k).join(", ");
+            out = liveHTML + '<span style="color:#8a93a6;font-weight:400"> ' + flEsc(names) + " · " + flEsc(other) + "</span>";
+          }
+        }
+        const signature = color + "|" + out;
+        if (FLHTML.get(el) !== signature || el.innerHTML === "" || (!live.length && el.textContent !== base)) {
+          el.innerHTML = out;
+          el.style.color = color;
+          el.style.fontWeight = weight;
+          el.setAttribute("data-fl-state", live.length ? "live" : "asof");
+          FLHTML.set(el, signature);
+        }
+      });
+
+      const card = document.getElementById("cc-es-card");
+      if (card) {
+        const b = card.querySelector(":scope > b"), i = card.querySelector(":scope > i"), em = card.querySelector(":scope > em");
+        if (!b || !i || !em) return;
+        if (!ccCardOrig) ccCardOrig = { b: b.textContent, i: i.textContent, ic: i.className, em: em.textContent };
+        const v = flTick("ES");
+        let next = ccCardOrig;
+        if (v) {
+          let prev = parseFloat(card.getAttribute("data-prev"));
+          const o = ccCardOrig;
+          let ins = "", ic = o.ic;
+          if (!num(prev)) {
+            const old = parseNum(o.b), ch = parseFloat(o.i);
+            if (old !== null && isFinite(ch)) prev = old - ch;
+          }
+          if (num(prev)) {
+            const chg = v.p - prev, pct = prev ? chg / prev * 100 : 0;
+            ins = (chg >= 0 ? "+" : "") + fmt(chg, 2) + " (" + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%) on the day";
+            ic = chg < 0 ? "dn" : "up";
+          } else ins = o.i;
+          let range = o.em.split(" · day ")[1] || "";
+          const rr = range.split("–").map(parseNum);
+          if (rr.length === 2 && rr[0] !== null && rr[1] !== null) range = fmt(Math.min(rr[0], v.p), 2) + "–" + fmt(Math.max(rr[1], v.p), 2);
+          next = { b: fmt(v.p, 2), i: ins, ic, em: flFull(v.t) + (range ? " · day " + range : "") };
+        }
+        if (b.textContent !== next.b) b.textContent = next.b;
+        if (i.textContent !== next.i) i.textContent = next.i;
+        if (i.className !== next.ic) i.className = next.ic;
+        if (em.textContent !== next.em) em.textContent = next.em;
+      }
+    }
+    function escLive(k) { const v = flTick(k); return v ? flEsc(k + " " + fmt(v.p, 2)) : ""; }
+
     function apply(snap) {
       try { if (isCC) ccApply(snap); } catch (e) {}
       try { termApply(snap); } catch (e) {}
       try { onApply(snap); } catch (e) {}
+      try { if (isCC || isTerm || isON) flApply(); } catch (e) {}
     }
     RT.subscribe(apply);
     if (isCC) setInterval(() => { if (ccOn) { ccLast = ""; ccApply(RT.status()); } }, 1000);
     if (isTerm || isON) {
-      /* Apply before paint. A delayed reapply let the indicative Terminal price flash in between. */
+      /* Apply before paint so an older indicative Terminal price does not flash in between. */
       let busy = false;
       new MutationObserver(() => {
         if (busy) return;
@@ -156,5 +256,6 @@
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
       setInterval(() => apply(RT.status()), 2000);
     }
+    if (isCC && document.querySelector("[data-fl]")) setInterval(flApply, 1000);
   } catch (e) {}
 })();

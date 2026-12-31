@@ -453,7 +453,7 @@ def esmap_data(C, rows, px, plan_cur):
     if C.im_ok and d.get("upper") and d.get("lower"):
         em = [round(C.es_of_spx(d["lower"]), 2), round(C.es_of_spx(d["upper"]), 2), dlab(d["expiry"])]
     day = [C.es["lo"], C.es["hi"]] if C.es and C.es.get("hi") and C.es.get("lo") else None
-    return {"px": px, "quote": ("quote " + C.es["label"] + " (delayed)") if C.es else "", "stamp": stamp,
+    return {"px": px, "quote": ("quote " + C.es["label"]) if C.es else "", "stamp": stamp,
             "bars": bars, "nb": 390, "t0": t0, "em": em, "day": day, "lv": lv,
             "plan": "" if plan_cur else "plan from " + (dlab(((C.S["sweep"].get("plan") or {}).get("for_session"))) if (C.S["sweep"].get("plan") or {}).get("for_session") else "an earlier session")}
 
@@ -886,6 +886,7 @@ def build(S, now=None):
                else ("—", "nothing mapped above", ""))
         b_k = ((below[0]["lab"], f"{below[0]['p'] - px:+.2f} · " + short(below[0]), "then " + " · ".join(r["lab"] for r in below[1:4])) if below
                else ("—", "nothing mapped below", ""))
+    es_asof = ("as of " + es_lab) if C.es and C.es.get("t") else "awaiting update"
     es_last = C.es["last"] if C.es else None
     es_line = (f'<b>{es_last:,.2f}</b><i class="{"dn" if (C.es.get("chg") or 0) < 0 else "up"}">{C.es["chg"]:+.2f} ({C.es["pct"]:+.2f}%) on the day</i>'
                f'<em>{E(es_lab)} · day {C.es["lo"]:,.2f}–{C.es["hi"]:,.2f}</em>') if C.es else '<b>—</b><i>awaiting update</i><em></em>'
@@ -895,7 +896,7 @@ def build(S, now=None):
  <div class="h-bias"><span class="pill {pcls}">{E(b_dir.upper())}</span><span class="h-day">{E(day)}</span><span class="asof">{E(plan["asof_label"] if plan_cur else "bias " + bias_line + " · read auto-built from the " + (dlab(C.tape_day) + (" session so far" if C.tape_live else " close") if C.tape_day else "last close"))}</span></div>
  <h1>{h1}</h1>
  <div class="h-grid">
-  <div class="h-k"><small>ES (delayed)</small>{es_line}</div>
+  <div class="h-k" id="cc-es-card" data-prev="{E(str(C.es.get("prev") or "")) if C.es else ""}"><small>ES <span id="cc-es-status" data-fl="ES" style="color:#8a93a6;font-weight:400;letter-spacing:normal;text-transform:none">{E(es_asof)}</span></small>{es_line}</div>
   <div class="h-k"><small>Above</small><b class="up2">{E(a_k[0])}</b><i>{E(a_k[1])}</i><em>{E(a_k[2])}</em></div>
   <div class="h-k"><small>Below</small><b class="dn">{E(b_k[0])}</b><i>{E(b_k[1])}</i><em>{E(b_k[2])}</em></div>
   <div class="h-k"><small>Next catalyst</small><b id="cdn">—</b><i id="cdw">—</i><em id="cdl">—</em></div>
@@ -903,7 +904,7 @@ def build(S, now=None):
  <p class="h-ctx">{ctx_p}</p>
 </section>'''
     fresh.append(("Plan & ladder", plan.get("asof_label", "") if plan_cur else f"levels auto-built · {(dlab(C.tape_day) + (' session so far' if C.tape_live else ' close')) if C.tape_day else 'last close'}", "ok" if plan_cur or C.im_ok else "old"))
-    fresh.append(("ES quote", es_lab + " (delayed)", "ok" if C.es else "old"))
+    fresh.append(("ES quote", es_asof, "ok" if C.es else "old"))
 
     # ---- ES MAP
     def lad_tr(r):
@@ -1094,7 +1095,7 @@ def build(S, now=None):
 
     n_ok = sum(1 for f in fresh if f[2] == "ok")
     rail = (f'<details class="railw" id="railw"><summary>DATA FRESHNESS · {n_ok} current · {len(fresh) - n_ok} older or awaiting</summary><div class="rail">'
-            + "".join(f'<span class="{c}"><b>{E(a)}</b> {E(b)}</span>' for a, b, c in fresh) + "</div></details>")
+            + "".join((f'<span class=""><b>{E(a)}</b> <span id="cc-es-fresh" data-fl="ES" style="color:#8a93a6;font-weight:400;letter-spacing:normal;text-transform:none">{E(b)}</span></span>') if a == "ES quote" else f'<span class="{c}"><b>{E(a)}</b> {E(b)}</span>' for a, b, c in fresh) + "</div></details>")
 
     ev = events(C)
     built = C.now.strftime("%a %b %-d, %Y %-I:%M %p PT")
@@ -1226,7 +1227,7 @@ a.textContent=(d?d+'d ':'')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padS
 <main>
 <div class="top"><span class="brand">ATTACHÉ COMMAND CENTER</span><div class="jump"><a href="#now">NOW</a><a href="#plans">PLANS</a><a href="#ladder">ES MAP</a><a href="#standing">LEVELS</a><a href="#scen">SCENARIOS</a><a href="#pos">POSITIONING</a><a href="#tape">TAPE</a><a href="#reads">READS</a><a href="#topics">SWEEP DESK</a><a href="#z-orb">ORB</a><a href="#acct">ACCOUNT</a></div></div>
 {rail}{hero}{live_chart}{plans}{ladder}{standing}{scen}{pos}{tape}{reads}{topics}{orb_sec}{acct}{ctx}
-<footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Futures quotes delayed. Built {E(built)}.</footer>
+<footer>Research only. Not financial advice. Expected-move bands are not guaranteed limits. Built {E(built)}.</footer>
 </main>{js}{em_tag}{orb_js}{im_tag}{cc_plans.JS}{FRESH_JS}</body></html>'''
     return page
 

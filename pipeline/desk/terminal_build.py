@@ -444,9 +444,67 @@ def ideas(P, quotes):
 LIVE_A, LIVE_B = "<!--terminal-live-->", "<!--/terminal-live-->"
 
 
+def quote_labels(html):
+    """Migrate the retained Terminal template to freshness-driven labels. Idempotent."""
+    if "function stampOf(keys)" not in html:
+        return html
+    helper = r"""function freshLabel(k,q,older){
+  if(!q||!q.ts)return "awaiting update";
+  const text=older?String(older).replace(/<[^>]*>/g,""):"as of "+pt(q.ts);
+  const ks=(k==="ES"||k==="NQ")?k:"";
+  return '<span data-fl="'+ks+'" data-fl-kind="chart" data-fl-base="'+esc(text)+'" style="color:#8a93a6;font-weight:400;letter-spacing:normal">'+esc(text)+"</span>";
+}
+function mutedStamp(text){return '<span data-fl="" style="color:#8a93a6;font-weight:400;letter-spacing:normal">'+esc(text)+"</span>"}
+function stampOf(keys){
+  const ks=[...new Set(keys)].filter(k=>Q.q[k]&&Q.q[k].ts);
+  if(!ks.length)return "awaiting update";
+  const text="Quotes as of "+pt(Math.max(...ks.map(k=>Q.q[k].ts)));
+  const live=ks.filter(k=>k==="ES"||k==="NQ"),times={};
+  live.forEach(k=>{times[k]=Q.q[k].ts});
+  const other=ks.filter(k=>!live.includes(k));
+  if(other.length)times._other=Math.max(...other.map(k=>Q.q[k].ts));
+  return '<span data-fl="'+live.join(",")+'" data-fl-kind="group" data-fl-base="'+esc(text)+'" data-fl-times="'+esc(JSON.stringify(times))+'" style="color:#8a93a6;font-weight:400;letter-spacing:normal">'+esc(text)+"</span>";
+}
+"""
+    lines = html.splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        if line.startswith("function stampOf(keys)") and " · delayed" in line:
+            lines[i] = helper
+            continue
+        for m in list(re.finditer(r'"As of "\+pt\((q|q0|Q\.q\[k\])\.ts\)\+" · delayed"', line))[::-1]:
+            obj = m.group(1)
+            prefix = line[:m.start()]
+            conds = {
+                "q": [r"isStale\(q\)\?", r"\bstale\?", r"\bold\?"],
+                "q0": [r"isStale\(q0\)\?"],
+                "Q.q[k]": [r"isStale\(Q\.q\[k\]\)\?"],
+            }[obj]
+            starts = [x for pat in conds for x in re.finditer(pat, prefix)]
+            if not starts:
+                raise ValueError("Terminal quote label has no condition")
+            start = max(starts, key=lambda x: x.start())
+            old = prefix[start.end():]
+            if not old.endswith(":"):
+                raise ValueError("Unexpected Terminal quote label")
+            old = old[:-1]
+            key = "SEL" if '$("#chst").innerHTML' in line else "k"
+            old_plain = old
+            replacement = f"freshLabel({key},{obj},{start.group(0)}({old_plain}):null)"
+            line = line[:start.start()] + replacement + line[m.end():]
+        lines[i] = line
+    html = "".join(lines)
+    html = html.replace('$("#wmst").textContent=stampOf(', '$("#wmst").innerHTML=stampOf(')
+    html = html.replace('?"As of "+genPT(gen)+" · delayed"', '?mutedStamp("as of "+genPT(gen))')
+    html = html.replace('"Session so far · as of "+genPT(D.gen)+" · delayed"', 'mutedStamp("Session so far · as of "+genPT(D.gen))')
+    html = html.replace('<div class="ft">Delayed quotes. Every panel', '<div class="ft">Every panel')
+    html = html.replace("Fewer than two listed months have a delayed price for this contract.",
+                        "Fewer than two listed months have a price for this contract.")
+    return html
+
+
 def inject_live():
     """Inline terminal_live.js (live tick client) into terminal/index.html between markers. Idempotent:
-    replaces the previous block, otherwise inserts before the closing body tag. Never touches the page otherwise."""
+    replaces the previous block, otherwise inserts before the closing body tag. Also migrates the retained quote labels."""
     page, src = SITE / "terminal" / "index.html", HERE / "terminal_live.js"
     basis_src = HERE / "indicative_basis.js"
     if not page.exists() or not src.exists():
@@ -463,6 +521,10 @@ def inject_live():
         print(f"WARN terminal_live: {type(e).__name__}", file=sys.stderr); return
     if "attache-lock" in html[:200]:
         print("WARN terminal_live: page is locked; skipped", file=sys.stderr); return
+    try:
+        html = quote_labels(html)
+    except Exception as e:
+        print(f"WARN terminal quote labels: {type(e).__name__}", file=sys.stderr)
     block = LIVE_A + ("<script>\n" + basis_js + "\n</script>\n" if basis_js else "") + "<script>\n" + js + "\n</script>\n" + rt_js + LIVE_B
     if LIVE_A in html and LIVE_B in html:
         a, b = html.index(LIVE_A), html.index(LIVE_B) + len(LIVE_B)

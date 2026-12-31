@@ -74,7 +74,7 @@ def curve_panel(D, B):
             f'<div class="q" style="margin-top:5px"><i>COMPOSITE</i> <span class="tg {"on" if lab=="RISK-ON" else "off" if lab=="RISK-OFF" else "in"}">{lab}</span> <b>{sg(score,0)}</b> <span class="m">(-100 … +100)</span></div>'
             f'<div class="rbar"><b></b><i style="left:calc({(score+100)/2:.1f}% - 1px)"></i></div><div class="m" style="display:flex;justify-content:space-between"><span>RISK-OFF -100</span><span>0</span><span>+100 RISK-ON</span></div>'
             f'<table><tr><th>INPUT</th><th class="n">%CHG</th><th class="n">WT</th><th>VOTE</th></tr>{"".join(vr)}</table>'
-            f'<details class="nt"><summary>notes · weights</summary><div class="m">{notes} 2Y = official daily par yield (no free intraday 2Y); 3M/5Y/10Y/30Y = delayed yield indices. '
+            f'<details class="nt"><summary>notes · weights</summary><div class="m">{notes} 2Y = official daily par yield (no free intraday 2Y); 3M/5Y/10Y/30Y = yield indices as of the times shown above. '
             f'Spread change uses each leg\'s own prior close.</div></details></div>')
 def pulse_panel(D):
     P = D.get("pulse") or {}; E = D.get("earn") or {}; O = D.get("earn_other") or {}
