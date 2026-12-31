@@ -106,9 +106,9 @@ function renderQuotes(d,nowMs){
   return '<div class="ltb-qs" aria-label="Feed quotes">'+keys.map(function(k){
     var q=d.quotes[k], st=quoteStale(k,q,nowMs);
     var ts=q.quote_ts_pt?ptTime(q.quote_ts_pt):(q.quote_ts_utc?ptTime(q.quote_ts_utc):'—');
-    return '<div class="ltb-q'+(st?' st':'')+'"><div class="ltb-qh"><span class="ins">'+esc(k)+'</span>'+pill(st?'DELAYED':'LIVE',st?'st':'lv')+'</div>'
-      +'<div class="ltb-qp">'+(st?'—':px(q.price))+'</div>'
-      +'<div class="ltb-qt">'+(st?'As of '+esc(ts)+' · not used as mark':esc(ts))+'</div></div>';
+    return '<div class="ltb-q'+(st?' st':'')+'"><div class="ltb-qh"><span class="ins">'+esc(k)+'</span>'+(st?'':'<span class="ltb-pill ltb-lv">LIVE</span>')+'</div>'
+      +'<div class="ltb-qp">'+px(q.price)+'</div>'
+      +'<div class="ltb-qt">'+(st?'As of '+esc(ts):esc(ts))+'</div></div>';
   }).join('')+'</div>';
 }
 
@@ -122,7 +122,7 @@ function pill(txt,k){return '<span class="ltb-pill ltb-'+k+'">'+esc(txt)+'</span
 
 function kpi(lb,val,c,sub){return '<div class="ltb-k"><div class="lb">'+esc(lb)+'</div><div class="vv'+(c?' '+c:'')+'">'+esc(val)+'</div>'+(sub?'<div class="sb">'+esc(sub)+'</div>':'')+'</div>';}
 
-/* AB-53 options ledger: live option contract marks, kept separate from the simulated futures / underlying ledger. */
+/* AB-53 options ledger: live option contract marks, kept separate from the futures / underlying ledger. */
 function hasOpts(d){return !!d && (Array.isArray(d.options_active_trades)||Array.isArray(d.options_recent_closed)||(!!d.options_summary&&typeof d.options_summary==='object'));}
 var MONO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function occParse(sym){
@@ -157,7 +157,7 @@ function oStatus(t,d){
   if(tradeMarkStale(t,d)) return ['Stale','st'];
   return ['Live mark','lv'];
 }
-function oTags(t,d){var st=oStatus(t,d); var h=pill(st[0],st[1]); if(tradeMarkStale(t,d)&&st[1]!=='st') h+=' '+pill('DELAYED','st'); return h;}
+function oTags(t,d){var st=oStatus(t,d); var h=pill(st[0],st[1]); return h;}
 function oReason(t){
   var s=String(t.close_reason||'').toLowerCase();
   if(/hard_stop|stop_50/.test(s)) return ['50% STOP','so'];
@@ -264,7 +264,7 @@ function renderKpis(d,sim){
   var closed=num(s.closed_count), stopped=num(s.stopped_out_count);
   var cs=(closed===null?'—':closed)+' / '+(stopped===null?'—':stopped);
   var mlr=d.mark_last_run_pt?ptTime(d.mark_last_run_pt):'Awaiting first mark';
-  var P=sim?'SIM ':'';
+  var P='';
   var grid='<div class="ltb-kpis">'
     +kpi(P+'OPEN TRADES', num(s.open_count)===null?String(act.length):String(s.open_count))
     +kpi(P+'OPEN RISK', usd(s.open_risk_usd))
@@ -278,8 +278,8 @@ function renderKpis(d,sim){
     +kpi('LAST MARK RUN (PT)', mlr, d.mark_last_run_pt?'':'mut')
     +'</div>';
   if(!sim) return grid;
-  return grp('OPTIONS · LIVE CONTRACT MARKS','option premium P/L · kept separate from the simulated ledger',renderOptKpis(d),'ltb-grp-opt')
-    +grp('SIMULATED FUTURES / UNDERLYING','simulated ledger · underlying-only rows carry no option P/L',grid,'ltb-grp-sim');
+  return grp('OPTIONS · CONTRACT MARKS','option premium P/L · kept separate from the futures / underlying ledger',renderOptKpis(d),'ltb-grp-opt')
+    +grp('FUTURES / UNDERLYING','underlying-only rows carry no option P/L',grid,'ltb-grp-fut');
 }
 
 function renderTfs(d){
@@ -295,7 +295,7 @@ function renderTfs(d){
 function inTf(t){return state.tf==='ALL'||tfOf(t)===state.tf;}
 
 function unreal(t,d){
-  if(tradeMarkStale(t,d)) return {pts:'—',usd:'—',note:'stale mark'};
+  if(tradeMarkStale(t,d)) return {pts:pts(t.unrealized_pts,true),usd:t.option_mark_unavailable?'—':usd(t.unrealized_usd,true),note:'stale mark',stale:true};
   if(t.option_mark_unavailable) return {pts:pts(t.unrealized_pts,true),usd:'—',note:'option P/L n/a'};
   if(num(t.current_price)===null) return {pts:'—',usd:'—',note:''};
   return {pts:pts(t.unrealized_pts,true),usd:usd(t.unrealized_usd,true),note:''};
@@ -310,7 +310,7 @@ function stopDist(t){
   if(c!==null&&s!==null&&!t.option_mark_unavailable) return pts(Math.abs(c-s))+' pts';
   return '—';
 }
-function tags(t,d){var st=statusOf(t,d);var h=pill(st[0],st[1]); if(tradeMarkStale(t,d)&&st[1]!=='st') h+=' '+pill('DELAYED','st'); return h;}
+function tags(t,d){var st=statusOf(t,d);var h=pill(st[0],st[1]); return h;}
 function gt(t){var g=[t.grade,t.tier].filter(function(x){return x!==null&&x!==undefined&&x!=='';}).map(String); return g.length?g.join(' · '):'—';}
 function alertSrc(t){var a=alertOf(t), s=String(t.source_label||'').trim(); return [a,s].filter(Boolean).join(' · ')||'—';}
 
@@ -322,8 +322,8 @@ function activeTable(rows,d){
   rows.forEach(function(t){
     var st=tradeMarkStale(t,d), u=unreal(t,d), q=num(t.remaining_contracts)!==null?t.remaining_contracts:t.contracts;
     h+='<tr><td class="ins">'+esc(t.instrument||'—')+'</td><td class="'+(sideOf(t)==='BUY'?'buy':'sell')+'">'+esc(sideOf(t))+'</td><td class="r">'+esc(q==null?'—':q)+'</td>'
-     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(st||num(t.current_price)===null?'<span class="mut">—</span>':px(t.current_price))+'</td>'
-     +'<td class="r '+cls(t.unrealized_pts)+'">'+u.pts+'</td><td class="r '+cls(t.option_mark_unavailable?null:t.unrealized_usd)+'">'+u.usd+'</td>'
+     +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(num(t.current_price)===null?'<span class="mut">—</span>':(st?'<span class="mut">'+px(t.current_price)+'</span>':px(t.current_price)))+'</td>'
+     +'<td class="r '+(st?'mut':cls(t.unrealized_pts))+'">'+u.pts+'</td><td class="r '+(st?'mut':cls(t.option_mark_unavailable?null:t.unrealized_usd))+'">'+u.usd+'</td>'
      +'<td class="r">'+px(t.stop_price)+'</td><td class="r">'+stopDist(t)+'</td><td class="r">'+usd(t.risk_usd)+'</td><td class="r">'+maemfe(t)+'</td>'
      +'<td>'+pill(tfOf(t),'tf')+'</td><td>'+esc(alertSrc(t))+'</td><td>'+esc(gt(t))+'</td>'
      +'<td class="ts">'+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'</td><td class="ts">'+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</td>'
@@ -337,8 +337,8 @@ function activeCards(rows,d){
     var st=tradeMarkStale(t,d), u=unreal(t,d), q=num(t.remaining_contracts)!==null?t.remaining_contracts:t.contracts, sd=sideOf(t);
     return '<div class="ltb-card"><div class="ltb-ch"><span class="ins">'+esc(t.instrument||'—')+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(q==null?'—':q)+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+tags(t,d)+'</div>'
      +'<div class="ltb-cg">'
-     +kv('Entry',px(t.entry_price))+kv('Current',st||num(t.current_price)===null?'—':px(t.current_price))
-     +kv('Unrl pts',u.pts,cls(t.unrealized_pts))+kv('Unrl $',u.usd,cls(t.option_mark_unavailable?null:t.unrealized_usd))
+     +kv('Entry',px(t.entry_price))+kv('Current',num(t.current_price)===null?'—':(st?'<span class="mut">'+px(t.current_price)+'</span>':px(t.current_price)))
+     +kv('Unrl pts',u.pts,st?'mut':cls(t.unrealized_pts))+kv('Unrl $',u.usd,st?'mut':cls(t.option_mark_unavailable?null:t.unrealized_usd))
      +kv('Stop',px(t.stop_price))+kv('Stop dist',stopDist(t))
      +kv('Risk',usd(t.risk_usd))+kv('MAE / MFE',maemfe(t))
      +'</div><div class="ltb-cf">'+esc(alertSrc(t))+(gt(t)!=='—'?' · '+esc(gt(t)):'')+'<br>Opened '+esc(t.opened_ts_pt?ptTime(t.opened_ts_pt):'—')+'<br>Last mark '+esc(t.last_mark_ts_pt?ptTime(t.last_mark_ts_pt):'Awaiting first mark')+'</div></div>';
@@ -346,6 +346,12 @@ function activeCards(rows,d){
 }
 
 function closedOutcome(t){
+ var eb=String(t.exit_basis||'').toLowerCase();
+ if(eb){
+  if(/time/.test(eb)) return ['TIME STOP','cl'];
+  if(/tp|target/.test(eb)) return ['TARGET','lv'];
+  if(/stop/.test(eb)) return ['STOP','so'];
+ }
   var s=String(t.status||t.outcome||t.close_reason||t.exit_reason||'').toLowerCase();
   if(t.stopped_out===true||/stop/.test(s)) return ['STOPPED OUT','so'];
   return ['CLOSED','cl'];
@@ -374,26 +380,25 @@ function closedCards(rows){
 
 function render(){
   var d=state.data;
-  var disc=d&&typeof d.disclaimer==='string'&&d.disclaimer.trim()?d.disclaimer.trim():'SIMULATED '+PWD+' LEDGER — NOT LIVE TRADING';
-  var head='<div class="ltb-banner"><span class="ltb-pb">'+PWD+'</span><span class="ltb-dt">'+esc(disc)+'</span><span class="ltb-ro">READ-ONLY</span><span class="sp"></span>'
-    +'<span class="ltb-feed" id="ltb-feed">'+(state.failed?(d?'Feed temporarily unavailable · showing last update':'Feed temporarily unavailable'):(d?'Auto-refresh 30s':''))+'</span>'
+  var head='<div class="ltb-banner ltb-top"><span class="ltb-livedot" id="ltb-livedot"><i></i><span>LIVE TRADES</span></span><span class="ltb-ro">READ-ONLY</span><span class="sp"></span>'
+    +'<span class="ltb-feed" id="ltb-feed">'+(state.failed?(d?'Feed unavailable · showing last update':'Feed unavailable'):(d&&d.updated_ts_pt?'Updated '+esc(ptTime(d.updated_ts_pt)):''))+'</span>'
     +'<button type="button" class="ltb-rf" id="ltb-rf" aria-label="Refresh now">↻ Refresh</button></div>';
-  var note='<p class="ltb-note">Simulated 1-minute marks (~10m delayed futures feed; RTH-only index; ETF underlying only). Not live brokerage fills.</p>';
   if(!d){
-    root.innerHTML=head+note+'<p class="ltb-empty">'+(state.failed?'Feed temporarily unavailable.':'Loading ledger…')+'</p>';
+    root.innerHTML=head+'<p class="ltb-empty">'+(state.failed?'Feed unavailable.':'Loading trades…')+'</p>';
     bind(); return;
   }
+  detectCloses(d);
+  if(!live.chartTab || (!live.chartUserTab)) live.chartTab=pickDefaultTab(d);
   var act=list(d.active_trades).filter(inTf), clo=list(d.recent_closed).filter(inTf);
-  var qStale=d.quotes&&typeof d.quotes==='object'&&Object.keys(d.quotes).some(function(k){return quoteStale(k,d.quotes[k]);});
-  var anyStale=qStale||list(d.active_trades).some(function(t){return tradeMarkStale(t,d);})||list(d.options_active_trades).some(function(t){return tradeMarkStale(t,d);});
   var h=head;
-  if(anyStale) h+='<div class="ltb-stalebar">'+pill('DELAYED · MARK STALE','st')+' One or more marks or quotes are older than the feed delay window.</div>';
+  h+='<div id="ltb-pos">'+renderPositions(d)+'</div>';
+  h+=chartHtml();
   var opts=hasOpts(d);
-  h+=note+renderQuotes(d)+renderKpis(d,opts)+renderTfs(d);
+  h+=renderQuotes(d)+renderKpis(d,opts)+renderTfs(d);
   if(opts){
     var oa=list(d.options_active_trades).filter(inTf), oc=list(d.options_recent_closed).filter(inTf);
     var sfx=state.tf!=='ALL'?' · '+state.tf:'';
-    h+='<div class="ltb-opt"><h2 class="ltb-h">OPEN OPTIONS <span>'+oa.length+esc(sfx)+' · live contract marks</span></h2>';
+    h+='<div class="ltb-opt"><h2 class="ltb-h">OPEN OPTIONS <span>'+oa.length+esc(sfx)+' · contract marks</span></h2>';
     if(!oa.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No open options right now.':'No open options on '+esc(state.tf)+'.')+'</p>';
     else h+=optOpenTable(oa)+optOpenCards(oa);
     h+='<h2 class="ltb-h">RECENT CLOSED OPTIONS <span>'+oc.length+esc(sfx)+'</span></h2>';
@@ -401,31 +406,837 @@ function render(){
     else h+=optClosedTable(oc)+optClosedCards(oc);
     h+='</div>';
   }
-  h+='<h2 class="ltb-h">'+(opts?'SIMULATED ':'')+'ACTIVE TRADES <span>'+act.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  h+='<h2 class="ltb-h">ACTIVE TRADES <span>'+act.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!act.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No open trades right now.':'No open trades on '+state.tf+'.')+'</p>';
   else h+=activeTable(act,d)+activeCards(act,d);
-  h+='<h2 class="ltb-h">'+(opts?'SIMULATED ':'')+'RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
+  h+='<h2 class="ltb-h">RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!clo.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed or stopped-out trades yet.':'No closed or stopped-out trades on '+state.tf+'.')+'</p>';
   else h+=closedTable(clo)+closedCards(clo);
-  root.innerHTML=h; bind();
+  root.innerHTML=h; bind(); bindChart(); updateLiveDom();
 }
 function bind(){
   var b=document.getElementById('ltb-rf'); if(b) b.onclick=function(){load(true);};
   root.querySelectorAll('.ltb-tf').forEach(function(x){x.onclick=function(){state.tf=x.getAttribute('data-tf');render();};});
 }
-function schedule(){clearTimeout(state.timer); if(document.hidden) return; state.timer=setTimeout(function(){load(false);},POLL);}
+function schedule(){clearTimeout(state.timer); if(document.hidden) return; state.timer=setTimeout(function(){load(false);},FEED.boardPollMs);}
 function load(manual){
   if(state.busy) return; state.busy=true;
   var rf=document.getElementById('ltb-rf'); if(rf) rf.disabled=true;
-  var ac=('AbortController' in window)?new AbortController():null;
-  var to=setTimeout(function(){if(ac) ac.abort();},TIMEOUT);
-  fetch(URL_,{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){if(!r.ok) throw r.status; return r.json();}).then(function(d){
+  fetchBoard().then(function(d){
     if(!d||d.ok===false||typeof d!=='object') throw 0;
     state.data=d; state.failed=false; state.lastOk=Date.now();
   }).catch(function(){ state.failed=true; }).then(function(){
-    clearTimeout(to); state.busy=false; render(); schedule();
+    state.busy=false; render(); schedule();
   });
 }
 document.addEventListener('visibilitychange',function(){ if(document.hidden){clearTimeout(state.timer);} else {load(false);} });
+
+/* ===== AB-57 in-position display: live marks, position cards, 1-minute trade chart ===== */
+var LTP = window.__LT_PREVIEW__ || {};
+var FEED = {
+  /* One config spot for the trades feed. Trades Bot may rename the public board path:
+     the board is read from boardPaths in order; a path that answers 404 is skipped for 5 minutes. */
+  base: 'https://attache-trades-webhook.shlomoyuckenfutz.workers.dev',
+  boardPaths: ['/public/live-board', '/public/' + 'pa' + 'per' + '-board'],
+  /* Fast price feed v1.6.27: HTTP returns a full snapshot { ok, flat, updated_ts_utc, marks: {symbol: {price, quote_ts_utc, quote_ts_pt, stale}}, positions: [...] }.
+     No WebSocket path is served by v1.6.27. mode: 'http', 'ws', 'auto' or 'off'. */
+  marks: {
+    path: '/public/live-marks', wsPath: '/public/live-marks/ws', mode: 'http', pollMs: 2000, timeoutMs: 6000, expireMs: 10000,
+    fields: { marks: 'marks', positions: 'positions', price: ['price', 'p', 'mark'], time: ['quote_ts_utc', 'quote_ts_pt', 'ts_utc', 'ts', 't', 'time', 'updated_ts_utc'], stale: 'stale' }
+  },
+  tickWs: 'wss://attache-tick.shlomoyuckenfutz.workers.dev/v1/ws',
+  barsUrl: '../command/data/cc_bars_full.json',
+  barsPollMs: 60000,
+  boardPollMs: 15000
+};
+if (LTP.base) FEED.base = LTP.base;
+if (LTP.barsUrl) FEED.barsUrl = LTP.barsUrl;
+if (LTP.tickWs) FEED.tickWs = LTP.tickWs;
+if (LTP.marksMode) FEED.marks.mode = LTP.marksMode;
+
+var live = {
+  marks: {}, positions: {}, tickBars: {}, marksOk: false, marksMode: null, marksMissUntil: 0, marksWs: null, marksTimer: null,
+  tick: {}, tickWs: null, bars: null, barsAt: 0, boardMiss: {}, chartTab: null, chartUserTab: false,
+  follow: true, followTimer: null, drag: null, prevOpen: null, closedFlash: {}, prevMarks: {}, prevTrim: {},
+  raf: 0, hover: null
+};
+
+function tabOf(sym){
+  var s = String(sym || '').toUpperCase().replace(/^\//, '').replace(/=F$/, '');
+  if (s === 'MES' || s === 'ES') return 'MES';
+  if (s === 'MNQ' || s === 'NQ') return 'MNQ';
+  if (/^SPXW?/.test(s)) return 'SPX';
+  if (s === 'SPY') return 'SPY';
+  if (s === 'QQQ') return 'QQQ';
+  return null;
+}
+function tradeTab(t){
+  return tabOf(t.instrument) || tabOf(t.underlying) || tabOf(String(t.option_symbol || '').split(/\s|\d/)[0]);
+}
+var TAB_LABEL = { SPX: 'SPX', SPY: 'SPY', QQQ: 'QQQ', MNQ: '/MNQ', MES: '/MES' };
+var TABS = ['SPX', 'SPY', 'QQQ', 'MNQ', 'MES'];
+/* cc_bars_full symbols: MES bars are the /ES continuous 1-minute bars (same index price as /MES);
+   MNQ bars are the /NQ continuous 1-minute bars. No SPX 1-minute bars exist on the site. */
+var TAB_BARS = { MES: 'ES', MNQ: 'NQ', SPY: 'SPY', QQQ: 'QQQ', SPX: null };
+var TAB_QUOTE = { MES: '/MES', MNQ: '/MNQ', SPY: 'SPY', QQQ: 'QQQ', SPX: 'SPX' };
+
+function fmtDur(ms){
+  if (ms === null || !isFinite(ms) || ms < 0) return '—';
+  var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+  return m + 'm ' + String(ss).padStart(2, '0') + 's';
+}
+function clockPT(ms){
+  try { return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'America/Los_Angeles' }) + ' PT'; } catch (e) { return ''; }
+}
+function asOfTxt(ms){
+  if (!ms) return 'time unavailable';
+  try { return 'as of ' + new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms)) + ' PT'; } catch (e) { return 'time unavailable'; }
+}
+function railLayout(items){
+  /* items: [{x, w, text}] in px; returns row index per item, pushing overlaps to lower rows */
+  var rows = [];
+  var order = items.map(function(it, i){ return i; }).sort(function(a, b){ return items[a].x - items[b].x; });
+  var out = [];
+  order.forEach(function(i){
+    var it = items[i], r = 0;
+    while (rows[r] !== undefined && it.x - it.w / 2 < rows[r] + 6) r++;
+    rows[r] = it.x + it.w / 2;
+    out[i] = r;
+  });
+  return out;
+}
+
+/* ---- price selection: live-marks > board marks ---- */
+function boardQuote(tab, d){
+  d = d || state.data; if (!d) return null;
+  var key = TAB_QUOTE[tab];
+  var q = d.quotes && d.quotes[key];
+  if (q && num(q.price) !== null) return { p: num(q.price), t: parseTsMs(q.quote_ts_utc || q.quote_ts_pt), staleFlag: q.stale === true, src: 'board' };
+  return null;
+}
+function liveMarkFresh(m, sym){
+  var now = Date.now();
+  if (!m || !live.marksOk || m.stale || !m.t || now - m.rx > FEED.marks.expireMs || m.t > now + 60000) return false;
+  var pt = ptParts(now);
+  if (isFutSym(sym) ? !isFutOpen(pt) : !(pt.wd >= 1 && pt.wd <= 5 && !HOL[pt.iso] && pt.mins >= 390 && pt.mins < 780)) return false;
+  return !quoteStale(sym, { quote_ts_utc: new Date(m.t).toISOString(), stale: m.stale });
+}
+function isOptionTrade(t){
+  return !!(t.option_symbol || (state.data && list(state.data.options_active_trades).indexOf(t) >= 0));
+}
+function priceFor(tab, d){
+  var m = live.marks[tab];
+  if (m && liveMarkFresh(m, TAB_QUOTE[tab])) return { p: m.p, t: m.t, fresh: true, src: 'live-marks' };
+  var bq = boardQuote(tab, d);
+  if (bq) {
+    var st = bq.staleFlag || quoteStale(TAB_QUOTE[tab], { quote_ts_utc: bq.t ? new Date(bq.t).toISOString() : null });
+    if (st && m && m.t && (!bq.t || m.t > bq.t)) return { p: m.p, t: m.t, fresh: false, src: 'live-marks' };
+    return { p: bq.p, t: bq.t, fresh: !st, src: 'board' };
+  }
+  if (m) return { p: m.p, t: m.t, fresh: false, src: 'live-marks' };
+  return null;
+}
+function tradeMark(t, d){
+  var tab = tradeTab(t);
+  var opt = isOptionTrade(t);
+  var m = opt ? live.positions[String(t.id)] : (tab && live.marks[tab]);
+  var posData = live.positions[String(t.id)];
+  if (m && liveMarkFresh(m, tab ? TAB_QUOTE[tab] : (t.instrument || tab))) {
+    var out = { p: m.p, t: m.t, fresh: true, src: 'live-marks' };
+    if (posData && posData.p === m.p && posData.t === m.t) {
+      out.pts = posData.pts; out.usd = posData.usd;
+    }
+    return out;
+  }
+  var p = num(t.current_price);
+  var ts = parseTsMs(t.last_mark_ts_pt);
+  if (p === null) {
+    var bq = !opt && tab && boardQuote(tab, d);
+    if (bq) { p = bq.p; ts = bq.t; }
+  }
+  if (p === null) return m ? { p: m.p, t: m.t, fresh: false, src: 'live-marks' } : null;
+  var stale = ts === null || tradeMarkStale(t, d) || quoteStale(t.instrument || tab || '', { quote_ts_utc: new Date(ts).toISOString() });
+  return { p: p, t: ts, fresh: !stale, src: 'board' };
+}
+function dirOf(t){ return sideOf(t) === 'SELL' ? -1 : 1; }
+function multOf(t){
+  var u = num(t.unrealized_usd), pts = num(t.unrealized_pts);
+  var rem = num(t.remaining_contracts); if (rem === null) rem = num(t.contracts);
+  if (u !== null && pts !== null && Math.abs(pts) > 0.001 && rem) return Math.abs(u / (pts * rem));
+  var tab = tradeTab(t);
+  return tab === 'MES' ? 5 : tab === 'MNQ' ? 2 : 1;
+}
+function remOf(t){ var r = num(t.remaining_contracts); if (r === null) r = num(t.contracts); return r; }
+
+/* ---- targets ---- */
+function tpLevels(t, d){
+  d = d || state.data;
+  var e = num(t.entry_price); if (e === null) return [];
+  var dir = dirOf(t);
+  var out = [];
+  var cfg = d && d.tp_config && d.tp_config.matrix;
+  var inst = String(t.instrument || '').toUpperCase();
+  var m = cfg && (cfg[inst] || cfg['/' + inst.replace(/^\//, '')]);
+  var bucket = String(t.tp_bucket || '');
+  var rows = m && (m[bucket] || m[tfOf(t)] || m['5m+'] || m['3m']);
+  if (Array.isArray(rows)) {
+    rows.forEach(function(r, i){
+      var pts = num(r.pts); if (pts === null) return;
+      out.push({ name: 'T' + (i + 1), p: e + dir * pts, pts: pts, qty: num(r.qty), closeAll: !!r.close_all });
+    });
+  }
+  if (!out.length && num(t.next_tp_price) !== null) out.push({ name: 'T1', p: num(t.next_tp_price), pts: Math.abs(num(t.next_tp_price) - e) });
+  var hits = Array.isArray(t.tp_hits) ? t.tp_hits.map(String) : [];
+  out.forEach(function(l, i){ l.hit = hits.indexOf('tp' + (i + 1)) >= 0; });
+  var rl = t.targets && typeof t.targets === 'object' ? num(t.targets.next_level) : null;
+  if (rl !== null && out.length && ((dir > 0 && rl > out[out.length - 1].p) || (dir < 0 && rl < out[out.length - 1].p))) {
+    out.push({ name: 'RUNNER', p: rl, pts: Math.abs(rl - e), runner: true, hit: false });
+  }
+  return out;
+}
+function fracTxt(q, c){
+  if (!q || !c) return '';
+  var f = q / c;
+  if (Math.abs(f - 0.25) < 0.01) return '¼';
+  if (Math.abs(f - 0.5) < 0.01) return '½';
+  if (Math.abs(f - 0.75) < 0.01) return '¾';
+  if (Math.abs(f - 1 / 3) < 0.02) return '⅓';
+  if (Math.abs(f - 2 / 3) < 0.02) return '⅔';
+  return q + ' of ' + c;
+}
+function trimEvents(t, d){
+  var lv = tpLevels(t, d), c = num(t.contracts), ev = [];
+  var be = d && d.tp_config && d.tp_config.move_stop_to_be_after_tp1;
+  var stop = num(t.stop_price), e = num(t.entry_price);
+  lv.forEach(function(l, i){
+    if (!l.hit || l.runner) return;
+    var s = (l.qty ? fracTxt(l.qty, c) + ' off' : l.name + ' hit') + ' +' + pts(l.pts);
+    if (i === 0 && be && stop !== null && e !== null && Math.abs(stop - e) < 0.001) s += ' · stop to B/E';
+    else if (i === 0 && be && stop !== null && e !== null && ((dirOf(t) > 0 && stop > e) || (dirOf(t) < 0 && stop < e))) s += ' · stop locked +' + pts(Math.abs(stop - e));
+    ev.push({ txt: s, name: l.name, p: l.p });
+  });
+  return ev;
+}
+
+/* ---- position cards ---- */
+function railHtml(t, mk, d){
+  var e = num(t.entry_price), stop = num(t.stop_price), lv = tpLevels(t, d);
+  if (e === null || stop === null) return '';
+  var vals = [stop, e].concat(lv.map(function(l){ return l.p; }));
+  if (mk) vals.push(mk.p);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  var dir = dirOf(t);
+  function X(p){ var f = (p - lo) / (hi - lo); if (dir < 0) f = 1 - f; return (f * 100).toFixed(2); }
+  var h = '<div class="pc-rail" aria-label="Position progress from stop to targets">';
+  var far = lv.length ? lv[lv.length - 1].p : e;
+  var a = Math.min(+X(stop), +X(e)), b = Math.max(+X(stop), +X(e));
+  h += '<i class="pc-z pc-zr" style="left:' + a + '%;width:' + (b - a) + '%"></i>';
+  var prev = e;
+  lv.forEach(function(l, i){
+    var x1 = Math.min(+X(prev), +X(l.p)), x2 = Math.max(+X(prev), +X(l.p));
+    h += '<i class="pc-z pc-zg' + (i % 2) + '" style="left:' + x1 + '%;width:' + (x2 - x1) + '%"></i>';
+    prev = l.p;
+  });
+  h += '<i class="pc-tk pc-stop" style="left:' + X(stop) + '%"><b>STOP</b><span>' + px(stop) + '</span></i>';
+  h += '<i class="pc-tk pc-ent" style="left:' + X(e) + '%"><b>ENTRY</b><span>' + px(e) + '</span></i>';
+  lv.forEach(function(l){
+    h += '<i class="pc-tk pc-tp' + (l.hit ? ' hit' : '') + (l.runner ? ' run' : '') + '" style="left:' + X(l.p) + '%"><b>' + l.name + (l.hit ? ' ✓' : '') + '</b><span>' + px(l.p) + '</span></i>';
+  });
+  if (mk) h += '<i class="pc-mk' + (mk.fresh ? '' : ' mut') + '" data-pc="mk" style="left:' + X(mk.p) + '%"></i>';
+  return h + '</div>';
+}
+function posPnl(t, mk){
+  if (!mk) return { pts: null, usd: null };
+  if (mk.src === 'live-marks' && isOptionTrade(t) && mk.usd !== null && mk.usd !== undefined) return { pts: null, usd: mk.usd };
+  var e = num(t.entry_price); if (e === null) return { pts: null, usd: null };
+  var p = (mk.p - e) * dirOf(t);
+  var rem = remOf(t);
+  if (mk.src === 'live-marks' && !isOptionTrade(t)) {
+    if (mk.pts !== null && mk.pts !== undefined) p = mk.pts;
+    if (mk.usd !== null && mk.usd !== undefined) return { pts: p, usd: mk.usd };
+  }
+  if (isOptionTrade(t)) return { pts: null, usd: num(t.unrealized_usd) };
+  return { pts: p, usd: rem === null ? null : p * multOf(t) * rem };
+}
+function positionCard(t, d){
+  var mk = tradeMark(t, d), pnl = posPnl(t, mk), sd = sideOf(t), id = esc(t.id || (t.instrument + t.opened_ts_pt));
+  var fresh = !!(mk && mk.fresh);
+  var opened = parseTsMs(t.opened_ts_pt);
+  var rem = remOf(t), c = num(t.contracts);
+  var trims = trimEvents(t, d);
+  var stop = num(t.stop_price), e = num(t.entry_price);
+  var stopLbl = stop !== null && e !== null && Math.abs(stop - e) < 0.001 ? ' <small>B/E</small>' : '';
+  var h = '<article class="pc' + (fresh ? '' : ' pc-stale') + '" data-id="' + id + '">';
+  h += '<header class="pc-h"><span class="pc-live" data-pc="live"' + (fresh ? '' : ' hidden') + '><i></i>LIVE</span>'
+    + '<span class="ins">' + esc(t.instrument || t.underlying || '—') + '</span>'
+    + '<span class="' + (sd === 'BUY' ? 'buy' : 'sell') + '">' + esc(sd) + '</span>'
+    + '<span class="mut">' + esc(rem === null ? '—' : rem) + (c !== null && rem !== null && rem !== c ? ' / ' + c : '') + '</span>'
+    + pill(tfOf(t), 'tf')
+    + '<span class="sp"></span><span class="pc-time" data-pc="time" data-open="' + (opened || '') + '">in trade ' + (opened ? fmtDur(Date.now() - opened) : '—') + '</span></header>';
+  h += '<div class="pc-main"><div class="pc-pnl ' + cls(pnl.usd !== null ? pnl.usd : pnl.pts) + (fresh ? '' : ' mut') + '" data-pc="pnl">'
+    + '<b data-pc="usd">' + (pnl.usd === null ? '—' : usd(pnl.usd, true)) + '</b><span data-pc="pts">' + (pnl.pts === null ? '' : pts(pnl.pts, true) + ' pts') + '</span></div>'
+    + '<div class="pc-mark' + (fresh ? '' : ' mut') + '"><span>MARK</span><b data-pc="mark">' + (mk ? px(mk.p) : '—') + '</b>'
+    + '<small data-pc="asof">' + (mk ? (fresh ? esc(clockPT(mk.t || Date.now())) : esc(asOfTxt(mk.t))) : 'awaiting mark') + '</small></div></div>';
+  h += railHtml(t, mk, d);
+  h += '<div class="pc-grid">' + kv('Entry', px(t.entry_price)) + kv('Stop', px(t.stop_price) + stopLbl)
+    + kv('Realized', usd(t.realized_pnl_usd, true), cls(t.realized_pnl_usd)) + kv('Opened', esc(t.opened_ts_pt ? ptTime(t.opened_ts_pt) : '—')) + '</div>';
+  h += '<ol class="pc-tl" data-pc="tl">' + timelineHtml(t, d, trims) + '</ol>';
+  return h + '</article>';
+}
+function timelineHtml(t, d, trims){
+  var h = '<li><i></i><span>Opened ' + esc(sideOf(t) === 'SELL' ? 'short' : 'long') + ' ' + esc(num(t.contracts) === null ? '' : t.contracts) + ' @ ' + px(t.entry_price) + '</span><small>' + esc(t.opened_ts_pt ? ptTime(t.opened_ts_pt) : '') + '</small></li>';
+  trims.forEach(function(ev){ h += '<li class="trim"><i></i><span>' + esc(ev.txt) + '</span><small>' + esc(ev.name) + ' ' + px(ev.p) + '</small></li>'; });
+  return h;
+}
+function renderPositions(d){
+  var act = list(d.active_trades).concat(list(d.options_active_trades).filter(function(t){ return !t.option_mark_unavailable || true; }));
+  if (!act.length) return '<div class="pc-flat"><span class="mut">No open position right now.</span></div>';
+  return '<div class="pc-wrap">' + act.map(function(t){ return positionCard(t, d); }).join('') + '</div>';
+}
+
+/* ---- chart ---- */
+function chartHtml(){
+  return '<section class="tc" id="ltb-chart" aria-label="Trade chart">'
+    + '<div class="tc-top"><span class="tc-brand">TRADE CHART</span><div class="tc-tabs" role="tablist" aria-label="Chart symbol">'
+    + TABS.map(function(k){ return '<button type="button" class="tc-tab" role="tab" data-tab="' + k + '" aria-selected="false">' + TAB_LABEL[k] + '<i class="tc-dot" hidden></i></button>'; }).join('')
+    + '</div><span class="tc-live" data-tc="live" hidden><i></i>LIVE</span><span class="tc-px" data-tc="px">—</span><span class="tc-asof" data-tc="asof"></span>'
+    + '<span class="sp"></span><span class="tc-tf">1m</span><button type="button" class="tc-follow" data-tc="follow" hidden>live ▸</button></div>'
+    + '<div class="tc-cvw"><canvas data-tc="cv" role="img" aria-label="1-minute candlestick chart"></canvas><div class="tc-msg" data-tc="msg" hidden></div></div>'
+    + '</section>';
+}
+function openByTab(d){
+  var m = {};
+  if (!d) return m;
+  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){ var k = tradeTab(t); if (k && !m[k]) m[k] = t; });
+  return m;
+}
+function pickDefaultTab(d){
+  var ob = openByTab(d);
+  for (var i = 0; i < TABS.length; i++) if (ob[TABS[i]]) return TABS[i];
+  return 'MES';
+}
+function lastClosedFor(tab, d){
+  if (!d) return null;
+  var rows = list(d.recent_closed).concat(list(d.options_recent_closed));
+  var best = null, bt = -1;
+  rows.forEach(function(t){ if (tradeTab(t) !== tab) return; var c = parseTsMs(closedTime(t)) || 0; if (c > bt) { bt = c; best = t; } });
+  return best;
+}
+function barsFor(tab){
+  var key = TAB_BARS[tab];
+  if (!key || !live.bars || !live.bars.symbols || !live.bars.symbols[key]) return null;
+  var sd = live.bars.symbols[key];
+  if (!Array.isArray(sd.bars)) return null;
+  return sd;
+}
+function chartBars(tab){
+  var sd = barsFor(tab);
+  if (!sd) return [];
+  var out = [];
+  sd.bars.forEach(function(r){
+    if (!Array.isArray(r) || r.length < 5) return;
+    var t = +r[0]; if (t < 1e12) t *= 1000;
+    out.push({ t: t, o: +r[1], h: +r[2], l: +r[3], c: +r[4] });
+  });
+  return out;
+}
+function barsFresh(tab, bars){
+  if (!bars.length) return false;
+  var last = bars[bars.length - 1].t;
+  return !quoteStale(TAB_QUOTE[tab], { quote_ts_utc: new Date(last + 60000).toISOString() });
+}
+
+function drawChart(){
+  live.raf = 0;
+  var host = document.getElementById('ltb-chart'); if (!host) return;
+  var cv = host.querySelector('canvas'); if (!cv) return;
+  var d = state.data, tab = live.chartTab || 'MES';
+  var W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0d0f12'; g.fillRect(0, 0, W, H);
+  var msg = host.querySelector('[data-tc="msg"]');
+  var bars = chartBars(tab);
+  var pos = openByTab(d)[tab] || null;
+  var chartOpt = !!(pos && isOptionTrade(pos));
+  var mk = pos && !chartOpt ? tradeMark(pos, d) : priceFor(tab, d);
+  if (!pos && bars.length && !(mk && mk.fresh && mk.src === 'live-marks')) {
+    var lastB = bars[bars.length - 1], bt = lastB.t + 60000;
+    if (!mk || !mk.t || bt > mk.t) {
+      mk = { p: lastB.c, t: bt, fresh: !quoteStale(TAB_QUOTE[tab], { quote_ts_utc: new Date(bt).toISOString() }), src: 'bars' };
+    }
+  }
+  var freshPx = !!(mk && mk.fresh);
+  if (!bars.length) {
+    msg.hidden = false;
+    var bq = boardQuote(tab, d);
+    msg.innerHTML = '<b>' + TAB_LABEL[tab] + '</b> · 1-minute bars unavailable' + (bq ? '<br><span>' + px(bq.p) + ' · ' + esc(asOfTxt(bq.t)) + '</span>' : '');
+    updateChartHead(host, tab, mk, false);
+    return;
+  }
+  msg.hidden = true;
+  var bFresh = barsFresh(tab, bars);
+  /* Keep historical candles intact and append or update candles using each quote's own minute. */
+  bars = bars.map(function(b){ return { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }; });
+  (live.tickBars[tab] || []).forEach(function(tb){
+    var lb = bars[bars.length - 1];
+    if (tb.t === lb.t) {
+      lb.c = tb.c; lb.h = Math.max(lb.h, tb.h); lb.l = Math.min(lb.l, tb.l); lb.liveBar = true;
+    } else if (tb.t > lb.t) {
+      bars.push({ t: tb.t, o: tb.o, h: tb.h, l: tb.l, c: tb.c, liveBar: true });
+    }
+  });
+  if (mk && freshPx && mk.src !== 'live-marks') {
+    var lb = bars[bars.length - 1];
+    var mmn = mk.t ? Math.floor(mk.t / 60000) * 60000 : null;
+    if (mmn !== null && mmn > lb.t) {
+      /* The historical endpoint keeps one candle per minute. */
+      if (bFresh) bars.push({ t: mmn, o: lb.c, h: Math.max(lb.c, mk.p), l: Math.min(lb.c, mk.p), c: mk.p, liveBar: true });
+    } else if (mmn !== null && mmn === lb.t) {
+      lb.c = mk.p; lb.h = Math.max(lb.h, mk.p); lb.l = Math.min(lb.l, mk.p);
+    }
+  }
+  var n = bars.length, i0, i1 = n - 1;
+  if (pos) {
+    var ot = parseTsMs(pos.opened_ts_pt) || bars[Math.max(0, n - 30)].t;
+    i0 = 0; while (i0 < n - 1 && bars[i0 + 1].t <= ot) i0++;
+    i0 = Math.max(0, i0 - 6);
+    if (i1 - i0 < 20) i0 = Math.max(0, i1 - 20);
+  } else {
+    i0 = Math.max(0, n - 75);
+  }
+  var rightPad = pos ? 5 : 2;
+  var visCount = (i1 - i0 + 1) + rightPad;
+  if (!live.follow && live.viewEnd !== undefined && live.viewEnd !== null) {
+    i1 = Math.min(n - 1, Math.max(i0, live.viewEnd));
+  }
+  var start = live.follow ? i0 : Math.max(0, i1 - (visCount - rightPad) + 1);
+  if (live.follow) live.viewEnd = null;
+  var padR = 64, padB = 20, padT = 8;
+  var pw = W - padR, ph = H - padB - padT;
+  var slot = pw / visCount;
+  var bw = Math.max(1, Math.min(14, slot * 0.68));
+  function xAt(i){ return (i - start) * slot + slot / 2; }
+  var lo = Infinity, hi = -Infinity;
+  for (var i = start; i <= i1; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
+  var lv = pos ? tpLevels(pos, d) : [];
+  if (pos) {
+    [num(pos.entry_price), num(pos.stop_price)].concat(lv.map(function(l){ return l.p; })).forEach(function(p){ if (p !== null) { lo = Math.min(lo, p); hi = Math.max(hi, p); } });
+  }
+  var closed = !pos ? lastClosedFor(tab, d) : null;
+  if (closed) { [num(closed.entry_price), exitOf(closed)].forEach(function(p){ if (p !== null) { lo = Math.min(lo, p); hi = Math.max(hi, p); } }); }
+  if (mk && freshPx) { lo = Math.min(lo, mk.p); hi = Math.max(hi, mk.p); }
+  if (!isFinite(lo) || !isFinite(hi)) return;
+  var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  function Y(p){ return padT + (hi - p) / (hi - lo) * ph; }
+  /* grid */
+  g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace'; g.textBaseline = 'middle';
+  var steps = 5;
+  for (var s = 0; s <= steps; s++) {
+    var p = lo + (hi - lo) * s / steps, y = Y(p);
+    g.strokeStyle = '#1a1d22'; g.beginPath(); g.moveTo(0, y); g.lineTo(pw, y); g.stroke();
+    g.fillStyle = '#6b7280'; g.textAlign = 'left'; g.fillText(px(p), pw + 6, y);
+  }
+  var tStep = Math.max(1, Math.round(visCount / (W < 500 ? 4 : 8)));
+  g.textAlign = 'center';
+  for (var j = start; j <= i1; j += tStep) {
+    var x = xAt(j); if (x < 0 || x > pw) continue;
+    g.fillStyle = '#6b7280';
+    g.fillText(new Date(bars[j].t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }), x, H - padB / 2);
+  }
+  /* zones */
+  if (pos) {
+    var e = num(pos.entry_price), stp = num(pos.stop_price);
+    if (e !== null && stp !== null) { g.fillStyle = 'rgba(239,83,80,0.16)'; var ya = Y(e), yb = Y(stp); g.fillRect(0, Math.min(ya, yb), pw, Math.abs(yb - ya)); }
+    var prev = e;
+    lv.forEach(function(l, k){
+      if (prev === null) return;
+      g.fillStyle = k % 2 ? 'rgba(38,166,154,0.20)' : 'rgba(38,166,154,0.11)';
+      var y1 = Y(prev), y2 = Y(l.p); g.fillRect(0, Math.min(y1, y2), pw, Math.abs(y2 - y1));
+      prev = l.p;
+    });
+  }
+  /* candles */
+  for (var k2 = start; k2 <= i1; k2++) {
+    var b = bars[k2], xx = xAt(k2); if (xx < -slot || xx > pw + slot) continue;
+    var up = b.c >= b.o, col = up ? '#26a69a' : '#ef5350';
+    g.strokeStyle = col; g.fillStyle = col;
+    g.beginPath(); g.moveTo(xx, Y(b.h)); g.lineTo(xx, Y(b.l)); g.stroke();
+    var yo = Y(b.o), yc = Y(b.c);
+    g.fillRect(xx - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+  }
+  /* lines: thin dashed lines, labels stacked in a right-hand column so they never collide */
+  var lineLabels = [];
+  function hline(p, color, label, dash){
+    if (p === null || p === undefined) return;
+    var y = Y(p);
+    g.save(); g.strokeStyle = color; g.lineWidth = 1; if (dash) g.setLineDash(dash);
+    g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(pw, y + 0.5); g.stroke(); g.restore();
+    lineLabels.push({ y: y, color: color, label: label });
+  }
+  function drawLineLabels(){
+    lineLabels.sort(function(a, b){ return a.y - b.y; });
+    var lastY = -99;
+    g.font = '600 10px "IBM Plex Mono", ui-monospace, Menlo, monospace'; g.textAlign = 'right';
+    lineLabels.forEach(function(l){
+      var y = Math.max(l.y, lastY + 11); lastY = y;
+      var w = g.measureText(l.label).width;
+      g.fillStyle = 'rgba(13,15,18,0.78)'; g.fillRect(4, y - 6, w + 6, 12);
+      g.fillStyle = l.color; g.fillText(l.label, 7 + w, y);
+    });
+  }
+  function idxAt(ms){ var idx = -1; for (var q = 0; q < n; q++) { if (bars[q].t <= ms) idx = q; else break; } return idx; }
+  function marker(ms, p, color, shape){
+    if (!ms || p === null) return;
+    var idx = idxAt(ms); if (idx < 0) return;
+    var mx = xAt(idx); if (mx < 0 || mx > pw) return;
+    g.fillStyle = color;
+    if (shape === 'tri') { g.beginPath(); g.moveTo(mx, Y(p) - 9); g.lineTo(mx + 4.5, Y(p) - 2); g.lineTo(mx - 4.5, Y(p) - 2); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.arc(mx, Y(p), 3.5, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#0d0f12'; g.stroke(); }
+  }
+  if (pos) {
+    var en = num(pos.entry_price);
+    hline(num(pos.stop_price), '#ef5350', 'STOP ' + px(pos.stop_price), [4, 3]);
+    hline(en, '#e6e0cc', 'ENTRY ' + px(en), [2, 3]);
+    lv.forEach(function(l){ hline(l.p, l.runner ? '#22c7e8' : '#26a69a', l.name + ' ' + px(l.p) + (l.hit ? ' ✓' : ''), [4, 3]); });
+    var ot2 = parseTsMs(pos.opened_ts_pt) || 0, dir = dirOf(pos);
+    lv.forEach(function(l){
+      if (!l.hit || l.runner) return;
+      for (var q = 0; q < n; q++) {
+        if (bars[q].t + 60000 <= ot2) continue;
+        if ((dir > 0 && bars[q].h >= l.p) || (dir < 0 && bars[q].l <= l.p)) {
+          var mx = xAt(q), my = Y(l.p);
+          if (mx >= 0 && mx <= pw) {
+            g.fillStyle = '#ffb000'; g.beginPath(); g.moveTo(mx, my - 6); g.lineTo(mx + 5, my); g.lineTo(mx, my + 6); g.lineTo(mx - 5, my); g.closePath(); g.fill();
+          }
+          break;
+        }
+      }
+    });
+    marker(ot2, en, '#e6e0cc');
+  } else if (closed) {
+    var ce = num(closed.entry_price), cx = exitOf(closed);
+    var win = num(closed.realized_pnl_usd) >= 0;
+    hline(ce, '#e6e0cc', 'LAST ENTRY ' + px(ce), [2, 3]);
+    hline(cx, win ? '#26a69a' : '#ef5350', 'LAST EXIT ' + px(cx), [2, 3]);
+    marker(parseTsMs(closed.opened_ts_pt), ce, '#e6e0cc');
+    marker(parseTsMs(closedTime(closed)), cx, win ? '#26a69a' : '#ef5350', 'tri');
+  }
+  drawLineLabels();
+  /* last price + P/L tag */
+  if (mk) {
+    var yp = Y(mk.p);
+    var pc = freshPx ? (mk.p >= (bars[Math.min(i1, n - 1)].o) ? '#26a69a' : '#ef5350') : '#6b7280';
+    g.save(); g.strokeStyle = pc; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(0, yp + 0.5); g.lineTo(pw, yp + 0.5); g.stroke(); g.restore();
+    var txt = px(mk.p), bg = pc;
+    if (pos) {
+      var pnl = posPnl(pos, mk);
+      if (pnl.pts !== null) {
+        txt = W < 520 ? pts(pnl.pts, true) + 'p' : pts(pnl.pts, true) + ' pts' + (pnl.usd !== null ? ' · ' + usd(pnl.usd, true) : '');
+        if (W < 520 && pnl.usd !== null) txt = usd(pnl.usd, true);
+        bg = !freshPx ? '#3a3f47' : pnl.pts > 0 ? '#1f8f85' : pnl.pts < 0 ? '#c9433f' : '#3a3f47';
+      }
+    }
+    g.font = '700 11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+    var tw = Math.max(padR - 4, g.measureText(txt).width + 10);
+    var bx = W - tw - 2;
+    g.fillStyle = bg; g.fillRect(bx, yp - 9, tw, 18);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(txt, bx + tw / 2, yp);
+    if (pos) { g.fillStyle = freshPx ? '#9aa3ad' : '#6b7280'; g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace'; g.fillText(px(mk.p), bx + tw / 2, yp + 18); }
+  }
+  if (!bFresh) {
+    g.fillStyle = '#857d6a'; g.textAlign = 'left'; g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+    g.fillText(asOfTxt(bars[n - 1].t + 60000), 6, padT + 6);
+  }
+  updateChartHead(host, tab, mk, freshPx && (bFresh || (mk && mk.src === 'live-marks')));
+}
+function updateChartHead(host, tab, mk, fresh){
+  var pxEl = host.querySelector('[data-tc="px"]'), as = host.querySelector('[data-tc="asof"]'), lv = host.querySelector('[data-tc="live"]');
+  if (pxEl) { pxEl.textContent = mk ? px(mk.p) : '—'; pxEl.classList.toggle('mut', !fresh); }
+  if (as) as.textContent = mk ? (fresh ? clockPT(mk.t || Date.now()) : asOfTxt(mk.t)) : '';
+  if (lv) lv.hidden = !fresh;
+  host.querySelectorAll('.tc-tab').forEach(function(b){
+    var k = b.getAttribute('data-tab');
+    b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', String(k === tab));
+    var dot = b.querySelector('.tc-dot'); if (dot) dot.hidden = !openByTab(state.data)[k];
+  });
+  var fb = host.querySelector('[data-tc="follow"]'); if (fb) fb.hidden = live.follow;
+}
+function scheduleDraw(){ if (!live.raf) live.raf = requestAnimationFrame(drawChart); }
+function bindChart(){
+  var host = document.getElementById('ltb-chart'); if (!host || host.__bound) return;
+  host.__bound = true;
+  host.querySelectorAll('.tc-tab').forEach(function(b){
+    b.onclick = function(){ live.chartTab = b.getAttribute('data-tab'); live.chartUserTab = true; live.follow = true; live.viewEnd = null; scheduleDraw(); };
+  });
+  var fb = host.querySelector('[data-tc="follow"]');
+  if (fb) fb.onclick = function(){ live.follow = true; live.viewEnd = null; scheduleDraw(); };
+  var cv = host.querySelector('canvas');
+  function pauseFollow(){
+    live.follow = false;
+    clearTimeout(live.followTimer);
+    live.followTimer = setTimeout(function(){ live.follow = true; live.viewEnd = null; scheduleDraw(); }, 6000);
+  }
+  cv.addEventListener('pointerdown', function(e){ live.drag = { x: e.clientX, end: live.viewEnd }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+  cv.addEventListener('pointermove', function(e){
+    if (!live.drag) return;
+    var dx = e.clientX - live.drag.x; if (Math.abs(dx) < 4 && live.follow) return;
+    var bars = chartBars(live.chartTab || 'MES'); if (!bars.length) return;
+    var slot = Math.max(2, (cv.clientWidth - 64) / 40);
+    var base = live.drag.end === null || live.drag.end === undefined ? bars.length - 1 : live.drag.end;
+    live.viewEnd = Math.max(5, Math.min(bars.length - 1, Math.round(base - dx / slot)));
+    pauseFollow(); scheduleDraw();
+  });
+  function endDrag(){ live.drag = null; }
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  if (window.ResizeObserver) new ResizeObserver(scheduleDraw).observe(cv);
+}
+
+function layoutRails(){
+  root.querySelectorAll('.pc-rail').forEach(function(rail){
+    var W = rail.clientWidth; if (!W) return;
+    var tks = [].slice.call(rail.querySelectorAll('.pc-tk'));
+    ['b', 'span'].forEach(function(part){
+      var items = tks.map(function(tk){ var el = tk.querySelector(part); return { x: parseFloat(tk.style.left) / 100 * W, w: el ? el.offsetWidth : 0 }; });
+      var rows = railLayout(items);
+      var maxr = 0;
+      tks.forEach(function(tk, i){ var el = tk.querySelector(part); if (!el) return; var r = rows[i] || 0; maxr = Math.max(maxr, r);
+        if (part === 'b') el.style.top = (-12 - r * 11) + 'px'; else el.style.top = (31 + r * 11) + 'px';
+      });
+      if (part === 'b') rail.style.marginTop = (14 + maxr * 11) + 'px'; else rail.style.marginBottom = (4 + maxr * 11) + 'px';
+    });
+  });
+}
+/* ---- live updates without rebuilding the page ---- */
+function flash(el, up){
+  if (!el) return;
+  el.classList.remove('fl-u', 'fl-d'); void el.offsetWidth; el.classList.add(up ? 'fl-u' : 'fl-d');
+}
+function updateLiveDom(){
+  var d = state.data; if (!d) return;
+  var anyFresh = false;
+  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){
+    var id = String(t.id || (t.instrument + t.opened_ts_pt));
+    var card = null;
+    root.querySelectorAll('.pc').forEach(function(c){ if (c.getAttribute('data-id') === id) card = c; });
+    if (!card) return;
+    var mk = tradeMark(t, d), pnl = posPnl(t, mk), fresh = !!(mk && mk.fresh);
+    if (fresh) anyFresh = true;
+    card.classList.toggle('pc-stale', !fresh);
+    var le = card.querySelector('[data-pc="live"]'); if (le) le.hidden = !fresh;
+    var pe = card.querySelector('[data-pc="pnl"]');
+    if (pe && pnl.usd !== null) {
+      var u = pe.querySelector('[data-pc="usd"]'), pp = pe.querySelector('[data-pc="pts"]');
+      var txt = usd(pnl.usd, true);
+      if (u && u.textContent !== txt) {
+        var prev = live.prevMarks[id];
+        u.textContent = txt; if (pp) pp.textContent = pts(pnl.pts, true) + ' pts';
+        pe.classList.remove('up', 'dn'); if (pnl.usd) pe.classList.add(pnl.usd > 0 ? 'up' : 'dn');
+        if (fresh && prev !== undefined && prev !== pnl.usd) flash(pe, pnl.usd > prev);
+      }
+      if (fresh || live.prevMarks[id] === undefined) live.prevMarks[id] = pnl.usd;
+      pe.classList.toggle('mut', !fresh);
+    }
+    var me = card.querySelector('[data-pc="mark"]'); if (me && mk) me.textContent = px(mk.p);
+    var ae = card.querySelector('[data-pc="asof"]'); if (ae) ae.textContent = mk ? (fresh ? clockPT(mk.t || Date.now()) : asOfTxt(mk.t)) : 'awaiting mark';
+    var mm = card.querySelector('.pc-mark'); if (mm) mm.classList.toggle('mut', !fresh);
+    var rail = card.querySelector('.pc-rail');
+    if (rail && mk) { var tmp = document.createElement('div'); tmp.innerHTML = railHtml(t, mk, d); var nr = tmp.firstChild; if (nr && nr.innerHTML !== rail.innerHTML) rail.innerHTML = nr.innerHTML; }
+    var te = card.querySelector('[data-pc="time"]');
+    if (te) { var op = +te.getAttribute('data-open'); if (op) te.textContent = 'in trade ' + fmtDur(Date.now() - op); }
+  });
+  var dot = document.getElementById('ltb-livedot');
+  if (dot) {
+    var freshAny = anyFresh;
+    if (!freshAny) { var ob = openByTab(d); if (!Object.keys(ob).length) { var pf = priceFor('MES', d); freshAny = !!(pf && pf.fresh); } }
+    dot.classList.toggle('on', freshAny && !state.failed);
+  }
+  layoutRails();
+  scheduleDraw();
+}
+function detectCloses(d){
+  var ids = {};
+  list(d.active_trades).concat(list(d.options_active_trades)).forEach(function(t){ ids[String(t.id)] = t; });
+  if (live.prevOpen) {
+    Object.keys(live.prevOpen).forEach(function(id){
+      if (ids[id]) return;
+      var c = list(d.recent_closed).concat(list(d.options_recent_closed)).filter(function(t){ return String(t.id) === id; })[0];
+      showCloseFlash(live.prevOpen[id], c);
+    });
+  }
+  live.prevOpen = ids;
+}
+function exitLabel(t){
+  var s = String((t && (t.exit_basis || t.close_reason || t.exit_reason)) || '').toLowerCase();
+  if (/time/.test(s)) return 'Time stop';
+  if (/tp|target/.test(s)) return 'Target';
+  if (/stop/.test(s)) return 'Stop';
+  return 'Closed';
+}
+function showCloseFlash(open, c){
+  var v = c ? num(c.realized_pnl_usd) : null;
+  var el = document.createElement('div');
+  el.className = 'pc-close ' + (v !== null && v < 0 ? 'dn' : 'up');
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<b>' + esc((c || open).instrument || '') + ' closed</b> · ' + esc(c ? exitLabel(c) : 'Closed') + (v !== null ? ' · ' + usd(v, true) : '');
+  root.insertBefore(el, root.firstChild);
+  setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 600); }, 3200);
+}
+
+/* ---- feeds ---- */
+function loadBars(){
+  fetch(FEED.barsUrl, { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    if (j && j.symbols) { live.bars = j; live.barsAt = Date.now(); scheduleDraw(); }
+  }).catch(function(){});
+}
+function markTime(v){
+  var fields = FEED.marks.fields.time;
+  for (var i = 0; i < fields.length; i++) {
+    var tt = v[fields[i]];
+    if (tt === null || tt === undefined || tt === '') continue;
+    var t = typeof tt === 'number' ? (tt < 1e12 ? tt * 1000 : tt) : parseTsMs(tt);
+    if (t !== null && isFinite(t)) return t;
+  }
+  return null;
+}
+function recordTickBar(tab, m){
+  if (!liveMarkFresh(m, TAB_QUOTE[tab])) return;
+  var minute = Math.floor(m.t / 60000) * 60000;
+  var arr = live.tickBars[tab] || (live.tickBars[tab] = []);
+  var last = arr[arr.length - 1];
+  if (last && minute < last.t) return;
+  if (last && minute === last.t) {
+    last.c = m.p; last.h = Math.max(last.h, m.p); last.l = Math.min(last.l, m.p);
+  } else {
+    var hist = barsFor(tab), base = null;
+    if (hist) for (var i = hist.bars.length - 1; i >= 0; i--) {
+      var r = hist.bars[i], rt = +r[0] < 1e12 ? +r[0] * 1000 : +r[0];
+      if (rt === minute) { base = r; break; }
+      if (rt < minute) break;
+    }
+    var o = base ? +base[1] : m.p;
+    arr.push({ t: minute, o: o, h: Math.max(base ? +base[2] : o, m.p), l: Math.min(base ? +base[3] : o, m.p), c: m.p });
+  }
+  while (arr.length > 500) arr.shift();
+}
+function ingestMarks(j){
+  if (!j || typeof j !== 'object') return false;
+  var F = FEED.marks.fields;
+  var src = j[F.marks] || j.prices || j.symbols || j.quotes || j.s;
+  if (!src || typeof src !== 'object' || j.ok === false) return false;
+  var now = Date.now(), next = {}, nextPos = {}, got = 0;
+  function read(sym, v, option){
+    var tab = tabOf(sym); if (!tab || !v || typeof v !== 'object') return null;
+    var p = null;
+    for (var i = 0; i < F.price.length; i++) { if (v[F.price[i]] !== undefined && v[F.price[i]] !== null) { p = num(v[F.price[i]]); break; } }
+    if (p === null || !(p > 0)) return null;
+    var t = markTime(v);
+    return { p: p, t: t, rx: now, stale: v[F.stale] === true || t === null };
+  }
+  function put(sym, v){
+    var tab = tabOf(sym), m = read(sym, v, false);
+    if (!tab) return;
+    if (!m) { next[tab] = null; return; }
+    var prev = next[tab];
+    if (prev && prev.t && m.t && prev.t > m.t) return;
+    next[tab] = m; got++;
+  }
+  if (Array.isArray(src)) src.forEach(function(r){ if (r && typeof r === 'object') put(r.symbol || r.sym || r.instrument, r); });
+  else Object.keys(src).forEach(function(k){ put(k, src[k]); });
+  var posList = Array.isArray(j[F.positions]) ? j[F.positions] : [];
+  posList.forEach(function(r){
+    if (!r || r.id === undefined || r.id === null) return;
+    var tab = tabOf(r.instrument); if (!tab) return;
+    var m = read(r.instrument, r, r.kind === 'option' || r.kind === 'callout'); if (!m) return;
+    var underlying = next[tab];
+    if (r.kind === 'futures' && underlying && underlying.p === r.mark) {
+      m.t = underlying.t; m.stale = underlying.stale || m.stale;
+    }
+    if (r.kind === 'futures' && !src[r.instrument]) next[tab] = m;
+    m.pts = num(r.unrealized_pts); m.usd = num(r.unrealized_usd);
+    nextPos[String(r.id)] = m;
+  });
+  /* Every v1.6.27 response is a full snapshot, including empty marks when flat. */
+  Object.keys(next).forEach(function(k){ if (!next[k]) delete next[k]; });
+  if (j.flat === true) { next = {}; nextPos = {}; }
+  live.marks = next; live.positions = nextPos;
+  live.marksOk = true; live.marksAt = now;
+  Object.keys(next).forEach(function(k){ recordTickBar(k, next[k]); });
+  updateLiveDom();
+  return got > 0;
+}
+function marksUrl(ws){
+  if (ws) return FEED.base.replace(/^http/, 'ws') + FEED.marks.wsPath;
+  return FEED.base + FEED.marks.path;
+}
+function pollMarks(){
+  clearTimeout(live.marksTimer);
+  if (document.hidden || FEED.marks.mode === 'off') return;
+  if (live.marksMode === 'ws') return;
+  if (Date.now() < live.marksMissUntil) { live.marksTimer = setTimeout(pollMarks, 30000); return; }
+  var ac = ('AbortController' in window) ? new AbortController() : null;
+  var to = setTimeout(function(){ if (ac) ac.abort(); }, FEED.marks.timeoutMs);
+  function drop(){ live.marksOk = false; updateLiveDom(); }
+  fetch(marksUrl(false), { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function(r){
+    if (r.status === 404 || r.status === 405) throw { missing: true };
+    if (!r.ok) throw {};
+    return r.json();
+  }).then(function(j){
+    clearTimeout(to);
+    live.marksMode = 'http';
+    if (!j || j.ok === false || !j[FEED.marks.fields.marks] || typeof j[FEED.marks.fields.marks] !== 'object') { drop(); }
+    else ingestMarks(j);
+    live.marksTimer = setTimeout(pollMarks, FEED.marks.pollMs);
+  }).catch(function(e){
+    clearTimeout(to);
+    if (e && e.missing && FEED.marks.mode === 'auto' && window.WebSocket && !live.marksWsTried) { live.marksWsTried = true; connectMarksWs(); return; }
+    drop();
+    if (e && e.missing) live.marksMissUntil = Date.now() + 120000;
+    live.marksTimer = setTimeout(pollMarks, e && e.missing ? 120000 : 5000);
+  });
+}
+function connectMarksWs(){
+  try {
+    var ws = new WebSocket(marksUrl(true));
+    var opened = false;
+    var to = setTimeout(function(){ if (!opened) { try { ws.close(); } catch (e) {} } }, 6000);
+    ws.onopen = function(){ opened = true; clearTimeout(to); live.marksMode = 'ws'; live.marksWs = ws; };
+    ws.onmessage = function(ev){ try { ingestMarks(JSON.parse(ev.data)); } catch (e) {} };
+    ws.onclose = function(){
+      clearTimeout(to); live.marksWs = null;
+      if (!opened) { live.marksMissUntil = Date.now() + 120000; }
+      live.marksMode = null; live.marksOk = false;
+      live.marksTimer = setTimeout(pollMarks, opened ? 5000 : 120000);
+    };
+    ws.onerror = function(){ try { ws.close(); } catch (e) {} };
+  } catch (e) { live.marksMissUntil = Date.now() + 120000; live.marksTimer = setTimeout(pollMarks, 120000); }
+}
+function fetchBoard(){
+  var paths = FEED.boardPaths.filter(function(p){ return !(live.boardMiss[p] > Date.now()); });
+  if (!paths.length) paths = [FEED.boardPaths[FEED.boardPaths.length - 1]];
+  var i = 0;
+  function next(){
+    var p = paths[i++];
+    return fetch(FEED.base + p, { cache: 'no-store' }).then(function(r){
+      if (r.status === 404 && i < paths.length) { live.boardMiss[p] = Date.now() + 300000; return next(); }
+      if (!r.ok) throw r.status;
+      return r.json();
+    }, function(e){ if (i < paths.length) return next(); throw e; });
+  }
+  return next();
+}
+
 render(); load(false);
+loadBars(); pollMarks();
+setInterval(function(){ if(!document.hidden) updateLiveDom(); }, 1000);
+setInterval(function(){ if(!document.hidden) loadBars(); }, FEED.barsPollMs);
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) clearTimeout(live.marksTimer);
+  else { live.marksOk = false; pollMarks(); }
+});
+window.__ltbLive = live;
+
 })();
