@@ -1,7 +1,7 @@
 /* Attaché real-time futures ticks: ONE shared connection per browser tab.
    Every futures widget on the page subscribes to window.AttacheFuturesRT instead of opening its own socket or poll.
    Source: a public read-only tick endpoint on the trades service (config below). Until it exists, or while it is
-   missing, stale (exchange time older than 20 s while CME is open) or failing, every widget keeps exactly the
+   missing, stale (exchange time older than 20 s while futures hours are open) or failing, every widget keeps exactly the
    values it already shows from the site's own bars and quotes.
    Exposes: subscribe(fn) -> unsubscribe, get(sym) -> {p,t,fresh,root,candle}|null, candle(sym), status(), cmeOpen().
    Events: window 'attache:futrt' with detail {type:'tick'|'state', status}. Pauses while the tab is hidden. */
@@ -41,7 +41,7 @@
       return ROOT[k] || null;
     };
 
-    /* ---- CME equity index futures hours, Pacific time ---- */
+    /* ---- Equity index futures hours, Pacific time ---- */
     const HOL = { "2026-01-01": 1, "2026-04-03": 1, "2026-12-25": 1, "2027-01-01": 1, "2027-03-26": 1, "2027-12-24": 1, "2027-12-25": 1 };
     const PTF = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     function ptParts(ms) {
