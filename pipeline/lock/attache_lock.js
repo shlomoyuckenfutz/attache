@@ -3,9 +3,10 @@
    usage: node pipeline/lock/attache_lock.js lock|unlock|check|lock-staged [paths...]
    Passcode: env ATTACHE_LOCK_PASSCODE, or the file named by ATTACHE_LOCK_FILE. Never printed.
    v1 envelope: key from PBKDF2-SHA256(passcode). Used for pipeline/ files always, and for site files when no gate secret is set.
-   v2 envelope (site files, when the gate secret is set): key = HMAC(gate secret, PT date), carried wrapped under the passcode key,
-   so the passcode opens it and members get the day key from the access gate. Blocks marked <!--attache-live-->...<!--/attache-live-->
-   inside a page are sealed again under HMAC(gate secret, "live|" + PT date).
+   v2 envelope (site files, when the gate secret is set): key = HMAC(gate secret, PT date). The day key is not wrapped under the
+   passcode, so the passcode cannot open a site page. Members get the day key from the access gate. unlock derives the day key
+   from the gate secret. Legacy v2 files that still carry the passcode-wrapped day key can still be opened with the passcode.
+   Blocks marked <!--attache-live-->...<!--/attache-live--> inside a page are sealed again under HMAC(gate secret, "live|" + PT date).
    Gate secret: env ATTACHE_GATE_SECRET (hex), or the file named by ATTACHE_GATE_FILE, or .attache_gate_secret beside the passcode file.
    Encryption is deterministic per (path, content, date); unlock records each file's date so an unlock/lock cycle leaves
    unchanged files byte-identical. */
@@ -88,24 +89,33 @@ function envelope(rel, buf) {
   return '{"attache":1,"iv":"' + iv.toString('base64') + '","ct":"' + gcm(k, iv, buf).toString('base64') + '"}';
 }
 function envelope2(rel, buf, d, kind) {
-  const [kp, ivk] = keys(), dk = dayKey(kind, d);
-  const wi = hmac(ivk, 'w|' + kind + '|' + d).subarray(0, 12);
+  const dk = dayKey(kind, d);
   const digest = crypto.createHash('sha256').update(buf).digest();
   const iv = crypto.createHmac('sha256', hmac(dk, 'attache-iv')).update(rel + '\0').update(digest).digest().subarray(0, 12);
-  return '{"attache":2,"k":"' + kind + '","d":"' + d + '","wi":"' + wi.toString('base64') + '","w":"' + gcm(kp, wi, dk).toString('base64') +
-    '","iv":"' + iv.toString('base64') + '","ct":"' + gcm(dk, iv, buf).toString('base64') + '"}';
+  return '{"attache":2,"k":"' + kind + '","d":"' + d + '","iv":"' + iv.toString('base64') + '","ct":"' + gcm(dk, iv, buf).toString('base64') + '"}';
 }
 function openEnvelope(txt) {
-  const e = JSON.parse(txt), [kp] = keys();
-  const k = e.attache === 2 ? ungcm(kp, Buffer.from(e.wi, 'base64'), Buffer.from(e.w, 'base64')) : kp;
-  return ungcm(k, Buffer.from(e.iv, 'base64'), Buffer.from(e.ct, 'base64'));
+  const e = JSON.parse(txt);
+  if (e.attache === 2) {
+    let k = null;
+    if (gateSecret() && e.d) k = dayKey(e.k || 'p', e.d);
+    else if (e.wi && e.w) {
+      const [kp] = keys();
+      k = ungcm(kp, Buffer.from(e.wi, 'base64'), Buffer.from(e.w, 'base64'));
+    } else {
+      throw new Error('gate secret missing');
+    }
+    return ungcm(k, Buffer.from(e.iv, 'base64'), Buffer.from(e.ct, 'base64'));
+  }
+  const [kp] = keys();
+  return ungcm(kp, Buffer.from(e.iv, 'base64'), Buffer.from(e.ct, 'base64'));
 }
 const envDate = txt => { const m = txt.match(/^\{"attache":2,"k":"\w","d":"(\d{4}-\d\d-\d\d)"/); return m ? m[1] : null; };
 function lockBuf(rel, buf, d) {
-  if (!isSite(rel) || !gateSecret()) {
+  if (isSite(rel) && !gateSecret()) throw new Error('gate secret missing; refusing to lock a site file with the passcode');
+  if (!isSite(rel)) {
     const env = envelope(rel, buf);
-    if (!isPage(rel)) return Buffer.from(env);
-    return Buffer.from(SHELL.replace('{{SALT}}', SALT).replace('{{ITER}}', String(ITER)).replace('{{GATE}}', '').replace('{{LIVEURL}}', '').replace('{{PAYLOAD}}', () => env));
+    return Buffer.from(env);
   }
   d = d || ptDate();
   if (!isPage(rel)) return Buffer.from(envelope2(rel, buf, d, 'p'));
