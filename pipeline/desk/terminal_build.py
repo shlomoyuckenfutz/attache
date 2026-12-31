@@ -454,11 +454,16 @@ def inject_live():
     try:
         html, js = page.read_text(encoding="utf-8"), src.read_text(encoding="utf-8").strip()
         basis_js = basis_src.read_text(encoding="utf-8").strip() if basis_src.exists() else ""
+        rt_js = ""
+        for _n in ("futures_rt.js", "futures_rt_pages.js"):  # shared real-time futures ticks (frontend only)
+            _f = HERE / _n
+            if _f.exists():
+                rt_js += "<script>\n" + _f.read_text(encoding="utf-8").strip() + "\n</script>\n"
     except Exception as e:
         print(f"WARN terminal_live: {type(e).__name__}", file=sys.stderr); return
     if "attache-lock" in html[:200]:
         print("WARN terminal_live: page is locked; skipped", file=sys.stderr); return
-    block = LIVE_A + ("<script>\n" + basis_js + "\n</script>\n" if basis_js else "") + "<script>\n" + js + "\n</script>" + LIVE_B
+    block = LIVE_A + ("<script>\n" + basis_js + "\n</script>\n" if basis_js else "") + "<script>\n" + js + "\n</script>\n" + rt_js + LIVE_B
     if LIVE_A in html and LIVE_B in html:
         a, b = html.index(LIVE_A), html.index(LIVE_B) + len(LIVE_B)
         out = html[:a] + block + html[b:]

@@ -480,6 +480,18 @@ function setSelectedTab(tab){
   live.chartTab = tab;
 }
 root.addEventListener('click', function(e){
+  var c = e.target && e.target.closest ? e.target.closest('#ltb-pos .pc-chip') : null;
+  if (c && root.contains(c)) {
+    var ct = c.getAttribute('data-goto');
+    if (TABS.indexOf(ct) < 0) return;
+    clearTimeout(live.followTimer);
+    setSelectedTab(ct);
+    live.chartUserTab = true; live.follow = true; live.viewEnd = null; live.drag = null;
+    var cbox = document.getElementById('ltb-pos');
+    if (cbox && state.data) { cbox.innerHTML = renderPositions(state.data); layoutRails(); }
+    drawChart();
+    return;
+  }
   var b = e.target && e.target.closest ? e.target.closest('#ltb-chart .tc-tab') : null;
   if (!b || !root.contains(b)) return;
   var tab = b.getAttribute('data-tab');
@@ -701,7 +713,16 @@ function liveMarkFresh(m, sym){
 function isOptionTrade(t){
   return !!(t.eqChartOption || t.option_symbol || (state.data && list(state.data.options_active_trades).indexOf(t) >= 0));
 }
+function rtFor(tab){
+  /* /MES and /MNQ follow the /ES and /NQ index price from the shared real-time tick module. */
+  var RT = window.AttacheFuturesRT;
+  if (!RT || (tab !== 'MES' && tab !== 'MNQ')) return null;
+  var v = RT.get(tab);
+  return v && v.fresh ? v : null;
+}
 function priceFor(tab, d){
+  var rt = rtFor(tab);
+  if (rt) return { p: rt.p, t: rt.t, fresh: true, src: 'rt' };
   var m = live.marks[tab];
   if (m && liveMarkFresh(m, TAB_QUOTE[tab])) return { p: m.p, t: m.t, fresh: true, src: 'live-marks' };
   var bq = boardQuote(tab, d);
@@ -716,6 +737,8 @@ function priceFor(tab, d){
 function tradeMark(t, d){
   var tab = tradeTab(t);
   var opt = isOptionTrade(t);
+  var rtm = !opt && tab ? rtFor(tab) : null;
+  if (rtm) return { p: rtm.p, t: rtm.t, fresh: true, src: 'rt' };
   var m = opt ? live.positions[String(t.id)] : (tab && live.marks[tab]);
   var posData = live.positions[String(t.id)];
   if (m && liveMarkFresh(m, tab ? TAB_QUOTE[tab] : (t.instrument || tab))) {
@@ -866,13 +889,20 @@ function timelineHtml(t, d, trims){
   trims.forEach(function(ev){ h += '<li class="trim"><i></i><span>' + esc(ev.txt) + '</span><small>' + esc(ev.name) + ' ' + px(ev.p) + '</small></li>'; });
   return h;
 }
+function openListByTab(d, tab){
+  return list(d && d.active_trades).concat(list(d && d.options_active_trades)).filter(function(t){ return tradeTab(t) === tab; });
+}
 function renderPositions(d){
   var tab = selectedTab || pickDefaultTab(d);
   var act = list(d.active_trades).concat(list(d.options_active_trades)).filter(function(t){ return tradeTab(t) === tab; });
-  if (!act.length) return '<div class="pc pc-tabflat" data-symbol="' + tab + '"><span class="ins">' + esc(TAB_LABEL[tab]) + '</span><span class="mut">No active position</span></div>';
+  if (!act.length) {
+    var ob = openByTab(d), chips = TABS.filter(function(k){ return ob[k] && k !== tab; }).map(function(k){
+      return '<button type="button" class="pc-chip" data-goto="' + k + '">Open on ' + TAB_LABEL[k] + ' ›</button>';
+    }).join('');
+    return '<div class="pc pc-tabflat" data-symbol="' + tab + '"><span class="ins">' + esc(TAB_LABEL[tab]) + '</span><span class="mut">No active position</span>' + chips + '</div>';
+  }
   return '<div class="pc-wrap" data-symbol="' + tab + '">' + act.map(function(t){ return positionCard(t, d); }).join('') + '</div>';
 }
-
 /* ---- chart ---- */
 function chartHtml(){
   return '<section class="tc" id="ltb-chart" aria-label="Trade chart">'
@@ -958,7 +988,7 @@ function drawChart(){
   var pos = openByTab(d)[tab] || null;
   var chartOpt = !!(pos && isOptionTrade(pos));
   var mk = pos && !chartOpt ? tradeMark(pos, d) : priceFor(tab, d);
-  if (!pos && bars.length && !(mk && mk.fresh && mk.src === 'live-marks')) {
+  if (!pos && bars.length && !(mk && mk.fresh && (mk.src === 'live-marks' || mk.src === 'rt'))) {
     var lastB = bars[bars.length - 1], bt = lastB.t + 60000;
     if (!mk || !mk.t || bt > mk.t) {
       mk = { p: lastB.c, t: bt, fresh: !quoteStale(TAB_QUOTE[tab], { quote_ts_utc: new Date(bt).toISOString() }), src: 'bars' };
@@ -991,7 +1021,7 @@ function drawChart(){
   /* Keep historical candles intact and append or update candles using each quote's own minute. */
   bars = bars.map(function(b){ return { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }; });
   if (isEqTab(tab)) bars = mergeEqQuote(tab, bars, mk);
-  else (live.tickBars[tab] || []).forEach(function(tb){
+  else (live.tickBars[tab] || []).concat(rtCandles(tab)).forEach(function(tb){
     var lb = bars[bars.length - 1];
     if (tb.t === lb.t) {
       lb.c = tb.c; lb.h = Math.max(lb.h, tb.h); lb.l = Math.min(lb.l, tb.l); lb.liveBar = true;
@@ -1214,7 +1244,7 @@ function drawChart(){
     g.fillStyle = '#857d6a'; g.textAlign = 'left'; g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace';
     g.fillText(asOfTxt(bars[n - 1].t + 60000), 6, padT + 6);
   }
-  updateChartHead(host, tab, mk, isEqTab(tab) ? freshPx : freshPx && (bFresh || (mk && mk.src === 'live-marks')));
+  updateChartHead(host, tab, mk, isEqTab(tab) ? freshPx : freshPx && (bFresh || (mk && (mk.src === 'live-marks' || mk.src === 'rt'))));
 }
 function updateChartHead(host, tab, mk, fresh){
   var pxEl = host.querySelector('[data-tc="px"]'), as = host.querySelector('[data-tc="asof"]'), lv = host.querySelector('[data-tc="live"]');
@@ -1271,6 +1301,11 @@ function flash(el, up){
   if (!el) return;
   el.classList.remove('fl-u', 'fl-d'); void el.offsetWidth; el.classList.add(up ? 'fl-u' : 'fl-d');
 }
+function rtCandles(tab){
+  var RT = window.AttacheFuturesRT;
+  if (!RT || (tab !== 'MES' && tab !== 'MNQ') || !rtFor(tab)) return [];
+  return RT.candles(tab);
+}
 function updateLiveDom(){
   var d = state.data; if (!d) return;
   var anyFresh = false;
@@ -1326,6 +1361,35 @@ function updateLiveDom(){
     if(!st&&!lv&&hd) hd.insertAdjacentHTML('beforeend','<span class="ltb-pill ltb-lv">LIVE</span>');
     var ts=q.quote_ts_pt?ptTime(q.quote_ts_pt):(q.quote_ts_utc?ptTime(q.quote_ts_utc):'—');
     if(te) te.textContent=(st?'As of ':'')+ts;
+  });
+  root.querySelectorAll('.ltb-q').forEach(function(q){
+    var ins = q.querySelector('.ins'); if (!ins) return;
+    var tab = tabOf(ins.textContent);
+    if (tab !== 'MES' && tab !== 'MNQ') return;
+    var rt = rtFor(tab);
+    if (rt) {
+      if (!q.hasAttribute('data-rt-html')) q.setAttribute('data-rt-html', q.innerHTML);
+      var pe = q.querySelector('.ltb-qp'); if (pe && pe.textContent !== px(rt.p)) pe.textContent = px(rt.p);
+      var smalls = q.querySelectorAll('small, .mut, .ltb-qt');
+      var te = smalls.length ? smalls[smalls.length - 1] : null;
+      if (te) te.textContent = clockPT(rt.t);
+      q.classList.remove('st');
+      if (!q.querySelector('.ltb-lv')) { var hd = q.querySelector('.ltb-qh'); if (hd) hd.insertAdjacentHTML('beforeend', '<span class="ltb-pill ltb-lv">LIVE</span>'); }
+      q.setAttribute('data-rt', '1');
+    } else if (q.hasAttribute('data-rt-html')) {
+      var baseName = ins.textContent;
+      var baseQ = d.quotes && d.quotes[baseName];
+      q.innerHTML = q.getAttribute('data-rt-html'); q.removeAttribute('data-rt-html'); q.removeAttribute('data-rt');
+      if (baseQ) {
+        var baseSt = stripQuoteStale(baseName, baseQ);
+        q.classList.toggle('st', baseSt);
+        var baseHd = q.querySelector('.ltb-qh'), baseLv = q.querySelector('.ltb-lv'), baseT = q.querySelector('.ltb-qt');
+        if (baseSt && baseLv) baseLv.remove();
+        if (!baseSt && !baseLv && baseHd) baseHd.insertAdjacentHTML('beforeend', '<span class="ltb-pill ltb-lv">LIVE</span>');
+        var baseTs = baseQ.quote_ts_pt ? ptTime(baseQ.quote_ts_pt) : (baseQ.quote_ts_utc ? ptTime(baseQ.quote_ts_utc) : '—');
+        if (baseT) baseT.textContent = (baseSt ? 'As of ' : '') + baseTs;
+      }
+    }
   });
   layoutRails();
   scheduleDraw();
@@ -1512,5 +1576,6 @@ document.addEventListener('visibilitychange', function(){
   else { live.marksOk = false; pollMarks(); }
 });
 window.__ltbLive = live;
+if (window.AttacheFuturesRT) window.AttacheFuturesRT.subscribe(function(){ if (!document.hidden) updateLiveDom(); });
 
 })();

@@ -1462,6 +1462,54 @@
       return C.pivot;
     }
 
+    /* AB-58 session zoom: default view = current session (most recent 3:00 PM PT futures open -> now; SPY/QQQ from
+       6:30 AM PT), at least the last 40 bars, last full session while closed. Wheel / drag zoom and pan; double-click resets. */
+    const VIEW = {};   /* sym -> {n, end} user zoom/pan; absent = session default */
+    const PTF2 = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    function ptP(ms) {
+      const o = {}; PTF2.formatToParts(new Date(ms)).forEach(p => o[p.type] = p.value);
+      let hr = +o.hour; if (hr === 24) hr = 0;
+      return { y: +o.year, mo: +o.month, d: +o.day, wd: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[o.weekday], mins: hr * 60 + (+o.minute) };
+    }
+    function ptMs(y, mo, d, mins) { /* PT wall clock -> epoch ms, DST-safe */
+      const want = Date.UTC(y, mo - 1, d, Math.floor(mins / 60), mins % 60); let t = want + 8 * 3600000;
+      for (let k = 0; k < 3; k++) { const p = ptP(t), got = Date.UTC(p.y, p.mo - 1, p.d, Math.floor(p.mins / 60), p.mins % 60); if (got === want) return t; t += want - got; }
+      return t;
+    }
+    const HOLZ = { "2026-01-01": 1, "2026-01-19": 1, "2026-02-16": 1, "2026-04-03": 1, "2026-05-25": 1, "2026-06-19": 1, "2026-07-03": 1, "2026-09-07": 1, "2026-11-26": 1, "2026-12-25": 1, "2027-01-01": 1 };
+    const isoP = p => p.y + "-" + String(p.mo).padStart(2, "0") + "-" + String(p.d).padStart(2, "0");
+    function sessionWindow(sym, now) {
+      const cash = sym === "SPY" || sym === "QQQ";
+      const openM = cash ? 390 : 900, closeM = cash ? 780 : 840; /* 6:30-13:00 PT cash; 15:00 -> 14:00 PT next day futures/BTC */
+      const always = sym === "BTC";
+      for (let back = 0; back < 8; back++) {
+        const day = ptP(now - back * 86400000);
+        const start = ptMs(day.y, day.mo, day.d, openM);
+        if (start > now) continue;
+        if (cash) { if (day.wd === 0 || day.wd === 6 || HOLZ[isoP(day)]) continue; }
+        else if (!always) { if (day.wd === 5 || day.wd === 6) continue; } /* futures open Sun-Thu 15:00 PT */
+        const nd = ptP(start + (cash ? 0 : 86400000) + 3600000 * (cash ? 0 : 2));
+        const end = cash ? ptMs(day.y, day.mo, day.d, closeM) : ptMs(nd.y, nd.mo, nd.d, closeM);
+        const hol = !always && HOLZ[isoP(day)];
+        if (now < end && !hol) return { start, end: now, live: true };
+        return { start, end, live: false };
+      }
+      return null;
+    }
+    function defaultView(sym, cs, barMs) {
+      const n = cs.length; if (!n) return { a: 0, b: 0 };
+      const w = sessionWindow(sym, Date.now());
+      let a = 0, b = n - 1;
+      if (w) {
+        let i = n - 1; while (i >= 0 && cs[i].t > w.end) i--;
+        b = Math.max(0, i);
+        let j = 0; while (j < n && cs[j].t + barMs <= w.start) j++;
+        a = Math.min(j, b);
+      }
+      if (b - a + 1 < 40) a = Math.max(0, b - 39);
+      return { a, b };
+    }
+
     function draw() {
       if (!cv) return;
       const parent = cv.parentElement;
@@ -1520,19 +1568,29 @@
       const pw = right - left;
       const futureBars = compact ? 10 : 14;
       const minFuturePx = compact ? 98 : 138;
-      const baseSlot = pw / (cs.length + futureBars);
-      const futurePadPx = Math.max(baseSlot * futureBars, Math.min(pw * 0.34, minFuturePx));
-      const slot = Math.max(0.35, (pw - futurePadPx) / Math.max(cs.length, 1));
-      const xOf = i => left + slot * (i + 0.5);
-      const lastCandleRight = left + cs.length * slot;
+      const barMsZ = cs.length > 1 ? Math.max(60000, cs[1].t - cs[0].t) : 300000;
+      let vz0, vz1;
+      const ov = VIEW[active];
+      if (ov) {
+        const cnt = Math.max(10, Math.min(cs.length, ov.n));
+        vz1 = Math.max(cnt - 1, Math.min(cs.length - 1, ov.end));
+        vz0 = Math.max(0, vz1 - cnt + 1);
+      } else { const dv = defaultView(active, cs, barMsZ); vz0 = dv.a; vz1 = dv.b; }
+      const visN = Math.max(1, vz1 - vz0 + 1);
+      const atLiveEdge = vz1 >= cs.length - 1;
+      const rightBars = atLiveEdge ? (compact ? 3 : 4) : 0;
+      const slot = Math.max(0.35, pw / (visN + rightBars));
+      const xOf = i => left + slot * (i - vz0 + 0.5);
+      const lastCandleRight = left + (cs.length - vz0) * slot;
+      root.__ab58View = { sym: active, a: vz0, b: vz1, n: cs.length, user: !!ov };
 
       // Smart Y-axis auto-zoom: fit visible candles cleanly by default; Fit levels expands for distant targets
       let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < cs.length; i++) {
+      for (let i = vz0; i <= vz1; i++) {
         lo = Math.min(lo, cs[i].l);
         hi = Math.max(hi, cs[i].h);
       }
-      if (num(st.last)) { lo = Math.min(lo, st.last); hi = Math.max(hi, st.last); }
+      if (atLiveEdge && num(st.last)) { lo = Math.min(lo, st.last); hi = Math.max(hi, st.last); }
       const candleSpan = (hi - lo) || 1;
       if (toggles.fitLevels) {
         if (toggles.levels || toggles.zones) {
@@ -1559,6 +1617,7 @@
       const pad = (hi - lo) * 0.085 || 1;
       lo -= pad; hi += pad;
       const yOf = p => top + ((hi - p) / (hi - lo)) * (priceB - top);
+      g.save(); g.beginPath(); g.rect(left, 0, right - left, H); g.clip();
 
       // Subtle dark price grid (5 calm divisions) + muted axis ticks
       g.font = "10px " + FONT;
@@ -1587,8 +1646,8 @@
       const lastBarT = cs.length ? cs[cs.length - 1].t : 0;
       const maxSlots = Math.max(cs.length, Math.floor((right - left) / Math.max(slot, 1)));
       let lastLblX = -999;
-      for (let i = 0; i < maxSlots; i++) {
-        if (i % labelEvery !== 0) continue;
+      for (let i = vz0; i < Math.max(maxSlots, vz1 + 1); i++) {
+        if ((i - vz0) % labelEvery !== 0) continue;
         const x = Math.round(xOf(i)) + 0.5;
         if (x < left + 14 || x > right - 14 || (x - lastLblX) < (narrow ? 44 : 52)) continue;
         const ts = i < cs.length ? cs[i].t : (lastBarT ? lastBarT + (i - (cs.length - 1)) * 300000 : 0);
@@ -2272,6 +2331,7 @@
         const t = drawOrder[i];
         const yy = Math.round(t.y);
         const pyTop = Math.round(yy - PILL_H / 2);
+      g.restore(); /* end plot clip */
         const pxX = right + 3;
         const pxW = axisW - 6;
         renderedPills.push({ kind: t.kind, tag: t.tag, price: t.price, y: yy, top: pyTop, bottom: pyTop + PILL_H });
@@ -2343,7 +2403,7 @@
 
       // Hover crosshair + CURSOR pill + enhanced OHLC readout (vs Live + PT timestamp)
       if (hover && hover.x >= left && hover.x <= right && hover.y >= top && hover.y <= volB) {
-        const idx = clamp(Math.floor((hover.x - left) / slot), 0, cs.length - 1);
+        const idx = clamp(vz0 + Math.floor((hover.x - left) / slot), 0, cs.length - 1);
         const c = cs[idx];
         const x = Math.round(xOf(idx)) + 0.5;
         const hy = Math.round(hover.y) + 0.5;
@@ -2703,6 +2763,41 @@
       cv.addEventListener("pointermove", onPtr);
       cv.addEventListener("pointerdown", onPtr);
       cv.addEventListener("pointerleave", () => { hover = null; scheduleDraw(); });
+      const curView = () => { const v = root.__ab58View; return v && v.sym === active ? v : null; };
+      const setView = (n, end) => {
+        const cs = state[active].candles, v = curView(); if (!v || !cs.length) return;
+        n = Math.max(10, Math.min(cs.length, Math.round(n)));
+        end = Math.max(n - 1, Math.min(cs.length - 1, Math.round(end)));
+        if (end >= cs.length - 1 && v && !VIEW[active]) { /* keep */ }
+        VIEW[active] = { n, end };
+        scheduleDraw();
+      };
+      cv.addEventListener("wheel", e => {
+        const v = curView(); if (!v) return;
+        e.preventDefault();
+        const r = cv.getBoundingClientRect(), fx = Math.max(0, Math.min(1, (e.clientX - r.left - 10) / Math.max(1, r.width - 10)));
+        const n0 = v.b - v.a + 1, n1 = n0 * (e.deltaY > 0 ? 1.18 : 1 / 1.18);
+        const anchor = v.a + fx * n0;
+        setView(n1, anchor + (1 - fx) * n1);
+      }, { passive: false });
+      let drag = null;
+      cv.addEventListener("pointerdown", e => { const v = curView(); if (v) { drag = { x: e.clientX, a: v.a, b: v.b, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} } });
+      cv.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const v = curView(); if (!v) return;
+        const r = cv.getBoundingClientRect(), n = drag.b - drag.a + 1;
+        const plotW = Math.max(1, r.width - 10 - (r.width < 520 ? 84 : r.width < 580 ? 102 : 136));
+        const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true;
+        if (!drag.moved) return;
+        const shift = Math.round(-dx / (plotW / (n + 3)));
+        const end = drag.b + shift;
+        if (end >= state[active].candles.length - 1 && shift >= 0 && !VIEW[active]) return;
+        VIEW[active] = { n, end: Math.max(n - 1, Math.min(state[active].candles.length - 1, end)) };
+        scheduleDraw();
+      });
+      const endDrag = () => { drag = null; };
+      cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+      cv.addEventListener("dblclick", () => { delete VIEW[active]; scheduleDraw(); });
     }
 
     window.addEventListener("attache:sig", onSignal);

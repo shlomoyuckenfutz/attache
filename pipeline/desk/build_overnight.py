@@ -93,6 +93,12 @@ tr:hover td{{background:#0c0c0c}}.px{{color:#000;background:var(--amb2);font-siz
 <script>document.querySelectorAll('tbody tr:not(.gh)').forEach(function(t){{if(t.cells[1])t.title=t.cells[1].textContent.trim()}});</script>
 </body></html>'''
 (R / "overnight").mkdir(parents=True, exist_ok=True)
+_rt = ""
+for _n in ("futures_rt.js", "futures_rt_pages.js"):  # shared real-time futures ticks (frontend only)
+    if (R / _n).exists():
+        _rt += "<script>\n" + (R / _n).read_text(encoding="utf-8").strip() + "\n</script>\n"
+if _rt and "</body>" in html:
+    html = html.replace("</body>", _rt + "</body>", 1)
 (R / "overnight/index.html").write_text(html)
 try:
     import ui_shell as _ui; _ui.inject('overnight', str(R / "overnight/index.html"))  # permanent: shared top bar/polish baked into every build
