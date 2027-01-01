@@ -165,7 +165,9 @@ run "ui_shell" python3 ui_shell.py \
   "daily=$ORB_SITE/daily/index.html" \
   "gammamap=$ORB_SITE/gammamap/index.html" \
   "livetrades=$ORB_SITE/live-trades/index.html" \
-  "terminal=$ORB_SITE/terminal/index.html"
+  "terminal=$ORB_SITE/terminal/index.html" \
+  "indicators=$ORB_SITE/indicators/index.html" \
+  "fatui=$ORB_SITE/fatui/index.html"
 
 # 13b) Study cheat sheets (VIX history tables + delta sheet patched into study_plain)
 run "vix_cheatsheet" bash -c 'timeout 60 python3 vix_cheatsheet.py || true'

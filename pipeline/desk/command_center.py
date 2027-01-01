@@ -28,7 +28,7 @@ ESMAP_JS = (DESK / "command_center_esmap.js").read_text(encoding="utf-8")
 def _futures_rt_block():
     """Shared real-time futures ticks (one connection per tab) + Command Center chart / ES MAP wiring."""
     out = ""
-    for name, sid in (("futures_rt.js", "cc-futrt"), ("futures_rt_pages.js", "cc-futrt-pages")):
+    for name, sid in (("futures_rt.js", "cc-futrt"), ("futures_rt_pages.js", "cc-futrt-pages"), ("rt_site.js", "cc-rt-site")):
         f = DESK / name
         if f.exists():
             out += '<script id="' + sid + '">' + f.read_text(encoding="utf-8").strip() + "</script>"
