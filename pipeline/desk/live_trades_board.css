@@ -219,3 +219,15 @@
  .tc-resize{height:18px}
  .tc-follow{min-height:30px!important;padding:4px 11px}
 }
+
+/* AB-76 owner flatten groups, partial trims, override reason */
+#flat-group-row .flat-groups{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px}
+.flat-gl{font-size:11px;letter-spacing:.08em;opacity:.75}
+.flat-b.flat-part[disabled]{opacity:.45;cursor:not-allowed;border-style:dashed}
+.flat-note{font-size:10px;opacity:.65}
+.flat-gc{flex-basis:100%;font-size:12px}
+.flat-gc ul{margin:4px 0 4px 18px;padding:0}
+.flat-reason .flat-b{margin:2px}
+#lt-ovr-note{background:#0a0a0a;color:inherit;border:1px solid #333;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px}
+.flat-gb{color:#ff8a8a;border:1px solid #8a2a2a}
+.flat-groups .flat-b:not(.flat-gb):not(.flat-part){color:#ddd;border:1px solid #444}

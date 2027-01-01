@@ -53,6 +53,7 @@
     ['p-rules', 'LIVE RULES'],
     ['p-deploy', 'DEPLOY AND AUDIT'],
     ['p-prof', 'TRADING PROFILES'],
+    ['p-ovr', 'OVERRIDES'],
     ['p-lab', 'DESK LAB']
   ];
 
@@ -306,6 +307,7 @@
       panel('p-rules', 'LIVE RULES', '<div id="rules-body"></div>') +
       panel('p-deploy', 'DEPLOY AND AUDIT', '<div id="deploy-body"></div>') +
       panel('p-prof', 'TRADING PROFILES', '<div class="nofeed">COMING WITH AGENTIC TRADING</div>') +
+      panel('p-ovr', 'OVERRIDES', '<div id="ovr-body"></div>') +
       panel('p-lab', 'DESK LAB', '<div id="lab-body"><div class="nofeed">RESEARCH PANEL · NO OWNER FEED YET</div></div>') +
       '</div></div>' +
       '<div class="palette" id="palette"><div class="box"><input id="pal-q" placeholder="Jump to panel or action"><div id="pal-list"></div></div></div>' +
@@ -353,8 +355,8 @@
     });
     $('#palette').addEventListener('click', function (e) { if (e.target.id === 'palette') closePal(); });
     $('#pal-q').addEventListener('input', paintPal);
-    $('#confirm-cancel').onclick = closeConfirm;
-    $('#confirm-go').onclick = finishConfirm;
+    $('#confirm-cancel').onclick = function () { if (state.flatPending) { cancelFlatConfirm(); return; } closeConfirm(); };
+    $('#confirm-go').onclick = function () { if (state.flatPending) { sendFlatConfirm(); return; } finishConfirm(); };
     $('#confirm').addEventListener('click', function (e) { if (e.target.id === 'confirm') closeConfirm(); });
   }
 
@@ -566,39 +568,274 @@
     var rows = (state.ops && state.ops.positions) || [];
     var html = '<div class="rowbtns"><button type="button" class="danger" data-act="flatten-all">FLATTEN ALL</button></div>';
     if (!rows.length) { box.innerHTML = html + '<div class="nofeed">NO OPEN POSITIONS</div>'; bindPos(box); return; }
+    html += groupedPositions(rows);
+    box.innerHTML = html;
+    bindPos(box);
+    return;
     html += rows.map(function (p) {
       var pnl = livePnl(p);
       var stop = p.stop_price != null ? p.stop_price : p.stop;
       var target = p.target_price != null ? p.target_price : p.target;
       var mark = markOf(p);
       var r = p.r_multiple;
-      if (r == null && stop != null && p.entry_price != null && mark != null && stop !== p.entry_price) {
-        r = (mark - p.entry_price) / (p.entry_price - stop);
-        if (/SELL|SHORT/.test(String(p.direction || '').toUpperCase())) r = -r;
-      }
-      var stopDist = (stop != null && mark != null) ? Math.abs(mark - stop) : null;
-      var tgtDist = (target != null && mark != null) ? Math.abs(target - mark) : null;
-      var opened = p.opened_ts_utc || p.opened_at || p.entry_ts_utc || p.opened_ts_pt;
-      var age = opened && parsePt(opened) ? fmtAge(Date.now() - parsePt(opened)) : 'NO FEED';
-      var near = stopDist != null && p.entry_price != null && Math.abs(p.entry_price - stop) > 0 &&
-        stopDist < Math.abs(p.entry_price - stop) * 0.25;
-      var lock = p.profit_lock_step != null || p.lock_step != null;
+      var opened = p.opened_ts_utc || p.opened_at || p.entry_ts_utc;
+      var lock = p.profit_lock_step;
+      var lockTxt = lock && typeof lock === 'object'
+        ? 'Lock step ' + esc(lock.step) + (lock.peak_gain_pct != null ? ' · peak ' + esc(lock.peak_gain_pct) + '%' : '') + (lock.locked_gain_pct != null ? ' · locked ' + esc(lock.locked_gain_pct) + '%' : '') + (lock.stop_price != null ? ' · stop ' + esc(lock.stop_price) : '')
+        : (lock != null ? 'Lock step ' + esc(lock) : 'No profit lock yet');
+      var near = stop != null && mark != null && p.entry_price != null && Math.abs(p.entry_price - stop) > 0 &&
+        Math.abs(mark - stop) < Math.abs(p.entry_price - stop) * 0.25;
+      var px = function (v) { return v == null ? '—' : esc(v); };
       return '<article class="pos' + (near ? ' hot' : '') + (lock ? ' lock' : '') + '"><div class="row"><b>' +
-        esc(p.instrument || p.id) + '</b><span>' + esc(p.direction || '') + ' x' + esc(p.remaining_qty) + '</span></div>' +
+        esc(p.instrument || p.id) + '</b><span>' + esc(p.setup_type ? nice(p.setup_type) : '') + '</span><span>' + esc(p.direction || '') + ' x' + esc(p.remaining_qty != null ? p.remaining_qty : (p.qty != null ? p.qty : '')) + '</span></div>' +
         '<div class="row"><span class="' + (pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : '') + '">P/L ' + usd(pnl) +
-        '</span><span>R ' + (r == null || !isFinite(r) ? 'NO FEED' : Number(r).toFixed(2)) +
-        '</span><span>' + esc(age) + '</span></div>' +
-        '<div>STOP ' + (stopDist == null ? 'NO FEED' : stopDist.toFixed(2)) +
-        '<div class="bar risk"><i style="width:' + (stopDist == null ? 0 : Math.max(4, Math.min(100, 100 - Math.min(stopDist, 100)))) + '%"></i></div></div>' +
-        '<div>TARGET ' + (tgtDist == null ? 'NO FEED' : tgtDist.toFixed(2)) +
-        '<div class="bar"><i style="width:' + (tgtDist == null ? 0 : 42) + '%"></i></div></div>' +
+        '</span><span>R ' + esc(fmtR(r)) + '</span><span>Opened ' + esc(opened ? ptStamp(opened) : '—') + '</span></div>' +
+        '<div class="row"><span>Entry ' + px(p.entry_price) + '</span><span>Mark ' + px(mark) + '</span></div>' +
+        '<div class="row"><span>Stop ' + px(stop) + '</span><span>Target ' + px(target) + '</span><span>Open risk ' + (p.open_risk_usd == null ? '—' : '$' + Math.abs(Number(p.open_risk_usd)).toFixed(0)) + '</span></div>' +
+        '<div class="muted">' + lockTxt + '</div>' +
         '<button type="button" class="hold" data-flat="' + esc(p.id) + '"><i class="fill"></i><span>HOLD TO FLATTEN</span></button></article>';
     }).join('');
     box.innerHTML = html;
     bindPos(box);
   }
+  function posGroup(p) {
+    var inst = String(p.instrument || '').toUpperCase();
+    if (p.kind === 'option' || p.kind === 'callout' || /^SPX/.test(inst) || inst === 'SPXW') return 'SPX options';
+    return inst.replace(/^\//, '') || 'Other';
+  }
+  function posName(p) {
+    if (p.contract) {
+      var m = String(p.contract).match(/^([A-Z]+)(\d{6})([CP])(\d{8})$/);
+      if (m) return m[1] + ' ' + (Number(m[4]) / 1000) + m[3] + ' ' + m[2].slice(2, 4) + '/' + m[2].slice(4, 6);
+    }
+    return String(p.instrument || p.id) + (p.direction ? ' ' + String(p.direction).toLowerCase() : '');
+  }
+  function posQty(p) { var q = p.remaining_qty != null ? p.remaining_qty : p.qty; return Number(q) || 0; }
+  function canFlatten(p) { return p.kind !== 'option'; }
+  function partialButtons(scope, key) {
+    return [['0.25', '1/4 OUT'], ['0.5', '1/2 OUT'], ['0.75', '3/4 OUT']].map(function (f) {
+      return '<button type="button" class="part" disabled title="Partial closes coming" data-part="' + f[0] + '">' + f[1] + '</button>';
+    }).join('');
+  }
+  function groupedPositions(rows) {
+    var groups = [], byKey = {};
+    rows.forEach(function (p) {
+      var g = posGroup(p);
+      if (!byKey[g]) { byKey[g] = { name: g, rows: [] }; groups.push(byKey[g]); }
+      byKey[g].rows.push(p);
+    });
+    return groups.map(function (g) {
+      var closable = g.rows.filter(canFlatten);
+      var qty = g.rows.reduce(function (a, p) { return a + posQty(p); }, 0);
+      var html = '<section class="pgroup"><div class="pgroup-head"><b>' + esc(g.name) + '</b><span class="muted">' + g.rows.length + ' position' + (g.rows.length === 1 ? '' : 's') + ' · ' + qty + ' contracts</span></div>';
+      if (closable.length) {
+        html += '<div class="pgroup-acts"><button type="button" class="danger" data-fclose="' + esc(g.name) + '">FLATTEN ' + esc(g.name.toUpperCase()) + '</button>' +
+          (qty >= 2 ? partialButtons('group', g.name) : '') + '</div>' + (qty >= 2 ? '<div class="muted partial-note">Partial closes coming</div>' : '');
+      }
+      html += g.rows.map(function (p) {
+        var pnl = livePnl(p);
+        var stop = p.stop_price != null ? p.stop_price : p.stop;
+        var target = p.target_price != null ? p.target_price : p.target;
+        var mark = markOf(p);
+        var opened = p.opened_ts_utc || p.opened_at || p.entry_ts_utc;
+        var lock = p.profit_lock_step;
+        var lockTxt = lock && typeof lock === 'object'
+          ? 'Lock step ' + esc(lock.step) + (lock.peak_gain_pct != null ? ' · peak ' + esc(lock.peak_gain_pct) + '%' : '') + (lock.locked_gain_pct != null ? ' · locked ' + esc(lock.locked_gain_pct) + '%' : '') + (lock.stop_price != null ? ' · stop ' + esc(lock.stop_price) : '')
+          : (lock != null ? 'Lock step ' + esc(lock) : 'No profit lock yet');
+        var px = function (v) { return v == null ? '—' : esc(v); };
+        var q = posQty(p);
+        var res = state.flatResults && state.flatResults[p.id];
+        var acts = canFlatten(p)
+          ? '<div class="pos-acts"><button type="button" class="hold" data-fclose-one="' + esc(p.id) + '"><span>FLATTEN</span></button>' + (q >= 2 ? partialButtons('one', p.id) : '') + '</div>'
+          : '<div class="muted">Indicator option · close it from its own controls</div>';
+        return '<article class="pos' + (lock ? ' lock' : '') + '"><div class="row"><b>' + esc(posName(p)) + '</b><span>' + esc(p.setup_type ? nice(p.setup_type) : '') + '</span><span>' + esc(p.direction || '') + ' x' + esc(q) + '</span></div>' +
+          '<div class="row"><span class="' + (pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : '') + '">P/L ' + usd(pnl) +
+          '</span><span>R ' + esc(fmtR(p.r_multiple)) + '</span><span>Opened ' + esc(opened ? ptStamp(opened) : '—') + '</span></div>' +
+          '<div class="row"><span>Entry ' + px(p.entry_price) + '</span><span>Mark ' + px(mark) + '</span></div>' +
+          '<div class="row"><span>Stop ' + px(stop) + '</span><span>Target ' + px(target) + '</span><span>Open risk ' + (p.open_risk_usd == null ? '—' : '$' + Math.abs(Number(p.open_risk_usd)).toFixed(0)) + '</span></div>' +
+          '<div class="muted">' + lockTxt + '</div>' + acts +
+          (res ? '<div class="flat-res ' + esc(res.cls) + '">' + esc(res.text) + '</div>' : '') + '</article>';
+      }).join('');
+      return html + '</section>';
+    }).join('');
+  }
+  function flatResultText(r) {
+    if (!r) return { cls: '', text: 'No result returned' };
+    if (r.ok && r.dry_run) return { cls: 'ok', text: 'Dry run · would close' + (r.fill_price != null ? ' @ ' + r.fill_price : '') + ' · ' + ptStamp(Date.now()) };
+    if (r.ok) return { cls: 'ok', text: 'Flattened' + (r.fill_price != null ? ' @ ' + r.fill_price : '') + ' · ' + ptStamp(r.filled_at_utc || Date.now()) };
+    if (r.pending || r.reason === 'fill_pending' || r.reason === 'exit_pending') return { cls: 'warn', text: r.reason === 'exit_pending' ? 'Already closing or closed' : 'Close sent · filling…' };
+    if (r.reason === 'not_open' || r.reason === 'not_found' || r.reason === 'trade_closed') return { cls: 'warn', text: 'Already closing or closed' };
+    if (r.reason === 'unsupported_kind') return { cls: 'warn', text: "Didn't close: indicator options aren't supported here" };
+    return { cls: 'bad', text: "Didn't close: " + nice(r.reason || 'unknown') };
+  }
+  function openFlatConfirm(ids, label) {
+    var rows = ((state.ops && state.ops.positions) || []).filter(function (p) { return ids.indexOf(p.id) >= 0; });
+    if (!rows.length) return;
+    state.flatPending = { ids: rows.map(function (p) { return p.id; }), idem: rid(), busy: false };
+    var copy = $('#confirm-copy');
+    copy.innerHTML = '<b>Flatten ' + esc(label) + '?</b><div>' + rows.length + ' position' + (rows.length === 1 ? '' : 's') + ' will close:</div><ul class="flat-list">' +
+      rows.map(function (p) { return '<li>' + esc(posName(p)) + ': close ' + posQty(p) + ' of ' + posQty(p) + '</li>'; }).join('') + '</ul><div class="muted">Auto-cancels in <span id="flat-count">5</span>s.</div>';
+    $('#confirm-word').style.display = 'none';
+    $('#confirm-result').textContent = '';
+    $('#confirm').classList.add('on');
+    clearTimeout(state.flatTimer); clearInterval(state.flatTick);
+    var left = 5;
+    state.flatTick = setInterval(function () { left--; var c = $('#flat-count'); if (c) c.textContent = String(Math.max(0, left)); }, 1000);
+    state.flatTimer = setTimeout(function () { if (state.flatPending && !state.flatPending.busy) cancelFlatConfirm(); }, 5000);
+  }
+  function cancelFlatConfirm() {
+    clearTimeout(state.flatTimer); clearInterval(state.flatTick);
+    state.flatPending = null;
+    $('#confirm').classList.remove('on');
+    $('#confirm-word').style.display = '';
+  }
+  function sendFlatConfirm() {
+    var fp = state.flatPending;
+    if (!fp || fp.busy) return;
+    fp.busy = true;
+    clearTimeout(state.flatTimer); clearInterval(state.flatTick);
+    $('#confirm-result').textContent = 'Working…';
+    var dry = overrideDry();
+    post('/owner/ops/flatten', { t: session(), idem: fp.idem, dry_run: dry, trade_ids: fp.ids }, 20000).then(function (r) {
+      state.flatResults = state.flatResults || {};
+      var results = (r.j && Array.isArray(r.j.results)) ? r.j.results : [];
+      fp.ids.forEach(function (id) {
+        var one = results.filter(function (x) { return x.trade_id === id; })[0];
+        if (!one && (r.status === 502 || r.status === 503 || r.status === 504)) one = { ok: false, reason: 'trades service unavailable' };
+        if (!one && r.status >= 400 && r.j && r.j.reason) one = { ok: false, reason: r.j.reason };
+        state.flatResults[id] = flatResultText(one);
+      });
+      var okN = results.filter(function (x) { return x.ok; }).length;
+      logOverrides(fp.ids, fp.ids.length > 1 ? 'group' : 'single', dry, results, 'control_room');
+      $('#confirm-result').textContent = (dry ? 'Dry run · ' : '') + okN + ' of ' + fp.ids.length + ' confirmed. Results are on each position.';
+      state.flatPending = null;
+      setTimeout(function () { $('#confirm').classList.remove('on'); $('#confirm-word').style.display = ''; }, 2500);
+      pullOps();
+    }, function () {
+      state.flatResults = state.flatResults || {};
+      fp.ids.forEach(function (id) { state.flatResults[id] = { cls: 'bad', text: "Didn't close: no answer from the gate" }; });
+      state.flatPending = null;
+      $('#confirm').classList.remove('on'); $('#confirm-word').style.display = '';
+      paintPositions();
+    });
+  }
+  function overrideDry() {
+    try { return sessionStorage.getItem('attache.override_dry') === '1'; } catch (e) { return false; }
+  }
+  function rid2() { return rid().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) + Math.random().toString(36).slice(2, 6); }
+  function overrideContext(p) {
+    var vix = quoteOf('VIX');
+    var ctx = { vix: vix && vix.last != null ? Number(vix.last) : null };
+    // Level context comes from the chart's decrypted bar data when this page has it; otherwise left empty.
+    try {
+      var lv = window.__attacheLevels && p ? window.__attacheLevels(p.instrument) : null;
+      if (lv) ctx.levels = lv;
+    } catch (e) {}
+    return ctx;
+  }
+  function logOverrides(ids, scope, dry, results, source) {
+    var rows = (state.ops && state.ops.positions) || [];
+    state.overrideIds = [];
+    ids.forEach(function (id) {
+      var p = rows.filter(function (x) { return x.id === id; })[0] || { id: id };
+      var one = (results || []).filter(function (x) { return x.trade_id === id; })[0] || null;
+      var opened = p.opened_ts_utc ? Date.parse(p.opened_ts_utc) : NaN;
+      var entry = Number(p.entry_price), mark = Number(markOf(p));
+      var dirShort = /SELL|SHORT|PUT/.test(String(p.direction || '').toUpperCase());
+      var pct = isFinite(entry) && entry !== 0 && isFinite(mark) ? ((mark - entry) / entry) * 100 * (dirShort && p.kind !== 'callout' && p.kind !== 'option' ? -1 : 1) : null;
+      var eid = rid2();
+      state.overrideIds.push(eid);
+      var ctx = overrideContext(p);
+      post('/owner/overrides', { t: session(), event: {
+        id: eid, dry_run: !!dry || !!(one && one.dry_run), source: source, action: 'flatten', scope: scope,
+        position_id: id, instrument: p.instrument || null, side: p.direction || null, fraction: 1,
+        qty_before: posQty(p), qty_after: one && one.ok && !dry ? 0 : posQty(p),
+        price: one && one.fill_price != null ? one.fill_price : (isFinite(mark) ? mark : null),
+        unrealized_usd: livePnl(p), unrealized_pct: pct == null ? null : Math.round(pct * 100) / 100,
+        r_multiple: p.r_multiple == null ? null : p.r_multiple,
+        time_in_trade_s: isFinite(opened) ? Math.round((Date.now() - opened) / 1000) : null,
+        stop_price: p.stop_price == null ? null : p.stop_price, target_price: p.target_price == null ? null : p.target_price,
+        profit_lock_step: p.profit_lock_step == null ? null : p.profit_lock_step, setup_type: p.setup_type || null,
+        vix: ctx.vix, levels: ctx.levels || null, result: one ? (one.ok ? 'ok' : (one.reason || 'failed')) : 'unknown'
+      } }, 8000).catch(function () {});
+    });
+    showReasonRow();
+  }
+  function showReasonRow() {
+    var host = $('#override-reason');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'override-reason';
+      host.className = 'ovr-reason';
+      var pos = $('#p-pos');
+      if (pos) pos.appendChild(host); else document.body.appendChild(host);
+    }
+    var opts = [['hit_level', 'Hit level'], ['momentum_fading', 'Momentum fading'], ['news', 'News'], ['protect_gains', 'Protect gains'], ['gut', 'Gut'], ['other', 'Other']];
+    host.innerHTML = '<div class="muted">Why did you step in? (optional)</div><div class="ovr-opts">' + opts.map(function (o) {
+      return '<button type="button" data-reason="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '<button type="button" data-reason="skipped">Skip</button></div><input id="ovr-note" maxlength="280" placeholder="Short note (optional)">';
+    host.hidden = false;
+    host.querySelectorAll('[data-reason]').forEach(function (b) {
+      b.onclick = function () {
+        var reason = b.getAttribute('data-reason');
+        var note = ($('#ovr-note') || {}).value || '';
+        (state.overrideIds || []).forEach(function (id) {
+          post('/owner/overrides/reason', { t: session(), id: id, reason: reason, note: note }, 8000).catch(function () {});
+        });
+        host.innerHTML = '<div class="muted">' + (reason === 'skipped' ? 'Skipped.' : 'Reason saved.') + '</div>';
+        setTimeout(function () { host.hidden = true; pullOverrides(); }, 1500);
+      };
+    });
+  }
+  function pullOverrides() {
+    if (!state.owner) return;
+    post('/owner/overrides', { t: session(), include_dry: true }, 8000).then(function (r) {
+      if (r.status !== 200 || !r.j || r.j.ok === false) { state.overrides = null; paintOverrides(); return; }
+      state.overrides = r.j; paintOverrides();
+    }).catch(function () { state.overrides = null; paintOverrides(); });
+  }
+  var REASON_LABEL = { hit_level: 'Hit level', momentum_fading: 'Momentum fading', news: 'News', protect_gains: 'Protect gains', gut: 'Gut', other: 'Other', skipped: 'Skipped' };
+  function paintOverrides() {
+    var box = $('#ovr-body'); if (!box) return;
+    var d = state.overrides;
+    if (!d) { box.innerHTML = nofeed('overrides'); return; }
+    var pt = d.patterns || {};
+    var counts = function (o) { var k = Object.keys(o || {}); return k.length ? k.map(function (x) { return esc(REASON_LABEL[x] || x) + ' ' + o[x]; }).join(' · ') : '—'; };
+    var html = '<div class="rules"><div><b>Patterns</b> (real overrides only) · ' + esc(pt.count || 0) + ' logged</div>' +
+      '<div>By instrument · ' + counts(pt.by_instrument) + '</div>' +
+      '<div>By reason · ' + counts(pt.by_reason) + '</div>' +
+      '<div>Median gain at trim · ' + (pt.median_gain_pct == null ? '—' : esc(pt.median_gain_pct) + '%') + '</div>' +
+      '<div>Most common level nearby · ' + (pt.most_common_level ? esc(pt.most_common_level.name) + ' (' + pt.most_common_level.count + ')' : '—') + '</div></div>';
+    var evs = d.events || [];
+    if (!evs.length) html += '<div class="muted">No overrides logged yet.</div>';
+    html += evs.slice(0, 40).map(function (e) {
+      var label = (e.action === 'trim' ? 'Trim ' : 'Flatten ') + (e.fraction != null && e.fraction < 1 ? Math.round(e.fraction * 100) + '% ' : '') + (e.scope === 'group' ? '· group ' : '');
+      var bits = [e.instrument, e.side ? String(e.side).toLowerCase() : '', e.qty_before != null ? 'qty ' + e.qty_before + ' → ' + (e.qty_after != null ? e.qty_after : '?') : '',
+        e.price != null ? '@ ' + e.price : '', e.unrealized_usd != null ? 'P/L ' + usd(e.unrealized_usd) : '', e.unrealized_pct != null ? e.unrealized_pct + '%' : '',
+        e.r_multiple != null ? fmtR(e.r_multiple) : '', e.time_in_trade_s != null ? Math.round(e.time_in_trade_s / 60) + ' min in trade' : '',
+        e.setup_type ? nice(e.setup_type) : '', e.vix != null ? 'VIX ' + e.vix : '', e.source === 'live_trades' ? 'from Live Trades' : 'from Control Room'];
+      return '<div class="ovr-row' + (e.dry_run ? ' dry' : '') + '"><div class="mid">' + esc(e.ts_pt || ptIso(e.ts_utc)) + (e.dry_run ? ' · DRY RUN' : '') + '</div>' +
+        '<div>' + esc(label) + esc(bits.filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="mid">Reason: ' + esc(e.reason ? (REASON_LABEL[e.reason] || nice(e.reason)) : 'none yet') + (e.reason_note ? ' · ' + esc(e.reason_note) : '') + '</div></div>';
+    }).join('');
+    box.innerHTML = html;
+  }
   function bindPos(box) {
     box.querySelectorAll('[data-act="flatten-all"]').forEach(function (b) { b.onclick = function () { arm('flatten-all'); }; });
+    box.querySelectorAll('[data-fclose]').forEach(function (b) {
+      b.onclick = function () {
+        var g = b.getAttribute('data-fclose');
+        var ids = ((state.ops && state.ops.positions) || []).filter(function (p) { return posGroup(p) === g && canFlatten(p); }).map(function (p) { return p.id; });
+        openFlatConfirm(ids, g);
+      };
+    });
+    box.querySelectorAll('[data-fclose-one]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-fclose-one');
+        var p = ((state.ops && state.ops.positions) || []).filter(function (x) { return x.id === id; })[0];
+        openFlatConfirm([id], p ? posName(p) : 'position');
+      };
+    });
     box.querySelectorAll('[data-flat]').forEach(function (btn) {
       btn.addEventListener('pointerdown', function (ev) { startHold(btn, ev); });
       btn.addEventListener('pointerup', cancelHold);
@@ -652,7 +889,7 @@
       '</div>' +
       '<input id="replay-range" type="range" min="0" max="' + Math.max(0, ring.length - 1) + '" value="' + state.replay.i + '">' +
       '<div class="muted">' + (ev ? esc((ev.clock || '') + ' · ' + (ev.text || ev.type || '')) : 'No event at this mark') + '</div>' +
-      '<div class="muted">Ring holds the last ' + ring.length + ' ops events from the live snapshot.</div>';
+      '<div class="muted">' + (state.fullDay ? 'Full day · ' + ring.length + ' events since ' + esc(state.fullDay.resets || '00:00 PT') + (state.fullDay.dropped ? ' · ' + state.fullDay.dropped + ' older dropped' : '') : 'Ring holds the last ' + ring.length + ' ops events from the live snapshot.') + '</div>';
     box.querySelectorAll('[data-rp]').forEach(function (b) {
       b.onclick = function () {
         var v = b.getAttribute('data-rp');
@@ -702,7 +939,7 @@
       kv('STREAK', streakText()) +
       '</div><div class="muted">' + (Object.keys(bySym).length ? Object.keys(bySym).map(function (k) {
         return esc(k) + ' ' + usd(bySym[k]);
-      }).join(' · ') : 'No open symbol P/L') + '</div>';
+      }).join(' · ') : 'No open symbol P/L') + '</div>' + fillsHtml();
     drawPnlChart();
   }
   function kv(lb, vv, n) {
@@ -725,6 +962,15 @@
     });
     ctx.strokeStyle = '#ffb000'; ctx.stroke();
   }
+  function fillsHtml() {
+    var fills = (state.ops && state.ops.recent_fills) || [];
+    if (!fills.length) return '<div class="muted">No recent fills.</div>';
+    return '<div class="muted">RECENT FILLS</div>' + fills.slice(0, 12).map(function (f) {
+      var pnl = f.realized_pnl_usd;
+      return '<div class="tape-row fill-row"><span>' + esc(ptStamp(f.ts_utc)) + '</span><span>' + esc(nice(f.action)) + '</span><span>' +
+        esc([f.instrument, f.setup_type ? nice(f.setup_type) : '', (f.contracts != null ? 'x' + f.contracts : ''), (pnl != null ? usd(pnl) : ''), (f.r_multiple != null ? fmtR(f.r_multiple) : '')].filter(Boolean).join(' · ')) + '</span></div>';
+    }).join('');
+  }
   function streakText() {
     var fills = (state.ops && state.ops.recent_fills) || [];
     if (!fills.length) return 'NO FEED';
@@ -739,8 +985,28 @@
     }
     return n ? ((sign > 0 ? 'W' : 'L') + n) : 'FLAT';
   }
+  function curvePoints() {
+    var pc = state.ops && state.ops.pnl_curve;
+    var pts = pc && Array.isArray(pc.points) ? pc.points : [];
+    var out = [];
+    pts.forEach(function (p) {
+      var t = Date.parse(p.ts_utc || '');
+      var v = p.total_usd != null ? p.total_usd : p.realized_usd;
+      if (isFinite(t) && v != null && isFinite(Number(v))) out.push({ t: Math.floor(t / 1000), v: Number(v) });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    var dedup = [];
+    out.forEach(function (p) { if (dedup.length && dedup[dedup.length - 1].t === p.t) dedup[dedup.length - 1] = p; else dedup.push(p); });
+    return dedup;
+  }
   function drawPnlChart() {
     var host = $('#ch-pnl'); if (!host) return;
+    var cp = curvePoints();
+    if (cp.length >= 2) {
+      if (typeof uPlot === 'undefined') { destroyChart('pnl'); state.curve = cp.map(function (p) { return { v: p.v }; }); drawFallbackCurve(host); return; }
+      upsertChart('pnl', host, cp.map(function (p) { return p.t; }), [cp.map(function (p) { return p.v; })], '#ffb000');
+      return;
+    }
     if (state.curve.length < 2) {
       destroyChart('pnl');
       host.innerHTML = nofeed('equity series builds from live P/L polls');
@@ -771,6 +1037,10 @@
       }
       if (p.profit_lock_step != null || p.lock_step != null) hot.push((p.instrument || p.id) + ' lock');
     });
+    if (!rows.length) {
+      box.innerHTML = '<div class="gauge"><div><div class="lb muted">AT RISK TO STOPS</div><div class="vv" style="font-size:22px">$0</div><div class="muted">No open positions</div></div></div>';
+      return;
+    }
     if (!known) {
       box.innerHTML = nofeed('positions omit risk_usd and stop_price') +
         (hot.length ? '<div class="warn">NEAR STOP · ' + esc(hot.join(', ')) + '</div>' : '');
@@ -887,16 +1157,25 @@
       };
     }
     if (state.feed.ops !== 'ok') { box.innerHTML = nofeed('ops snapshot'); return; }
-    var src = state.ops.scoreboard || state.ops.by_setup || state.ops.setups;
-    if (!src) { box.innerHTML = nofeed('win rate, avg R, expectancy, profit factor by setup'); return; }
-    var rows = Array.isArray(src) ? src : Object.keys(src).map(function (k) { return Object.assign({ setup: k }, src[k]); });
-    if (!rows.length) { box.innerHTML = nofeed('scoreboard rows'); return; }
-    box.innerHTML = '<table><thead><tr><th>SETUP</th><th>N</th><th>WIN</th><th>AVG R</th><th>EXP</th><th>PF</th></tr></thead><tbody>' +
+    var sb = state.ops.scoreboard;
+    var win = state.scoreWin || 'today';
+    var rows = null;
+    if (sb && sb[win] && Array.isArray(sb[win].groups)) rows = sb[win].groups;
+    else if (Array.isArray(sb)) rows = sb;
+    if (!rows) { box.innerHTML = nofeed('scoreboard'); return; }
+    if (!rows.length) { box.innerHTML = '<div class="muted">No closed trades ' + esc(win) + '.</div>'; return; }
+    var tot = sb[win] && sb[win].totals;
+    var line = function (r, label) {
+      return '<tr><td>' + esc(label) + '</td><td>' + esc(r.n != null ? r.n : '—') +
+        '</td><td>' + esc(fmtPct(r.win_rate)) + '</td><td>' + esc(fmtR(r.avg_r)) +
+        '</td><td>' + esc(fmtR(r.expectancy_r)) + '</td><td>' + esc(r.profit_factor != null ? Number(r.profit_factor).toFixed(2) : '—') +
+        '</td><td class="' + (r.net_pnl_usd > 0 ? 'ok' : r.net_pnl_usd < 0 ? 'bad' : '') + '">' + (r.net_pnl_usd == null ? '—' : usd(r.net_pnl_usd)) + '</td></tr>';
+    };
+    box.innerHTML = '<table><thead><tr><th>SETUP</th><th>N</th><th>WIN</th><th>AVG R</th><th>EXP</th><th>PF</th><th>NET</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td>' + esc(r.setup || r.setup_type || r.instrument || '—') + '</td><td>' + esc(r.n || r.trades || '—') +
-          '</td><td>' + esc(r.win_rate != null ? r.win_rate : '—') + '</td><td>' + esc(r.avg_r != null ? r.avg_r : '—') +
-          '</td><td>' + esc(r.expectancy != null ? r.expectancy : '—') + '</td><td>' + esc(r.profit_factor != null ? r.profit_factor : '—') + '</td></tr>';
-      }).join('') + '</tbody></table>';
+        var label = [r.instrument, nice(r.setup_type || r.category)].filter(Boolean).join(' · ');
+        return line(r, label || '—');
+      }).join('') + (tot ? line(tot, 'All setups') : '') + '</tbody></table>';
   }
 
   function heatRate(sym) {
@@ -1065,20 +1344,56 @@
       });
     });
     var days = Object.keys(byDay).sort();
-    if (days.length < 2) { destroyChart('mem'); host.innerHTML = nofeed('usage series'); return; }
+    if (!days.length) { destroyChart('mem'); host.innerHTML = '<div class="muted">No member activity recorded yet.</div>'; return; }
+    if (days.length < 2) {
+      destroyChart('mem');
+      var mx = Math.max.apply(null, days.map(function (d) { return byDay[d]; })) || 1;
+      host.innerHTML = '<div class="muted">USAGE · SIGN-INS + PAGE LOADS</div>' + days.map(function (d) {
+        return '<div class="usage-day"><span>' + esc(d.slice(5)) + '</span><i style="width:' + Math.max(4, Math.round(byDay[d] / mx * 100)) + '%"></i><b>' + byDay[d] + '</b></div>';
+      }).join('') + '<div class="muted">Chart line starts once a second day is recorded.</div>';
+      return;
+    }
     var xs = days.map(function (d) { return Date.parse(d + 'T12:00:00Z') / 1000; });
     upsertChart('mem', host, xs, [days.map(function (d) { return byDay[d]; })], '#3dff9a');
   }
 
   function paintRules() {
     var box = $('#rules-body'); if (!box) return;
-    var rules = state.ops && (state.ops.rules || state.ops.tp_config || state.ops.config);
+    var rules = state.ops && state.ops.rules;
     if (!rules) { box.innerHTML = nofeed('published sizing, stops, ladders, SPX window, profit lock'); return; }
-    var keys = Object.keys(rules);
-    box.innerHTML = '<div class="rules">' + keys.slice(0, 24).map(function (k) {
-      var v = rules[k];
-      return '<div>' + esc(k) + ' · ' + esc(typeof v === 'object' ? JSON.stringify(v) : v) + '</div>';
-    }).join('') + '</div>';
+    var out = [];
+    var row = function (k, v) { if (v == null || v === '') return; out.push('<div><b>' + esc(k) + '</b> · ' + esc(v) + '</div>'); };
+    var pct = function (v) { return v == null ? null : Math.round(Math.abs(Number(v)) * 1000) / 10 + '%'; };
+    var f = rules.futures || {};
+    row('Futures', (f.enabled === false ? 'off' : 'on') + (f.strategy_version ? ' · strategy ' + f.strategy_version : ''));
+    (f.v2_profiles || []).forEach(function (pr) {
+      var st = pr.stop || {}, ld = pr.ladder || {};
+      var stop = st.fixed_pts != null ? st.fixed_pts + ' pt stop' : (st.atr_multiple != null ? st.atr_multiple + 'x ATR stop (' + st.min_pts + '–' + st.max_pts + ' pt, fallback ' + st.fallback_pts + ')' : '');
+      var lad = [];
+      if (ld.t1_pts != null) lad.push('T1 ' + ld.t1_pts + ' pt x' + ld.t1_qty); else if (ld.t1_r != null) lad.push('T1 ' + ld.t1_r + 'R x' + ld.t1_qty);
+      if (ld.t2_pts != null) lad.push('T2 ' + ld.t2_pts + ' pt x' + ld.t2_qty); else if (ld.t2_r != null) lad.push('T2 ' + ld.t2_r + 'R x' + ld.t2_qty);
+      if (ld.move_stop_to_be_on_t1) lad.push('stop to breakeven at T1');
+      row((pr.instrument || '') + ' ' + nice(pr.setup_type) + (pr.tier ? ' ' + pr.tier : '') + (pr.timeframe && pr.timeframe !== 'all' ? ' ' + pr.timeframe : ''),
+        [pr.contracts + ' contracts', stop, lad.join(', '), pr.time_stop_enabled && pr.time_stop_minutes ? 'time stop ' + pr.time_stop_minutes + ' min' : '', pr.paused ? 'PAUSED' : ''].filter(Boolean).join(' · '));
+    });
+    if (f.other_sizing) Object.keys(f.other_sizing).forEach(function (inst) {
+      var s = f.other_sizing[inst];
+      row(inst + ' other setups size', Object.keys(s).map(function (tf) { return tf + ': ' + s[tf]; }).join(', '));
+    });
+    if (f.paused_setups && f.paused_setups.length) row('Paused setups', f.paused_setups.map(function (x) { return [x.instrument, nice(x.setup_type || x.strategy), x.timeframe].filter(Boolean).join(' '); }).join('; '));
+    var so = rules.spx_options || {};
+    row('SPX options', ['hard stop ' + pct(so.hard_stop_pct) + ' from ' + nice(so.hard_stop_basis), so.trailing_stop ? 'trailing stop' : 'no trailing stop', so.zero_dte ? '0DTE ' + nice(so.zero_dte) : ''].filter(Boolean).join(' · '));
+    if (so.indicator && so.indicator.plan) row('SPX indicator trims', so.indicator.plan.map(function (x) { return '+' + pct(x.pct) + ' ' + nice(x.trim); }).join(', '));
+    if (so.callout) row('SPX callout', (so.callout.contracts != null ? so.callout.contracts + ' contracts' : '') + (so.callout.targets ? ' · targets ' + so.callout.targets.map(function (t) { return '+' + pct(t.pct); }).join(', ') : ''));
+    var w = rules.spx_entry_window || {};
+    if (w.today) row('SPX entry window', w.today.start_pt + '–' + w.today.end_pt + ' PT · ' + (w.open_now ? 'open now' : 'closed now') + (w.today.enabled === false ? ' · disabled today' : ''));
+    var pl = rules.spx_profit_lock || {};
+    if (pl.steps) row('SPX profit lock', 'after target ' + pl.active_after_target + ' · ' + pl.steps.map(function (s) { return 'peak +' + s.peak_gain_pct + '% locks +' + s.locked_gain_pct + '%'; }).join(', ') + (pl.ratchet_only ? ' · ratchet only' : ''));
+    var nc = rules.non_spx_callout || {};
+    if (nc.contracts != null) row('Other callouts', [nc.contracts + ' contracts', 'hard stop ' + pct(nc.hard_stop_pct), nc.targets ? 'targets ' + nc.targets.map(function (t) { return '+' + pct(t.pct) + ' x' + t.trim_qty; }).join(', ') : '', nc.keep_runner != null ? 'runner ' + nc.keep_runner : '', nc.breakeven_after_target != null ? 'breakeven after T' + nc.breakeven_after_target : '', nc.stale_exit_minutes ? 'stale exit ' + nc.stale_exit_minutes + ' min' : '', nc.zero_dte_close_pt ? '0DTE close ' + nc.zero_dte_close_pt + ' PT' : '', nc.new_entries_allowed === false ? 'new entries paused' : ''].filter(Boolean).join(' · '));
+    var lab = rules.lab || {};
+    if (lab.enabled != null || lab.active != null) row('Desk Lab', (lab.enabled ? 'enabled' : 'disabled') + ' · ' + (lab.active ? 'active' : 'not active') + (lab.kill ? ' · KILL SWITCH ON' : '') + ' · revision ' + (lab.revision != null ? lab.revision : '—'));
+    box.innerHTML = '<div class="rules">' + out.join('') + '</div>';
   }
 
   function paintDeploy() {
@@ -1090,8 +1405,8 @@
     if (state.feed.deploys === 'ok' && d) {
       var g = d.gate || {}, s = d.site || {}, rf = d.refresh || {}, rb = d.rollback || {};
       html += '<div>GATE ' + esc(g.version ? String(g.version).slice(0, 8) + (g.deployed_at ? ' · ' + ptIso(g.deployed_at) : '') : 'NO FEED') + '</div>';
-      html += '<div>SITE COMMIT ' + esc(s.short || (s.commit ? String(s.commit).slice(0, 10) : 'UNAVAILABLE')) + (s.message ? ' · ' + esc(s.message) : '') + '</div>';
-      html += '<div>LAST REFRESH ' + esc(rf.unavailable ? 'UNAVAILABLE · ' + rf.unavailable : ((rf.conclusion || rf.status || '—') + (rf.updated_at ? ' · ' + ptIso(rf.updated_at) : ''))) + '</div>';
+      html += '<div>SITE COMMIT ' + esc(s.short || (s.commit ? String(s.commit).slice(0, 10) : 'UNAVAILABLE')) + (s.message ? ' · ' + esc(s.message) : '') + (s.stale ? ' · last read ' + esc(ptIso(s.stale_since)) : '') + '</div>';
+      html += '<div>LAST REFRESH ' + esc(rf.unavailable ? 'UNAVAILABLE · ' + rf.unavailable : ((rf.conclusion || rf.status || '—') + (rf.updated_at ? ' · ' + ptIso(rf.updated_at) : '') + (rf.stale ? ' · last read ' + ptIso(rf.stale_since) : ''))) + '</div>';
       html += '<div>GATE ROLLBACK ' + esc(rb.gate && rb.gate.version ? String(rb.gate.version).slice(0, 8) : '—') + '</div>';
       html += '<div>TRADES ROLLBACK ' + esc(rb.trades && rb.trades.version ? String(rb.trades.version).slice(0, 8) : '—') + '</div>';
     } else {
@@ -1114,6 +1429,14 @@
     var t = Date.parse(iso || '');
     if (!isFinite(t)) return '';
     try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t)) + ' PT'; } catch (e) { return ''; }
+  }
+  function fmtR(v) { var n = Number(v); if (v == null || !isFinite(n)) return '—'; return (n > 0 ? '+' : '') + n.toFixed(2) + 'R'; }
+  function fmtPct(v) { var n = Number(v); if (v == null || !isFinite(n)) return '—'; return Math.round(n * 1000) / 10 + '%'; }
+  function nice(s) { return String(s == null ? '' : s).replace(/_/g, ' '); }
+  function ptStamp(iso) {
+    var t = typeof iso === 'number' ? iso : Date.parse(iso || '');
+    if (!isFinite(t)) return '';
+    try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(t)) + ' PT'; } catch (e) { return ''; }
   }
   function fmtDur(ms) {
     ms = Number(ms) || 0;
@@ -1207,6 +1530,7 @@
     state.pending = { kind: kind, id: id, word: word };
     $('#confirm-copy').textContent = 'Type ' + word + ' to confirm. Nothing has been sent.';
     $('#confirm-word').value = '';
+    $('#confirm-word').style.display = '';
     $('#confirm-result').textContent = '';
     $('#confirm').classList.add('on');
     $('#confirm-word').focus();
@@ -1225,8 +1549,9 @@
     $('#confirm-result').textContent = 'Working…';
     var t = session();
     var job;
-    if (p.kind === 'flatten-all') job = post('/owner/ops/flatten', { t: t, idem: rid(), dry_run: false }, 15000);
-    else if (p.kind === 'flatten-one') job = post('/owner/ops/flatten', { t: t, idem: rid(), dry_run: false, trade_ids: [p.id] }, 15000);
+    var ovrIds = p.kind === 'flatten-all' ? ((state.ops && state.ops.positions) || []).filter(canFlatten).map(function (x) { return x.id; }) : (p.kind === 'flatten-one' ? [p.id] : []);
+    if (p.kind === 'flatten-all') job = post('/owner/ops/flatten', { t: t, idem: rid(), dry_run: overrideDry() }, 15000);
+    else if (p.kind === 'flatten-one') job = post('/owner/ops/flatten', { t: t, idem: rid(), dry_run: overrideDry(), trade_ids: [p.id] }, 15000);
     else if (p.kind === 'logout-all') job = post('/owner/logout-all', { t: t, keep_self: true }, 12000);
     else job = post('/owner/logout', { t: t, user_id: state.logoutId }, 12000);
     job.then(function (r) {
@@ -1234,6 +1559,7 @@
         $('#confirm-result').textContent = 'Not ready yet.';
       } else if (r.status >= 400) $('#confirm-result').textContent = 'The gate did not confirm that action.';
       else $('#confirm-result').textContent = 'Gate returned ' + r.status + '.';
+      if (ovrIds.length && r.status < 400) logOverrides(ovrIds, p.kind === 'flatten-all' || ovrIds.length > 1 ? 'group' : 'single', overrideDry(), (r.j && r.j.results) || [], 'control_room');
       pullOps();
     }, function () { $('#confirm-result').textContent = 'The gate did not confirm that action.'; });
   }
@@ -1387,7 +1713,15 @@
         if (state.sound && (e.type === 'fill' || e.type === 'stop')) beep();
       }
     });
-    if (state.events.length > 64) state.events = state.events.slice(-64);
+    if (ops.event_log && ops.event_log.scope && ops.event_log.scope !== 'latest') {
+      // Full-day log replaces the ops ring; keep security events alongside it.
+      var sec = state.events.filter(function (e) { return String(e.id).indexOf('sec-') === 0; });
+      var ids = {};
+      incoming.forEach(function (e) { ids[e.id] = true; });
+      state.events = incoming.concat(sec);
+      state.fullDay = ops.event_log;
+    }
+    if (state.events.length > 5200) state.events = state.events.slice(-5200);
     if (!state.replay.on) {
       var ringLen = state.events.filter(function (e) { return String(e.id).indexOf('sec-') !== 0; }).length;
       state.replay.i = Math.max(0, ringLen - 1);
@@ -1401,7 +1735,7 @@
 
   function pullOps() {
     if (document.hidden || !state.owner) return;
-    post('/owner/ops/snapshot', { t: session() }, 8000).then(function (r) {
+    post('/owner/ops/snapshot?events=all', { t: session(), events: 'all' }, 12000).then(function (r) {
       state.gateMs = r.ms;
       if (r.status === 401) { showMiss(); return; }
       if (r.status !== 200 || !r.j || r.j.ok === false) { state.feed.ops = 'none'; paintAll(); return; }
@@ -1467,7 +1801,7 @@
 
   function startPolls() {
     stopPolls();
-    pullOps(); pullSec(); pullMem(); pullPx(); pullPages(); pullDeploys(); pullLab();
+    pullOps(); pullSec(); pullMem(); pullPx(); pullPages(); pullDeploys(); pullLab(); pullOverrides();
     state.timers.push(setInterval(pullOps, POLL_OPS));
     state.timers.push(setInterval(pullSec, POLL_SEC));
     state.timers.push(setInterval(pullMem, POLL_MEM));
@@ -1475,6 +1809,7 @@
     state.timers.push(setInterval(pullPages, 20000));
     state.timers.push(setInterval(pullDeploys, 60000));
     state.timers.push(setInterval(pullLab, 60000));
+    state.timers.push(setInterval(pullOverrides, 60000));
     state.timers.push(setInterval(function () { if (!document.hidden) paintClock(); }, 1000));
   }
   function stopPolls() { state.timers.forEach(clearInterval); state.timers = []; stopReplay(); }

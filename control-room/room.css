@@ -211,3 +211,29 @@ body.wall .mc-panel.hide{display:none !important}
 .role.live{color:#000;background:#ffb000;border-color:#ffb000}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3a3a3a;flex:0 0 7px}
 .dot.on{background:#3ddc84;box-shadow:0 0 6px rgba(61,220,132,.7)}
+.usage-day{display:grid;grid-template-columns:44px 1fr 40px;gap:6px;align-items:center;font-size:11px;margin:4px 0}
+.usage-day i{display:block;height:8px;background:#3dff9a;border-radius:4px;opacity:.8}
+.fill-row{grid-template-columns:72px 62px 1fr}
+
+/* AB-76 flatten by section */
+.pgroup{border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:6px;margin:6px 0}
+.pgroup-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pgroup-acts,.pos-acts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.pgroup-acts button,.pos-acts button{font:inherit;font-size:11px;letter-spacing:.06em;padding:6px 10px;border-radius:6px;cursor:pointer}
+.pos-acts .hold{position:relative}
+button.part[disabled]{opacity:.45;cursor:not-allowed;border:1px dashed #555;background:transparent;color:inherit}
+.partial-note{font-size:10px;margin-bottom:4px}
+.flat-res{margin-top:4px;font-size:11px}
+.flat-res.ok{color:#3dff9a}.flat-res.warn{color:#ffb000}.flat-res.bad{color:#ff4d6a}
+.flat-list{margin:6px 0 6px 18px;padding:0}
+.pgroup-acts button.danger{color:#ffb3bf;border:1px solid #7a2438;background:#1a060b}
+
+.ovr-reason{margin-top:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px}
+.ovr-opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ovr-opts button{font:inherit;font-size:11px;padding:5px 9px;border-radius:6px;border:1px solid #3a4a6a;background:#0a1020;color:inherit;cursor:pointer}
+.ovr-reason input{width:100%;box-sizing:border-box;background:#02040a;color:inherit;border:1px solid #333;border-radius:6px;padding:6px;font:inherit;font-size:12px}
+.ovr-row{border-bottom:1px solid rgba(255,255,255,.06);padding:5px 0;font-size:11px}
+.ovr-row.dry{opacity:.7}
+
+#p-ovr{grid-column:span 6}
+@media (max-width:900px){#p-ovr{grid-column:span 12}}
