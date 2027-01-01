@@ -494,7 +494,7 @@
       html += '<div>RATE ' + (counts.rate_limit || 0) + ' · REJECT ' + (counts.role_check_failed || 0) + ' · BLOCK ' + ((counts.blocked_origin || 0) + (counts.mirror || 0)) + ' · RELAY ' + (counts.relay_signal || 0) + '</div>';
       html += '<div class="rules">Region map: NO FEED unless security events include country or region.</div>';
       (sec.events || []).slice(0, 8).forEach(function (ev) {
-        html += '<div class="tape-row"><span>' + esc((ev.time || '').slice(11, 19)) + '</span><span>' + esc(ev.kind || '') + '</span><span>' + esc(ev.reason || '') + (ev.noisy ? ' · often harmless on phones' : '') + '</span></div>';
+        html += '<div class="tape-row"><span>' + esc((ev.time || '').slice(11, 19)) + '</span><span>' + esc(ev.kind || '') + '</span><span>' + esc(ev.reason || '') + (ev.user_id ? ' · ' + esc(ev.name || shortId(ev.user_id)) : '') + (ev.noisy ? ' · often harmless on phones' : '') + '</span></div>';
       });
       html += '<button type="button" class="mc-hold" data-out="all"><i class="fill"></i><span>HOLD TO LOG EVERYONE OUT</span></button>';
     }
@@ -523,25 +523,63 @@
         paintSide();
       };
     });
+    box.querySelectorAll('img.mav.over').forEach(function (img) { img.addEventListener('error', function () { img.style.display = 'none'; }); if (img.complete && img.naturalWidth === 0) img.style.display = 'none'; });
     var sel = $('#logout-user');
     if (sel) sel.onchange = function () { state.logoutId = sel.value; };
+    var ms = $('#member-search');
+    if (ms) ms.oninput = function () {
+      state.memberQuery = ms.value;
+      var pos = ms.selectionStart;
+      paintSide();
+      var again = $('#member-search');
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+    };
   }
 
   function memberTable() {
     var members = ((state.analytics && state.analytics.members) || []).slice();
     var key = state.sort.key, dir = state.sort.dir;
+    var nowMs = Date.now();
+    function seenMs(m) { var t = m.last_seen_ms || Date.parse(m.last_seen || ''); return isFinite(t) ? t : 0; }
+    function activeNow(m) { return nowMs - seenMs(m) < 5 * 60 * 1000; }
     members.sort(function (a, b) {
-      var av = a[key], bv = b[key];
+      if (key === 'last_seen' && dir === -1) {
+        var an = activeNow(a) ? 1 : 0, bn = activeNow(b) ? 1 : 0;
+        if (an !== bn) return bn - an;
+        return seenMs(b) - seenMs(a);
+      }
+      var av = key === 'user_id' ? memberName(a).toLowerCase() : a[key], bv = key === 'user_id' ? memberName(b).toLowerCase() : b[key];
       if (av === bv) return 0;
       return (av > bv ? 1 : -1) * dir;
     });
-    var html = '<table><thead><tr><th data-sort="user_id">MEMBER</th><th data-sort="last_seen">LAST SEEN</th><th data-sort="active_sessions">SESS</th><th data-sort="key_fetches_7d">PAGES 7D</th><th data-sort="last_device">DEVICE</th></tr></thead><tbody>';
-    members.forEach(function (m) {
-      html += '<tr><td>' + esc(shortId(m.user_id)) + '</td><td>' + esc(m.last_seen || '—') + '</td><td>' + esc(m.active_sessions) + '</td><td>' + esc(m.key_fetches_7d) + '</td><td>' + esc(m.last_device || '—') + '</td></tr>';
+    var q = String(state.memberQuery || '').trim().toLowerCase();
+    var total = members.length;
+    if (q) members = members.filter(function (m) {
+      return [m.name, m.username, m.user_id].some(function (v) { return v && String(v).toLowerCase().indexOf(q) >= 0; });
     });
-    html += '</tbody></table><div class="rules">Time on site: NO FEED</div>';
+    var html = '<div class="msearch"><input id="member-search" type="search" placeholder="Search members by name" autocomplete="off" value="' + esc(state.memberQuery || '') + '"><span class="mcount">' + members.length + (q ? ' of ' + total : '') + '</span></div>';
+    html += '<div class="mlist">';
+    if (!members.length) html += '<div class="rules">' + (q ? 'No members match that name.' : 'No members yet.') + '</div>';
+    members.forEach(function (m) {
+      var nm = memberName(m), id = String(m.user_id || '');
+      var initials = nm.replace(/[^A-Za-z0-9 ]/g, '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '#';
+      var av = '<span class="mav ini">' + esc(initials) + '</span>';
+      if (m.avatar && /^[A-Za-z0-9_]{1,64}$/.test(m.avatar) && /^[0-9]{5,22}$/.test(id)) {
+        av = '<span class="mavwrap"><span class="mav ini">' + esc(initials) + '</span><img class="mav over" src="https://cdn.discordapp.com/avatars/' + id + '/' + m.avatar + '.png?size=64" alt="" loading="lazy"></span>';
+      }
+      var role = m.tier === 'live' ? '<span class="role live">LIVE</span>' : m.tier === 'portal' ? '<span class="role">TERMINAL</span>' : '';
+      var dev = m.last_device === 'mobile' ? 'phone' : m.last_device === 'desktop' ? 'desktop' : (m.last_device || '');
+      var on = activeNow(m);
+      var dot = on ? '<i class="dot on" title="Active now"></i>' : '<i class="dot" title="Not active"></i>';
+      html += '<div class="mrow' + (on ? ' on' : '') + '"><div class="mcell">' + av + '<div class="mtext">' +
+        '<div class="mline"><span class="mname">' + dot + esc(nm) + '</span>' + role + '<span class="mrel">' + esc(relTime(seenMs(m), nowMs)) + '</span></div>' +
+        '<div class="mid msub">' + (m.username && m.name ? '@' + esc(m.username) + ' · ' : '') + esc(id) + (dev ? ' · ' + esc(dev) : '') + '</div>' +
+        '<div class="mid mstats">' + esc(ptTime(seenMs(m))) + ' · ' + esc(m.active_sessions) + ' session' + (Number(m.active_sessions) === 1 ? '' : 's') + ' · ' + esc(m.key_fetches_7d) + ' loads / 7d</div>' +
+        '</div></div></div>';
+    });
+    html += '</div><div class="rules">Time on site: NO FEED</div>';
     html += '<select id="logout-user"><option value="">Log out one member</option>' + members.map(function (m) {
-      return '<option value="' + esc(m.user_id) + '">' + esc(shortId(m.user_id)) + '</option>';
+      return '<option value="' + esc(m.user_id) + '">' + esc(memberName(m)) + (m.name ? ' · ' + esc(m.user_id) : '') + '</option>';
     }).join('') + '</select><button type="button" class="mc-hold" data-out="one"><i class="fill"></i><span>HOLD TO LOG OUT MEMBER</span></button>';
     var regions = {};
     members.forEach(function (m) {
@@ -552,6 +590,19 @@
     return html;
   }
   function shortId(id) { id = String(id || ''); return id.length > 4 ? 'M-' + id.slice(-4) : id; }
+  function memberName(m) { return (m && (m.name || m.username)) || shortId(m && m.user_id); }
+  function relTime(ms, nowMs) {
+    if (!ms) return '—';
+    var s = Math.max(0, Math.round((nowMs - ms) / 1000));
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    return Math.floor(s / 86400) + ' d ago';
+  }
+  function ptTime(ms) {
+    if (!ms) return '';
+    try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms)) + ' PT'; } catch (e) { return ''; }
+  }
 
   function rulesHtml() {
     var rules = state.ops && (state.ops.rules || state.ops.tp_config || state.ops.config);
