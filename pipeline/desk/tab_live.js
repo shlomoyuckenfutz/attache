@@ -165,13 +165,19 @@
       } catch (e) {}
       return false;
     }
+    function startFallback() {
+      if (!bootRT()) {
+        setTimeout(() => {
+          if (!bootRT()) {
+            if (document.hidden) pause(); else connect();
+            setInterval(() => { if (!document.hidden) scheduleRender(false); }, 5000);
+          }
+        }, 250);
+      }
+    }
     if (!bootRT()) {
-      setTimeout(() => {
-        if (!bootRT()) {
-          if (document.hidden) pause(); else connect();
-          setInterval(() => { if (!document.hidden) scheduleRender(false); }, 5000);
-        }
-      }, 0);
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startFallback, { once: true });
+      else startFallback();
     }
     window.__attacheTabLiveState = () => ({ open: !!ws && ws.readyState === 1, paused, conns: window.__attacheTabLiveConns || 0 });
   } catch (e) {}
