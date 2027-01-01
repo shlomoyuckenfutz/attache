@@ -99,23 +99,23 @@
     function readOne(root, v, fallbackT) {
       if (v == null) return;
       let p = null, t = null;
+      let invalid = false;
       if (typeof v === "number") p = v;
       else if (typeof v === "object") {
         const pv = pick(v, P_KEYS); p = typeof pv === "string" ? parseFloat(pv) : pv;
         t = pickTime(v);
-        if (v.stale === true) return;
-        if (v.fallback === true && v.feed !== "stream") return;
+        if (v.stale === true || v.closed === true || (v.fallback === true && v.feed !== "stream")) invalid = true;
       }
       if (!num(p) || p <= 0) return;
       if (t == null) t = fallbackT;
       if (t == null) return;
       const cur = S[root];
-      if (cur && !cur.invalid && t < cur.t) return;
-      const changed = !cur || cur.p !== p || cur.t !== t;
+      if (cur && !cur.invalid && !invalid && t < cur.t) return;
+      const changed = !cur || cur.p !== p || cur.t !== t || !!cur.invalid !== invalid;
       const feed = (v && typeof v === "object" && v.feed) ? String(v.feed) : null;
       const age = (v && typeof v === "object" && typeof v.age_ms === "number" && isFinite(v.age_ms)) ? v.age_ms : null;
-      S[root] = { p, t, rx: Date.now(), feed, age_ms: age };
-      if (changed) addCandle(root, t, p);
+      S[root] = { p, t, rx: Date.now(), feed, age_ms: age, invalid };
+      if (changed && !invalid) addCandle(root, t, p);
     }
     function addCandle(root, t, p) {
       const m = Math.floor(t / 60000) * 60000, a = C[root], x = a[a.length - 1];
