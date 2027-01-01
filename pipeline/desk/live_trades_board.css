@@ -231,3 +231,6 @@
 #lt-ovr-note{background:#0a0a0a;color:inherit;border:1px solid #333;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px}
 .flat-gb{color:#ff8a8a;border:1px solid #8a2a2a}
 .flat-groups .flat-b:not(.flat-gb):not(.flat-part){color:#ddd;border:1px solid #444}
+
+/* AB-76: disabled partial trims stay readable */
+.flat-b.flat-part[disabled]{opacity:.68;color:#cfcfcf;border-color:#666;cursor:not-allowed;border-style:dashed}
