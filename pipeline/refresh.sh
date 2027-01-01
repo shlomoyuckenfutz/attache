@@ -167,6 +167,10 @@ run "ui_shell" python3 ui_shell.py \
   "livetrades=$ORB_SITE/live-trades/index.html" \
   "terminal=$ORB_SITE/terminal/index.html"
 
+# 13b) Study cheat sheets (VIX history tables + delta sheet patched into study_plain)
+run "vix_cheatsheet" bash -c 'timeout 60 python3 vix_cheatsheet.py || true'
+run "study_cheatsheets" python3 study_cheatsheets.py
+
 # 14) Study re-encrypt (nav shell may change; payload from study_plain)
 if [ -f study_src/study_plain.html ]; then
   cp study_src/study_plain.html /tmp/study_plain_ui.html
