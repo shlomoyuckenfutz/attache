@@ -7,6 +7,8 @@ name: attache-refresh-backup
 #   - more than ~5 minutes during the US market window (checks every minute) (6:00 AM–1:45 PM PT, Mon–Fri, so the close gets a final read)
 #   - more than 75 minutes otherwise
 # It never refreshes anything itself; the refresh runs in attache-refresh (its own concurrency group, no overlap).
+# ATT-48: it stays in its own concurrency group on purpose: this watchdog stays alive ~6 h, so sharing
+# attache-refresh's group would block every refresh. It never checks out or pushes, so it cannot collide on git.
 # Several sparse schedules so at least one start lands each day; a start while one is alive just waits its turn.
 # Each run also queues the next one when it ends (relay), so a dropped schedule cannot leave a gap (Mon 11/30: none
 # alive from ~1:59 PM PT, so the close never got its post-settle refresh).
@@ -36,6 +38,7 @@ jobs:
         run: |
           set -uo pipefail
           end=$(( $(date -u +%s) + 345*60 ))
+          rm -rf /tmp/att48ci && git clone -q --depth 1 --filter=blob:none --sparse --branch main "https://github.com/${REPO}.git" /tmp/att48ci 2>/dev/null || true
           while [ "$(date -u +%s)" -lt "$end" ]; do
             last=$(gh run list -R "$REPO" --workflow attache-refresh.yml --limit 1 --json createdAt -q '.[0].createdAt // ""' 2>/dev/null || echo "")
             # Only runs created in the last 40 min count as active. A refresh can't live longer than its 25-min
@@ -45,10 +48,19 @@ jobs:
                    -q '[.[] | select((.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending") and ((now - (.createdAt|fromdateiso8601)) < 2400))] | length' 2>/dev/null || echo 0)
             now=$(date -u +%s)
             if [ -n "$last" ]; then age=$(( now - $(date -u -d "$last" +%s) )); else age=999999; fi
-            dow=$(TZ=America/Los_Angeles date +%u); hm=$((10#$(TZ=America/Los_Angeles date +%H%M)))
-            if [ "$dow" -eq 6 ] || { [ "$dow" -eq 7 ] && [ "$hm" -lt 1500 ]; }; then max=3300; nap=300; else max=270; nap=60; fi  # Everett 12/9: every ~5 min, hourly Sat through Sun 3 PM PT futures open
+            # ATT-48: follow the CME equity-futures clock (same rules as pipeline/desk/futures_fallback.py):
+            # open Sun 3 PM PT -> Fri 2 PM PT except the daily 2-3 PM PT halt and CME holidays (incl. Fri Jan 1, 2027).
+            # Open: re-dispatch when the last refresh is more than ~10 min old. Closed: hourly (~55 min).
+            # Also skip when the newest class-A refresh commit on main is younger than that limit.
+            # The helper is fetched fresh from main each loop (sparse, depth 1); if that fails, assume futures open.
+            fut_open=1; commit_age=999999
+            if [ -d /tmp/att48ci/.git ] && git -C /tmp/att48ci fetch -q --depth 1 origin main 2>/dev/null && git -C /tmp/att48ci checkout -q origin/main -- pipeline/ci 2>/dev/null; then
+              read -r fut_open commit_age <<< "$(python3 /tmp/att48ci/pipeline/ci/backup_clock.py)" || { fut_open=1; commit_age=999999; }
+            fi
+            if [ "${fut_open:-1}" -eq 1 ]; then max=600; nap=60; else max=3300; nap=300; fi
+            if [ "${commit_age:-999999}" -lt "$max" ] && [ "$age" -gt "$max" ]; then age=$commit_age; fi
             if [ "${busy:-0}" -eq 0 ] && [ "$age" -gt "$max" ]; then
-              if gh workflow run attache-refresh.yml -R "$REPO" --ref main; then
+              if gh workflow run attache-refresh.yml -R "$REPO" --ref main -f source=backup; then
                 echo "$(date -u +%FT%TZ) dispatched attache-refresh (last run ${last:-none}, ${age}s old, limit ${max}s)"
               else
                 echo "$(date -u +%FT%TZ) dispatch refused; will retry"

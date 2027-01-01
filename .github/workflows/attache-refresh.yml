@@ -7,6 +7,12 @@ on:
     - cron: '1-59/5 * * * 1-5'
     - cron: '37 * * * 0,6'
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Who started this run. attache-refresh-backup passes 'backup' so the cadence gate applies; manual runs bypass it."
+        required: false
+        default: manual
+        type: string
 
 concurrency:
   group: attache-refresh
@@ -17,14 +23,45 @@ permissions:
   pages: write
 
 jobs:
+  # ATT-48: cheap cadence check before any checkout/unlock/pip. Skips scheduled and backup-dispatched runs that come
+  # too soon (about 10 min apart while CME equity futures are open, hourly while closed). Manual runs always proceed.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+    steps:
+      - name: Fetch gate script
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: pipeline/ci
+      - name: Cadence gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SOURCE: ${{ inputs.source }}
+          GATE_ACTOR: ${{ github.actor }}
+        run: python3 pipeline/ci/refresh_gate.py
+
   refresh:
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # full history so pull --rebase can land cleanly
+          # ATT-48: shallow. The full history is ~30 GB and this fetch took 6-14 min per run on 12/31.
+          # push_refresh.sh only needs the tip: a plain push, or fetch + rebase / reset onto origin/main,
+          # all of which work in a depth-1 clone (tested).
+          fetch-depth: 1
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
