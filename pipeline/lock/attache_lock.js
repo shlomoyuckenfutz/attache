@@ -68,6 +68,7 @@ function lockable(rel) {
   if (rel.startsWith('.git/') || rel.startsWith('.github/') || rel.startsWith('pipeline/lock/')) return false;
   if (PRIVATE_CODE.has(rel) || PRIVATE_DIRS.some(d => rel.startsWith(d))) return !rel.endsWith('.gitkeep');
   if (rel === 'README.md' || rel === 'pipeline/requirements.txt' || rel === 'join/index.html') return false; // public landing page, stays plaintext
+  if (rel === 'control-room/index.html') return false; // data-free owner shell; APIs stay gated on the Worker
   const base = path.posix.basename(rel), ext = path.posix.extname(rel).toLowerCase();
   if ((PLAIN_NAMES.has(base) && base !== 'requirements.txt') || base.endsWith('.placeholder')) return false;
   if (CODE_EXT.has(ext)) return false;

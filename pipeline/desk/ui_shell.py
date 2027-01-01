@@ -124,7 +124,8 @@ def bar(page, root):
     home = f"{root}command/"
     if page == "desk":
         home = "./command/"
-    return (f'{MARK}{CSS}<header id="ub"><a class="ub-w" href="{home}">ATTACHÉ</a><nav>{nav}</nav></header>{JS}{MARK}')
+    nav_js = f'<script src="{root}pipeline/desk/control_room_nav.js" defer></script>'
+    return (f'{MARK}{CSS}<header id="ub"><a class="ub-w" href="{home}">ATTACHÉ</a><nav>{nav}</nav></header>{JS}{nav_js}{MARK}')
 
 def inject(page, f):
     s = Path(f).read_text(); s = re.sub(re.escape(MARK) + ".*?" + re.escape(MARK), "", s, flags=re.S)
