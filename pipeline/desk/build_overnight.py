@@ -109,7 +109,7 @@ tr:hover td{{background:#0c0c0c}}.px{{color:#000;background:var(--amb2);font-siz
 </body></html>'''
 (R / "overnight").mkdir(parents=True, exist_ok=True)
 _rt = ""
-for _n in ("futures_rt.js", "futures_rt_pages.js"):  # shared real-time futures ticks (frontend only)
+for _n in ("futures_rt.js", "futures_rt_pages.js", "rt_site.js"):  # shared real-time quotes (frontend only)
     if (R / _n).exists():
         _rt += "<script>\n" + (R / _n).read_text(encoding="utf-8").strip() + "\n</script>\n"
 if _rt and "</body>" in html:

@@ -513,7 +513,7 @@ def inject_live():
         html, js = page.read_text(encoding="utf-8"), src.read_text(encoding="utf-8").strip()
         basis_js = basis_src.read_text(encoding="utf-8").strip() if basis_src.exists() else ""
         rt_js = ""
-        for _n in ("futures_rt.js", "futures_rt_pages.js"):  # shared real-time futures ticks (frontend only)
+        for _n in ("futures_rt.js", "futures_rt_pages.js", "rt_site.js"):  # shared real-time quotes (frontend only)
             _f = HERE / _n
             if _f.exists():
                 rt_js += "<script>\n" + _f.read_text(encoding="utf-8").strip() + "\n</script>\n"

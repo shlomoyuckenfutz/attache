@@ -23,8 +23,11 @@ def board_assets():
     css = (DESK / "live_trades_board.css").read_text(encoding="utf-8")
     js = (DESK / "live_trades_board.js").read_text(encoding="utf-8")
     rt = DESK / "futures_rt.js"
-    if rt.exists():  # shared real-time futures ticks: one connection per tab, loaded before the board
+    site = DESK / "rt_site.js"
+    if rt.exists():  # shared real-time quotes: one connection per tab, loaded before the board
         js = rt.read_text(encoding="utf-8").strip() + "\n" + js
+    if site.exists():
+        js = js + "\n" + site.read_text(encoding="utf-8").strip()
     return css, js
 
 

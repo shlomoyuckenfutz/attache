@@ -938,21 +938,21 @@ function isOptionTrade(t){
   return !!(t.callout || t.eqChartOption || t.option_symbol || (state.data && list(state.data.options_active_trades).indexOf(t) >= 0));
 }
 function rtFor(tab){
-  /* /MES and /MNQ follow the /ES and /NQ index price from the shared real-time tick module. */
+  /* Shared real-time quotes drive MES, MNQ, SPX, SPY and QQQ marks and open-position P/L. */
   var RT = window.AttacheFuturesRT;
-  if (!RT || (tab !== 'MES' && tab !== 'MNQ')) return null;
+  if (!RT || (tab !== 'MES' && tab !== 'MNQ' && tab !== 'SPX' && tab !== 'SPY' && tab !== 'QQQ')) return null;
   var v = RT.get(tab);
-  return v && v.fresh ? v : null;
+  return v && typeof v.p === 'number' && isFinite(v.p) && v.p > 0 ? v : null;
 }
 function priceFor(tab, d){
   var m=priceForBase(tab,d);
-  /* Futures show LIVE only from a fresh shared real-time tick. */
-  if(m&&window.AttacheFuturesRT&&(tab==='MES'||tab==='MNQ')&&m.src!=='rt') m.fresh=false;
+  /* LIVE only from a fresh shared real-time tick. */
+  if(m&&window.AttacheFuturesRT&&(tab==='MES'||tab==='MNQ'||tab==='SPX'||tab==='SPY'||tab==='QQQ')&&m.src!=='rt') m.fresh=false;
   return m;
 }
 function priceForBase(tab, d){
   var rt = rtFor(tab);
-  if (rt) return { p: rt.p, t: rt.t, fresh: true, src: 'rt' };
+  if (rt) return { p: rt.p, t: rt.t, fresh: !!rt.fresh, src: 'rt' };
   var m = live.marks[tab];
   if (m && liveMarkFresh(m, TAB_QUOTE[tab])) return { p: m.p, t: m.t, fresh: true, src: 'live-marks' };
   var bq = boardQuote(tab, d);
@@ -966,14 +966,14 @@ function priceForBase(tab, d){
 }
 function tradeMark(t, d){
   var m=tradeMarkBase(t,d), tab=tradeTab(t);
-  if(m&&window.AttacheFuturesRT&&!isOptionTrade(t)&&(tab==='MES'||tab==='MNQ')&&m.src!=='rt') m.fresh=false;
+  if(m&&window.AttacheFuturesRT&&!isOptionTrade(t)&&(tab==='MES'||tab==='MNQ'||tab==='SPX'||tab==='SPY'||tab==='QQQ')&&m.src!=='rt') m.fresh=false;
   return m;
 }
 function tradeMarkBase(t, d){
   var tab = tradeTab(t);
   var opt = isOptionTrade(t);
   var rtm = !opt && tab ? rtFor(tab) : null;
-  if (rtm) return { p: rtm.p, t: rtm.t, fresh: true, src: 'rt' };
+  if (rtm) return { p: rtm.p, t: rtm.t, fresh: !!rtm.fresh, src: 'rt' };
   var m = opt ? live.positions[String(t.id)] : (tab && live.marks[tab]);
   var posData = live.positions[String(t.id)];
   if (m && liveMarkFresh(m, tab ? TAB_QUOTE[tab] : (t.instrument || tab))) {
@@ -1755,7 +1755,7 @@ function flash(el, up){
 }
 function rtCandles(tab){
   var RT = window.AttacheFuturesRT;
-  if (!RT || (tab !== 'MES' && tab !== 'MNQ') || !rtFor(tab)) return [];
+  if (!RT || (tab !== 'MES' && tab !== 'MNQ' && tab !== 'SPX' && tab !== 'SPY' && tab !== 'QQQ') || !rtFor(tab)) return [];
   return RT.candles(tab);
 }
 function updateLiveDom(){
