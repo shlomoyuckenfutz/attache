@@ -246,18 +246,18 @@
       try { onApply(snap); } catch (e) {}
       try { if (isCC || isTerm || isON) flApply(); } catch (e) {}
     }
-    RT.subscribe(apply);
-    if (isCC) setInterval(() => { if (ccOn) { ccLast = ""; ccApply(RT.status()); } }, 1000);
-    if (isTerm || isON) {
-      /* Apply before paint so an older indicative Terminal price does not flash in between. */
-      /* childList only, debounced: never observe characterData, or our own text writes re-enter apply. */
-      let obsWait = 0;
-      new MutationObserver(() => {
-        if (obsWait) return;
-        obsWait = setTimeout(() => { obsWait = 0; apply(RT.status()); }, 200);
-      }).observe(document.body, { childList: true, subtree: true });
-      setInterval(() => apply(RT.status()), 2000);
+    let rafId = 0, pendingSnap = null;
+    function schedule(snap) {
+      pendingSnap = snap || RT.status();
+      if (rafId || document.hidden) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const s = pendingSnap || RT.status();
+        pendingSnap = null;
+        apply(s);
+      });
     }
-    if (isCC && document.querySelector("[data-fl]")) setInterval(flApply, 1000);
+    RT.subscribe(schedule);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(RT.status()); });
   } catch (e) {}
 })();

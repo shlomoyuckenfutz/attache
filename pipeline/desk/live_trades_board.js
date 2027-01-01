@@ -1,6 +1,7 @@
 /* AB-41 read-only live ledger board for /live-trades/. Polls the public read-only feed. No admin calls, no tokens. */
 (function(){
 'use strict';
+function safeRT(){ try { return window.AttacheFuturesRT || null; } catch (e) { return null; } }
 var URL_='https://attache-trades-webhook.shlomoyuckenfutz.workers.dev/public/'+('pa'+'per')+'-board';
 var POLL=30000, TIMEOUT=12000;
 var TFS=['3m','5m','10m','15m','30m','1h'];
@@ -630,21 +631,49 @@ function render(){
   h+='<h2 class="ltb-h">RECENT CLOSED / STOPPED OUT <span>'+clo.length+(state.tf!=='ALL'?' · '+state.tf:'')+'</span></h2>';
   if(!clo.length) h+='<p class="ltb-empty">'+(state.tf==='ALL'?'No closed or stopped-out trades yet.':'No closed or stopped-out trades on '+state.tf+'.')+'</p>';
   else h+=closedTable(clo)+closedCards(clo);
-  root.innerHTML=h; bind(); bindChart(); updateLiveDom(); flatSync(); flatAsk();
+  /* Keep pointer capture and the same canvas if a feed refresh arrives mid-gesture. */
+  var activeChart=tcActive()?document.getElementById('ltb-chart'):null;
+  root.innerHTML=h;
+  if(activeChart){
+    var nextChart=document.getElementById('ltb-chart');
+    if(nextChart)nextChart.replaceWith(activeChart);
+  }
+  bind(); bindChart(); updateLiveDom(); flatSync(); flatAsk();
 }
 function bind(){
   var b=document.getElementById('ltb-rf'); if(b) b.onclick=function(){load(true);};
   root.querySelectorAll('.ltb-tf').forEach(function(x){x.onclick=function(){state.tf=x.getAttribute('data-tf');render();};});
 }
 function schedule(){clearTimeout(state.timer); if(document.hidden) return; state.timer=setTimeout(function(){load(false);},FEED.boardPollMs);}
+function boardSig(d){
+  try {
+    return [(d.active_trades||[]).length, (d.recent_closed||[]).length,
+      (d.options_active_trades||[]).length, (d.callout_active_trades||[]).length,
+      (d.callout_recent_closed||[]).length,
+      (d.callout_active_trades||[]).map(function(t){ return t.id+':'+t.remaining_contracts+':'+t.stop_price; }).join(',')
+    ].join('|');
+  } catch (e) { return String(Date.now()); }
+}
 function load(manual){
   if(state.busy) return; state.busy=true;
   var rf=document.getElementById('ltb-rf'); if(rf) rf.disabled=true;
+  var prevSig = state.sig || '', hadData = !!state.data;
   fetchBoard().then(function(d){
     if(!d||d.ok===false||typeof d!=='object') throw 0;
     prepareCallouts(d); state.data=d; state.failed=false; state.lastOk=Date.now();
+    state.sig = boardSig(d);
   }).catch(function(){ state.failed=true; }).then(function(){
-    state.busy=false; render(); schedule(); if(typeof FLAT!=='undefined'&&FLAT&&FLAT.refresh){FLAT.refresh=false;flatRefresh();}
+    state.busy=false;
+    var rf2=document.getElementById('ltb-rf'); if(rf2) rf2.disabled=false;
+    if (!manual && hadData && !state.failed && state.sig === prevSig) {
+      var fd=document.getElementById('ltb-feed');
+      if(fd&&state.data&&state.data.updated_ts_pt) fd.textContent='Updated '+ptTime(state.data.updated_ts_pt);
+      scheduleLiveDom();
+    } else {
+      render();
+    }
+    schedule();
+    if(typeof FLAT!=='undefined'&&FLAT&&FLAT.refresh){FLAT.refresh=false;flatRefresh();}
   });
 }
 document.addEventListener('visibilitychange',function(){ if(document.hidden){clearTimeout(state.timer);} else {load(false);} });
@@ -659,7 +688,7 @@ var FEED = {
   /* Fast price feed v1.6.27: HTTP returns a full snapshot { ok, flat, updated_ts_utc, marks: {symbol: {price, quote_ts_utc, quote_ts_pt, stale}}, positions: [...] }.
      No WebSocket path is served by v1.6.27. mode: 'http', 'ws', 'auto' or 'off'. */
   marks: {
-    path: '/public/live-marks', wsPath: '/public/live-marks/ws', mode: 'http', pollMs: 2000, timeoutMs: 6000, expireMs: 10000,
+    path: '/public/live-marks', wsPath: '/public/live-marks/ws', mode: 'http', pollMs: 2200, timeoutMs: 6000, expireMs: 10000,
     fields: { marks: 'marks', positions: 'positions', price: ['price', 'p', 'mark'], time: ['quote_ts_utc', 'quote_ts_pt', 'ts_utc', 'ts', 't', 'time', 'updated_ts_utc'], stale: 'stale' }
   },
   tickWs: 'wss://attache-tick.shlomoyuckenfutz.workers.dev/v1/ws',
@@ -774,7 +803,7 @@ function normalizeEqBars(rows){
 function loadEqBars(tab){
   if (!isEqTab(tab) || document.hidden) return;
   var st = eqData[tab], now = Date.now();
-  if (st.busy || (st.at && now - st.at < 45000)) return;
+  if (st.busy || (st.at && now - st.at < 60000)) return;
   st.busy = true; st.at = now;
   var ac = ('AbortController' in window) ? new AbortController() : null;
   var to = setTimeout(function(){ if (ac) ac.abort(); }, TIMEOUT);
@@ -786,6 +815,13 @@ function loadEqBars(tab){
       var rows = sd && Array.isArray(sd.bars) ? sd.bars : (j.sym === tab && Array.isArray(j.bars) ? j.bars : null);
       if (!rows) throw 0;
       var all = normalizeEqBars(rows);
+      if (tab === 'SPX' || tab === 'SPY' || tab === 'QQQ') {
+        for (var oi = 1; oi < all.length; oi++) {
+          all[oi][1] = all[oi - 1][4];
+          all[oi][2] = Math.max(all[oi][2], all[oi][1], all[oi][4]);
+          all[oi][3] = Math.min(all[oi][3], all[oi][1], all[oi][4]);
+        }
+      }
       var rth = all.filter(function(r){ return eqRth(r[0]); });
       st.bars = rth.length ? rth : all;
       st.regular = !!rth.length;
@@ -796,7 +832,7 @@ function loadEqBars(tab){
 function mergeEqQuote(tab, bars, mk){
   var st = eqData[tab];
   var ticks = st.ticks || (st.ticks = []);
-  if (mk && mk.src === 'board' && mk.fresh && eqRth(mk.t)) {
+  if (mk && (mk.src === 'board' || mk.src === 'rt') && mk.fresh && eqRth(mk.t)) {
     var minute = Math.floor(mk.t / 60000) * 60000, last = ticks[ticks.length - 1];
     if (!st.lastTick || mk.t >= st.lastTick) {
       if (last && last.t === minute) {
@@ -1309,8 +1345,8 @@ function chartHtml(){
     + '<div class="tc-top"><span class="tc-brand">TRADE CHART</span><div class="tc-tabs" role="tablist" aria-label="Chart symbol">'
     + TABS.map(function(k){ return '<button type="button" class="tc-tab" role="tab" data-tab="' + k + '" aria-selected="false">' + TAB_LABEL[k] + '<i class="tc-dot" hidden></i></button>'; }).join('')
     + '</div><span class="tc-live" data-tc="live" hidden><i></i>LIVE</span><span class="tc-px" data-tc="px">—</span><span class="tc-asof" data-tc="asof"></span>'
-    + '<span class="sp"></span><span class="tc-tf">1m</span><button type="button" class="tc-follow" data-tc="follow" hidden>live ▸</button></div>'
-    + '<div class="tc-cvw"><canvas data-tc="cv" role="img" aria-label="1-minute candlestick chart"></canvas><div class="tc-msg" data-tc="msg" hidden></div><div class="tc-flat" data-tc="flat" hidden>No active position</div></div>'
+    + '<span class="sp"></span><span class="tc-tf">1m</span><button type="button" class="tc-follow" data-tc="follow" title="Reset chart to auto-fit and latest bars" aria-label="Reset chart to auto-fit and latest bars" hidden>Reset</button></div>'
+    + '<div class="tc-cvw"><canvas data-tc="cv" role="img" aria-label="1-minute candlestick chart"></canvas><div class="tc-msg" data-tc="msg" hidden></div><div class="tc-flat" data-tc="flat" hidden>No active position</div><div class="tc-resize" data-tc="resize" role="separator" aria-orientation="horizontal" aria-label="Resize trade chart height" aria-valuemin="200" aria-valuemax="1000" tabindex="0" title="Drag to resize chart height"></div></div>'
     + '<div class="tc-history" data-tc="history" hidden></div>'
     + '</section>';
 }
@@ -1391,18 +1427,112 @@ function syncCalloutHistory(host, tab){
   if (box.__html !== h) { box.innerHTML = h; box.__html = h; }
   box.hidden = !rows.length;
 }
+function tcSetAttr(el, name, value){ if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
+function tcHidden(el, value){ value = !!value; if (el.hidden !== value) el.hidden = value; }
+function tcText(el, value){ value = String(value); if (el.textContent !== value) el.textContent = value; }
 function syncChartTabs(host, tab){
-  host.setAttribute('data-symbol', tab);
+  tcSetAttr(host, 'data-symbol', tab);
   syncCalloutHistory(host, tab);
   var ob = openByTab(state.data);
   var flat = host.querySelector('[data-tc="flat"]');
-  if (flat) flat.hidden = !!ob[tab];
+  if (flat) tcHidden(flat, !!ob[tab]);
   host.querySelectorAll('.tc-tab').forEach(function(b){
     var k = b.getAttribute('data-tab');
-    b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', String(k === tab));
-    var dot = b.querySelector('.tc-dot'); if (dot) dot.hidden = !ob[k];
+    if (b.classList.contains('on') !== (k === tab)) b.classList.toggle('on', k === tab);
+    tcSetAttr(b, 'aria-selected', String(k === tab));
+    var dot = b.querySelector('.tc-dot'); if (dot) tcHidden(dot, !ob[k]);
   });
 }
+/* ---- adjustable chart viewport, saved separately for each tab ---- */
+var tcViews = {}, tcSaveTimer = null, tcDirty = {};
+var TC_TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+function tcClamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function tcFinite(v){ return typeof v === 'number' && isFinite(v); }
+function tcKey(tab){ return 'attache.liveTrades.chart.v1.' + tab; }
+function tcView(tab){
+  if (tcViews[tab]) return tcViews[tab];
+  var v = { count: null, anchor: null, lo: null, hi: null, baseSpan: null, height: null };
+  try {
+    var s = JSON.parse(localStorage.getItem(tcKey(tab)) || 'null');
+    if (s && typeof s === 'object') {
+      if (tcFinite(s.count) && s.count >= 1) v.count = s.count;
+      if (s.anchor && tcFinite(s.anchor.t) && tcFinite(s.anchor.f)) v.anchor = { t: s.anchor.t, f: s.anchor.f };
+      if (tcFinite(s.lo) && tcFinite(s.hi) && s.hi > s.lo) {
+        v.lo = s.lo; v.hi = s.hi;
+        v.baseSpan = tcFinite(s.baseSpan) && s.baseSpan > 0 ? s.baseSpan : s.hi - s.lo;
+      }
+      if (tcFinite(s.height)) v.height = tcClamp(s.height, 200, 1000);
+    }
+  } catch (e) {}
+  tcViews[tab] = v;
+  return v;
+}
+function tcFlush(){
+  clearTimeout(tcSaveTimer); tcSaveTimer = null;
+  Object.keys(tcDirty).forEach(function(tab){
+    try { localStorage.setItem(tcKey(tab), JSON.stringify(tcViews[tab])); } catch (e) {}
+  });
+  tcDirty = {};
+}
+function tcChanged(tab){
+  tcDirty[tab] = true;
+  if (!tcSaveTimer) tcSaveTimer = setTimeout(tcFlush, 150);
+  scheduleDraw();
+}
+window.addEventListener('pagehide', tcFlush);
+function tcReset(tab){
+  var v = tcView(tab);
+  v.count = null; v.anchor = null; v.lo = null; v.hi = null; v.baseSpan = null;
+  tcChanged(tab); tcFlush();
+}
+function tcEncode(bars, idx){
+  var k = tcClamp(Math.floor(idx), 0, bars.length - 1);
+  return { t: bars[k].t, f: idx - k };
+}
+function tcDecode(bars, a){
+  var l = 0, r = bars.length;
+  while (l < r) { var m = (l + r) >>> 1; if (bars[m].t < a.t) l = m + 1; else r = m; }
+  if (l >= bars.length) l = bars.length - 1;
+  else if (l > 0 && bars[l].t !== a.t) l--;
+  return l + a.f;
+}
+function tcPad(base, count, defaultCount){
+  return Math.min(base, count * Math.max(0.18, base / Math.max(1, defaultCount)));
+}
+function tcLatest(c, count){ return Math.max(0, c.n + tcPad(c.rightPad, count, c.defaultCount) - count); }
+function tcMaxCount(c){ return Math.max(c.defaultCount, c.n + c.rightPad, 5); }
+function tcSetTime(c, start, count, follow){
+  var v = tcView(c.tab);
+  count = tcClamp(count, Math.min(5, c.n + c.rightPad), tcMaxCount(c));
+  v.count = count;
+  var latest = tcLatest(c, count);
+  if (follow || start >= latest - 0.001) v.anchor = null;
+  else v.anchor = tcEncode(c.bars, tcClamp(start, 0, latest));
+  tcChanged(c.tab);
+}
+function tcCurrentStart(c){
+  var v = tcView(c.tab);
+  return v.anchor ? tcClamp(tcDecode(c.bars, v.anchor), 0, tcLatest(c, v.count || c.count)) : tcLatest(c, v.count || c.count);
+}
+function tcCurrentCount(c){ return tcView(c.tab).count || c.count; }
+function tcZoom(c, requested, fraction){
+  var v = tcView(c.tab), old = tcCurrentCount(c), start = tcCurrentStart(c);
+  var count = tcClamp(requested, Math.min(5, c.n + c.rightPad), tcMaxCount(c));
+  if (!v.anchor) tcSetTime(c, tcLatest(c, count), count, true);
+  else {
+    var anchor = start + old * fraction;
+    tcSetTime(c, anchor - count * fraction, count, false);
+  }
+}
+function tcApplyHeight(cv, tab){
+  var h = tcView(tab).height, s = h ? h + 'px' : '';
+  if (cv.style.height !== s) cv.style.height = s;
+}
+function tcActive(){
+  var h = document.getElementById('ltb-chart');
+  return !!(h && h.__tcActive && h.__tcActive());
+}
+
 function drawChart(){
   live.raf = 0;
   var host = document.getElementById('ltb-chart'); if (!host) return;
@@ -1410,8 +1540,13 @@ function drawChart(){
   var d = state.data, tab = selectedTab || 'MES';
   if (selectedTab && isEqTab(tab)) loadEqBars(tab);
   syncChartTabs(host, tab);
+  var view = tcView(tab);
+  live.follow = !view.anchor;
+  tcApplyHeight(cv, tab);
   var W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var dpr = window.devicePixelRatio || 1;
+  var resizeHandle = host.querySelector('[data-tc="resize"]');
+  if (resizeHandle) tcSetAttr(resizeHandle, 'aria-valuenow', String(H));
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#0d0f12'; g.fillRect(0, 0, W, H);
@@ -1436,6 +1571,7 @@ function drawChart(){
   }
   var freshPx = !!(mk && mk.fresh);
   if (!bars.length) {
+    live.chartView = null;
     msg.hidden = false;
     var q = isEqTab(tab) ? eqQuote(tab, d) : priceFor(tab, d);
     var lm = live.marks[tab];
@@ -1487,11 +1623,23 @@ function drawChart(){
   }
   var rightPad = pos ? 5 : 2;
   var visCount = (i1 - i0 + 1) + rightPad;
-  if (!live.follow && live.viewEnd !== undefined && live.viewEnd !== null) {
-    i1 = Math.min(n - 1, Math.max(i0, live.viewEnd));
+  var defaultCount = visCount;
+  var customTime = !!view.count || !!view.anchor;
+  if (view.count) visCount = tcClamp(view.count, Math.min(5, n + rightPad), Math.max(defaultCount, n + rightPad, 5));
+  var viewPad = customTime ? tcPad(rightPad, visCount, defaultCount) : rightPad;
+  var latestStart = Math.max(0, n + viewPad - visCount);
+  var start = i0;
+  if (view.anchor) {
+    start = tcClamp(tcDecode(bars, view.anchor), 0, latestStart);
+  } else if (view.count) {
+    start = latestStart;
   }
-  var start = live.follow ? i0 : Math.max(0, i1 - (visCount - rightPad) + 1);
-  if (live.follow) live.viewEnd = null;
+  var firstBar = Math.max(0, Math.floor(start));
+  var lastBar = Math.min(n - 1, Math.ceil(start + visCount) - 1);
+  if (customTime) {
+    if (lastBar < firstBar) lastBar = firstBar;
+    i1 = live.follow ? n - 1 : lastBar;
+  }
   var tagLines = [];
   if (pos && mk) {
     var tagPos = isEqTab(tab) ? openByTab(d)[tab] : pos;
@@ -1516,10 +1664,20 @@ function drawChart(){
   tagLines.forEach(function(t){ padR = Math.max(padR, Math.ceil(g.measureText(t).width + 16)); });
   var pw = W - padR, ph = H - padB - padT;
   var slot = pw / visCount;
-  var bw = Math.max(1, Math.min(14, slot * 0.68));
+  var collapsed = slot < 2.5;
+  var wickDev = Math.max(1, Math.round(dpr));
+  var bodyDev = Math.max(1, Math.round(tcClamp(slot * 0.70, 1, 200) * dpr));
+  var maxBodyDev = Math.max(1, Math.floor(slot * dpr) - 1);
+  bodyDev = Math.min(bodyDev, maxBodyDev);
+  if (wickDev > bodyDev) wickDev = bodyDev;
+  if ((bodyDev - wickDev) % 2 !== 0) {
+    if (bodyDev + 1 <= maxBodyDev && bodyDev + 1 <= Math.round(200 * dpr)) bodyDev++;
+    else if (bodyDev > 1) bodyDev--;
+  }
+  var bw = (collapsed ? wickDev : bodyDev) / dpr;
   function xAt(i){ return (i - start) * slot + slot / 2; }
   var lo = Infinity, hi = -Infinity;
-  for (var i = start; i <= i1; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
+  for (var i = firstBar; i <= lastBar; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
   var lv = pos ? tpLevels(pos, d) : [];
   if (pos && isEqTab(tab)) {
     var originalPos = openByTab(d)[tab];
@@ -1554,7 +1712,17 @@ function drawChart(){
   if (mk && freshPx) { lo = Math.min(lo, mk.p); hi = Math.max(hi, mk.p); }
   if (!isFinite(lo) || !isFinite(hi)) return;
   var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  var manualPrice = tcFinite(view.lo) && tcFinite(view.hi) && view.hi > view.lo;
+  if (manualPrice) { lo = view.lo; hi = view.hi; }
   function Y(p){ return padT + (hi - p) / (hi - lo) * ph; }
+  function snapDev(v){ return Math.round(v * dpr) / dpr; }
+  function lineDev(v){ return (Math.floor(v * dpr) + 0.5) / dpr; }
+  live.chartView = {
+    canvas: cv, tab: tab, bars: bars, n: n, start: start, count: visCount, defaultCount: defaultCount,
+    first: firstBar, last: lastBar, lo: lo, hi: hi, W: W, H: H, pw: pw, ph: ph,
+    padT: padT, padB: padB, padR: padR, slot: slot, bodyWidth: bw, rightPad: rightPad,
+    follow: live.follow, manualPrice: manualPrice, dpr: dpr
+  };
   /* grid */
   g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace'; g.textBaseline = 'middle';
   var steps = 5;
@@ -1571,11 +1739,18 @@ function drawChart(){
   }
   var tStep = Math.max(1, Math.round(visCount / (W < 500 ? 4 : 8)));
   g.textAlign = 'center';
-  for (var j = start; j <= i1; j += tStep) {
+  var lastTimeRight = -Infinity;
+  for (var j = Math.ceil(firstBar / tStep) * tStep; j <= lastBar; j += tStep) {
     var x = xAt(j); if (x < 0 || x > pw) continue;
+    var timeLabel = TC_TIME.format(new Date(bars[j].t)), halfTime = g.measureText(timeLabel).width / 2;
+    var tx = tcClamp(x, halfTime + 2, Math.max(halfTime + 2, pw - halfTime - 2));
+    if (tx - halfTime < lastTimeRight + 6) continue;
     g.fillStyle = '#6b7280';
-    g.fillText(new Date(bars[j].t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }), x, H - padB / 2);
+    g.fillText(timeLabel, tx, H - padB / 2);
+    lastTimeRight = tx + halfTime;
   }
+  /* All market overlays and candles share the same clipped plot area. */
+  g.save(); g.beginPath(); g.rect(0, 0, pw, H - padB); g.clip();
   /* zones */
   if (pos) {
     var e = num(pos.entry_price), stp = num(pos.stop_price);
@@ -1588,22 +1763,29 @@ function drawChart(){
       prev = l.p;
     });
   }
-  /* candles */
-  for (var k2 = start; k2 <= i1; k2++) {
+  /* candles: body width and gaps follow the current bar spacing. */
+  for (var k2 = firstBar; k2 <= lastBar; k2++) {
     var b = bars[k2], xx = xAt(k2); if (xx < -slot || xx > pw + slot) continue;
     var up = b.c >= b.o, col = up ? '#26a69a' : '#ef5350';
-    g.strokeStyle = col; g.fillStyle = col;
-    g.beginPath(); g.moveTo(xx, Y(b.h)); g.lineTo(xx, Y(b.l)); g.stroke();
-    var yo = Y(b.o), yc = Y(b.c);
-    g.fillRect(xx - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+    g.fillStyle = col;
+    var wickLeftDev = Math.round(xx * dpr - wickDev / 2);
+    var centerDev = wickLeftDev + wickDev / 2;
+    var highDev = Math.round(Y(b.h) * dpr), lowDev = Math.round(Y(b.l) * dpr);
+    g.fillRect(wickLeftDev / dpr, highDev / dpr, wickDev / dpr, Math.max(1, lowDev - highDev) / dpr);
+    if (!collapsed) {
+      var yo = Y(b.o), yc = Y(b.c);
+      var topDev = Math.round(Math.min(yo, yc) * dpr), bottomDev = Math.round(Math.max(yo, yc) * dpr);
+      g.fillRect((centerDev - bodyDev / 2) / dpr, topDev / dpr, bodyDev / dpr, Math.max(1, bottomDev - topDev) / dpr);
+    }
   }
   /* lines: thin dashed lines, labels stacked in a right-hand column so they never collide */
   var lineLabels = [];
   function hline(p, color, label, dash){
     if (p === null || p === undefined) return;
     var y = Y(p);
-    g.save(); g.strokeStyle = color; g.lineWidth = 1; if (dash) g.setLineDash(dash);
-    g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(pw, y + 0.5); g.stroke(); g.restore();
+    if (y < 0 || y > H - padB) return;
+    g.save(); g.strokeStyle = color; g.lineWidth = 1 / dpr; if (dash) g.setLineDash(dash);
+    g.beginPath(); g.moveTo(0, lineDev(y)); g.lineTo(pw, lineDev(y)); g.stroke(); g.restore();
     lineLabels.push({ y: y, color: color, label: label });
   }
   function drawLineLabels(){
@@ -1655,11 +1837,13 @@ function drawChart(){
     marker(parseTsMs(closedTime(closed)), cx, win ? '#26a69a' : '#ef5350', 'tri');
   }
   drawLineLabels();
+  g.restore();
   /* last price + P/L tag */
   if (mk) {
     var yp = Y(mk.p);
     var pc = freshPx ? (mk.p >= (bars[Math.min(i1, n - 1)].o) ? '#26a69a' : '#ef5350') : '#6b7280';
-    g.save(); g.strokeStyle = pc; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(0, yp + 0.5); g.lineTo(pw, yp + 0.5); g.stroke(); g.restore();
+    g.save(); g.beginPath(); g.rect(0, 0, pw, H - padB); g.clip();
+    g.strokeStyle = pc; g.lineWidth = 1 / dpr; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(0, lineDev(yp)); g.lineTo(pw, lineDev(yp)); g.stroke(); g.restore();
     var priceText = px(mk.p);
     var bg = pc;
     var bx = pw + 3, tw = W - bx - 2;
@@ -1687,51 +1871,273 @@ function drawChart(){
         tagLines.forEach(function(t, i){ g.fillText(t, bx + tw / 2, plTop + 8 + i * 16); });
       }
     } else {
+      var flatPriceY = tcClamp(yp, 9, H - padB - 9);
       g.font = '700 11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
-      g.fillStyle = bg; g.fillRect(bx, yp - 9, tw, 18);
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(priceText, bx + tw / 2, yp);
+      g.fillStyle = bg; g.fillRect(bx, flatPriceY - 9, tw, 18);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(priceText, bx + tw / 2, flatPriceY);
     }
   }
   if (!bFresh && !(isEqTab(tab) && freshPx)) {
-    g.fillStyle = '#857d6a'; g.textAlign = 'left'; g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace';
-    g.fillText(asOfTxt(bars[n - 1].t + 60000), 6, padT + 6);
+    g.font = '10px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+    var staleLabel = asOfTxt(bars[n - 1].t + 60000);
+    var staleWidth = g.measureText(staleLabel).width;
+    g.fillStyle = 'rgba(13,15,18,0.92)';
+    g.fillRect(pw - staleWidth - 10, padT - 1, staleWidth + 8, 14);
+    g.fillStyle = '#857d6a'; g.textAlign = 'right';
+    g.fillText(staleLabel, pw - 6, padT + 6);
   }
   updateChartHead(host, tab, mk, isEqTab(tab) ? freshPx : freshPx && (bFresh || (mk && (mk.src === 'live-marks' || mk.src === 'rt'))));
 }
 function updateChartHead(host, tab, mk, fresh){
   var pxEl = host.querySelector('[data-tc="px"]'), as = host.querySelector('[data-tc="asof"]'), lv = host.querySelector('[data-tc="live"]');
-  if (pxEl) { pxEl.textContent = mk ? px(mk.p) : '—'; pxEl.classList.toggle('mut', !fresh); }
-  if (as) as.textContent = mk ? (fresh ? clockPT(mk.t || Date.now()) : asOfTxt(mk.t)) : '';
-  if (lv) lv.hidden = !fresh;
+  if (pxEl) {
+    tcText(pxEl, mk ? px(mk.p) : '—');
+    if (pxEl.classList.contains('mut') !== !fresh) pxEl.classList.toggle('mut', !fresh);
+  }
+  if (as) tcText(as, mk ? (fresh ? clockPT(mk.t || Date.now()) : asOfTxt(mk.t)) : '');
+  if (lv) tcHidden(lv, !fresh);
   syncChartTabs(host, tab);
-  var fb = host.querySelector('[data-tc="follow"]'); if (fb) fb.hidden = live.follow;
+  var v = tcView(tab);
+  var fb = host.querySelector('[data-tc="follow"]');
+  if (fb) tcHidden(fb, !(v.count || v.anchor || (tcFinite(v.lo) && tcFinite(v.hi))));
 }
 function scheduleDraw(){ if (!live.raf) live.raf = requestAnimationFrame(drawChart); }
 function bindChart(){
   var host = document.getElementById('ltb-chart'); if (!host || host.__bound) return;
   host.__bound = true;
   var fb = host.querySelector('[data-tc="follow"]');
-  if (fb) fb.onclick = function(){ live.follow = true; live.viewEnd = null; scheduleDraw(); };
   var cv = host.querySelector('canvas');
-  function pauseFollow(){
-    live.follow = false;
-    clearTimeout(live.followTimer);
-    live.followTimer = setTimeout(function(){ live.follow = true; live.viewEnd = null; scheduleDraw(); }, 6000);
+  var handle = host.querySelector('[data-tc="resize"]');
+  var pointers = new Map(), gesture = null, resize = null, lastTap = null;
+  function current(){
+    var c = live.chartView;
+    return c && c.canvas === cv && c.tab === (selectedTab || 'MES') ? c : null;
   }
-  cv.addEventListener('pointerdown', function(e){ live.drag = { x: e.clientX, end: live.viewEnd }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
-  cv.addEventListener('pointermove', function(e){
-    if (!live.drag) return;
-    var dx = e.clientX - live.drag.x; if (Math.abs(dx) < 4 && live.follow) return;
-    var bars = chartBars(selectedTab || 'MES'); if (!bars.length) return;
-    var slot = Math.max(2, (cv.clientWidth - 64) / 40);
-    var base = live.drag.end === null || live.drag.end === undefined ? bars.length - 1 : live.drag.end;
-    live.viewEnd = Math.max(5, Math.min(bars.length - 1, Math.round(base - dx / slot)));
-    pauseFollow(); scheduleDraw();
+  function point(e){
+    var r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function region(c, p){
+    if (p.x >= c.pw) return 'price';
+    if (p.y >= c.H - c.padB - (c.H < 330 ? 3 : 0)) return 'time';
+    return 'plot';
+  }
+  function cursor(c, p){
+    var a = region(c, p);
+    return a === 'price' ? 'ns-resize' : a === 'time' ? 'ew-resize' : gesture ? 'grabbing' : 'grab';
+  }
+  function setCursor(s){ if (cv.style.cursor !== s) cv.style.cursor = s; }
+  host.__tcActive = function(){ return !!(gesture || resize); };
+  if (fb) fb.onclick = function(){ tcReset(selectedTab || 'MES'); };
+  tcApplyHeight(cv, selectedTab || 'MES');
+
+  function begin(e, mode){
+    var c = current(); if (!c) return;
+    var p = point(e);
+    gesture = {
+      mode: mode || region(c, p), tab: c.tab, x: e.clientX, y: e.clientY,
+      start: tcEncode(c.bars, tcCurrentStart(c)), count: tcCurrentCount(c),
+      follow: !tcView(c.tab).anchor, lo: c.lo, hi: c.hi, moved: false
+    };
+    live.drag = { x: e.clientX, end: null };
+  }
+  function pinchStart(){
+    var c = current(); if (!c || pointers.size < 2) return;
+    var ps = Array.from(pointers.values()), a = ps[0], b = ps[1], r = cv.getBoundingClientRect();
+    var mid = (a.x + b.x) / 2 - r.left;
+    gesture = {
+      mode: 'pinch', tab: c.tab, x: mid, y: (a.y + b.y) / 2,
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      start: tcEncode(c.bars, tcCurrentStart(c)), count: tcCurrentCount(c),
+      follow: !tcView(c.tab).anchor, moved: true
+    };
+  }
+  cv.addEventListener('pointerdown', function(e){
+    var c = current(); if (!c) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType !== 'touch' && pointers.size) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (e.pointerType === 'touch') e.preventDefault();
+    if (pointers.size === 1) begin(e);
+    else if (pointers.size === 2) pinchStart();
   });
-  function endDrag(){ live.drag = null; }
-  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-  if (window.ResizeObserver) new ResizeObserver(scheduleDraw).observe(cv);
+  cv.addEventListener('pointermove', function(e){
+    if (pointers.has(e.pointerId)) return;
+    var c = current(); if (!c) return;
+    if (e.pointerType !== 'touch') setCursor(cursor(c, point(e)));
+  });
+  function onWindowMove(e){
+    if (!pointers.has(e.pointerId) || !host.isConnected) return;
+    var c = current(); if (!c) return;
+    var p = point(e);
+    if (!pointers.has(e.pointerId)) {
+      if (e.pointerType !== 'touch') setCursor(cursor(c, p));
+      return;
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    var q = gesture; if (!q || q.tab !== c.tab) return;
+    if (q.mode === 'pinch') {
+      if (pointers.size < 2) return;
+      var ps = Array.from(pointers.values()), r = cv.getBoundingClientRect();
+      var dist = Math.max(1, Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y));
+      var mid = (ps[0].x + ps[1].x) / 2 - r.left;
+      var count = tcClamp(q.count * q.distance / dist, Math.min(5, c.n + c.rightPad), tcMaxCount(c));
+      var movedMid = Math.abs(mid - q.x) > 8;
+      if (q.follow && !movedMid) tcSetTime(c, tcLatest(c, count), count, true);
+      else {
+        q.follow = false;
+        var initial = tcDecode(c.bars, q.start);
+        var at = initial + q.x / c.pw * q.count;
+        tcSetTime(c, at - mid / c.pw * count, count, false);
+      }
+      return;
+    }
+    var dx = e.clientX - q.x, dy = e.clientY - q.y;
+    if (!q.moved) {
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      q.moved = true;
+    }
+    var v = tcView(c.tab);
+    setCursor(q.mode === 'price' ? 'ns-resize' : q.mode === 'time' ? 'ew-resize' : 'grabbing');
+    if (q.mode === 'time') {
+      var next = tcClamp(q.count * Math.exp(-dx / Math.max(180, c.pw) * 2.2), Math.min(5, c.n + c.rightPad), tcMaxCount(c));
+      var right = tcDecode(c.bars, q.start) + q.count;
+      tcSetTime(c, right - next, next, q.follow);
+    } else if (q.mode === 'price') {
+      if (!tcFinite(v.baseSpan)) v.baseSpan = q.hi - q.lo;
+      var span = tcClamp((q.hi - q.lo) * Math.exp(dy / Math.max(160, c.ph) * 2), v.baseSpan / 20, v.baseSpan * 20);
+      var center = (q.hi + q.lo) / 2;
+      v.lo = center - span / 2; v.hi = center + span / 2;
+      tcChanged(c.tab);
+    } else if (q.mode === 'plot') {
+      if (Math.abs(dx) >= 3 || !q.horizontalOnly) {
+        var start = tcDecode(c.bars, q.start) - dx / c.pw * q.count;
+        if (Math.abs(dx) >= 3) tcSetTime(c, start, q.count, false);
+      }
+      if (tcFinite(v.lo) && tcFinite(v.hi) && Math.abs(dy) >= 3) {
+        var shift = dy / c.ph * (q.hi - q.lo);
+        v.lo = q.lo + shift; v.hi = q.hi + shift;
+        tcChanged(c.tab);
+      }
+    }
+  }
+  function endPointer(e){
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    var q = gesture;
+    if (e.pointerType === 'touch' && e.type === 'pointerup' && q && !q.moved && (q.mode === 'time' || q.mode === 'price')) {
+      var now = Date.now();
+      if (lastTap && lastTap.mode === q.mode && now - lastTap.at < 350 && Math.abs(lastTap.x - e.clientX) < 24 && Math.abs(lastTap.y - e.clientY) < 24) {
+        tcReset(q.tab); lastTap = null;
+      } else lastTap = { mode: q.mode, at: now, x: e.clientX, y: e.clientY };
+    }
+    if (pointers.size === 1) {
+      var remaining = Array.from(pointers.values())[0];
+      begin({ clientX: remaining.x, clientY: remaining.y }, 'plot');
+      if (gesture) gesture.moved = true;
+    } else if (pointers.size >= 2) pinchStart();
+    else {
+      gesture = null; live.drag = null;
+      tcFlush();
+      var c = current(); if (c && e.pointerType !== 'touch') setCursor(cursor(c, point(e)));
+    }
+  }
+  function onWindowUp(e){ if (pointers.has(e.pointerId)) endPointer(e); }
+  function onWindowResizeMove(e){
+    if (!resize || resize.id !== e.pointerId || !host.isConnected) return;
+    setHeight(resize.h + e.clientY - resize.y, resize.tab);
+  }
+  function onWindowResizeUp(e){ if (resize && resize.id === e.pointerId) endResize(e); }
+  if (live.chartDetach) live.chartDetach();
+  window.addEventListener('pointermove', onWindowMove);
+  window.addEventListener('pointerup', onWindowUp);
+  window.addEventListener('pointercancel', onWindowUp);
+  window.addEventListener('pointermove', onWindowResizeMove);
+  window.addEventListener('pointerup', onWindowResizeUp);
+  window.addEventListener('pointercancel', onWindowResizeUp);
+  function onWindowBlur(){
+    pointers.clear(); gesture = null; live.drag = null;
+    if (resize) { resize = null; handle.classList.remove('on'); }
+    tcFlush();
+  }
+  window.addEventListener('blur', onWindowBlur);
+  live.chartDetach = function(){
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('pointermove', onWindowMove);
+    window.removeEventListener('pointerup', onWindowUp);
+    window.removeEventListener('pointercancel', onWindowUp);
+    window.removeEventListener('pointermove', onWindowResizeMove);
+    window.removeEventListener('pointerup', onWindowResizeUp);
+    window.removeEventListener('pointercancel', onWindowResizeUp);
+  };
+  cv.addEventListener('pointerup', endPointer);
+  cv.addEventListener('pointercancel', endPointer);
+  cv.addEventListener('dblclick', function(e){
+    var c = current(); if (!c) return;
+    var a = region(c, point(e));
+    if (a === 'time' || a === 'price') { e.preventDefault(); tcReset(c.tab); }
+  });
+  cv.addEventListener('wheel', function(e){
+    var c = current(); if (!c) return;
+    e.preventDefault();
+    var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? c.H : 1;
+    var dx = e.deltaX * unit, dy = e.deltaY * unit;
+    if (!e.ctrlKey && (e.shiftKey || Math.abs(dx) > Math.abs(dy))) {
+      var horizontal = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      var count = tcCurrentCount(c);
+      tcSetTime(c, tcCurrentStart(c) + horizontal / c.pw * count, count, false);
+      return;
+    }
+    var delta = tcClamp(dy, -240, 240);
+    var fraction = tcClamp(point(e).x / c.pw, 0, 1);
+    tcZoom(c, tcCurrentCount(c) * Math.exp(delta * (e.ctrlKey ? 0.01 : 0.002)), fraction);
+  }, { passive: false });
+
+  function setHeight(h, tab){
+    var v = tcView(tab);
+    v.height = Math.round(tcClamp(h, 200, 1000));
+    tcChanged(tab);
+  }
+  handle.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (resize) return;
+    e.preventDefault();
+    resize = { id: e.pointerId, y: e.clientY, h: cv.clientHeight, tab: selectedTab || 'MES' };
+    try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+    handle.classList.add('on');
+  });
+  handle.addEventListener('pointermove', function(e){
+    if (!resize || resize.id !== e.pointerId) return;
+    setHeight(resize.h + e.clientY - resize.y, resize.tab);
+  });
+  function endResize(e){
+    if (!resize || resize.id !== e.pointerId) return;
+    resize = null; handle.classList.remove('on'); tcFlush();
+  }
+  handle.addEventListener('pointerup', endResize);
+  handle.addEventListener('pointercancel', endResize);
+  handle.addEventListener('keydown', function(e){
+    var tab = selectedTab || 'MES', step = e.shiftKey ? 50 : 10;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault(); setHeight(cv.clientHeight + (e.key === 'ArrowDown' ? step : -step), tab); tcFlush();
+    } else if (e.key === 'Home') {
+      e.preventDefault(); tcView(tab).height = null; tcChanged(tab); tcFlush();
+    }
+  });
+  handle.addEventListener('dblclick', function(){
+    var tab = selectedTab || 'MES'; tcView(tab).height = null; tcChanged(tab); tcFlush();
+  });
+  [cv, handle].forEach(function(el){
+    el.addEventListener('touchmove', function(e){ if (e.cancelable) e.preventDefault(); }, { passive: false });
+  });
+  if (window.ResizeObserver) {
+    if (live.chartObserver) live.chartObserver.disconnect();
+    live.chartObserver = new ResizeObserver(scheduleDraw);
+    live.chartObserver.observe(cv);
+  }
 }
+
 
 function layoutRails(){
   root.querySelectorAll('.pc-rail').forEach(function(rail){
@@ -1991,16 +2397,17 @@ function pollMarks(){
     return r.json();
   }).then(function(j){
     clearTimeout(to);
-    live.marksMode = 'http';
+    live.marksMode = 'http'; live.marksErrs = 0;
     if (!j || j.ok === false || !j[FEED.marks.fields.marks] || typeof j[FEED.marks.fields.marks] !== 'object') { drop(); }
     else ingestMarks(j);
-    live.marksTimer = setTimeout(pollMarks, FEED.marks.pollMs);
+    if (!document.hidden) live.marksTimer = setTimeout(pollMarks, FEED.marks.pollMs);
   }).catch(function(e){
     clearTimeout(to);
-    if (e && e.missing && FEED.marks.mode === 'auto' && window.WebSocket && !live.marksWsTried) { live.marksWsTried = true; connectMarksWs(); return; }
+    live.marksErrs = (live.marksErrs || 0) + 1;
     drop();
     if (e && e.missing) live.marksMissUntil = Date.now() + 120000;
-    live.marksTimer = setTimeout(pollMarks, e && e.missing ? 120000 : 5000);
+    var bo = Math.min(30000, 10000 * Math.pow(2, Math.min(live.marksErrs - 1, 2)));
+    if (!document.hidden) live.marksTimer = setTimeout(pollMarks, e && e.missing ? 120000 : bo);
   });
 }
 function connectMarksWs(){
@@ -2025,26 +2432,38 @@ function fetchBoard(){
   var i = 0;
   function next(){
     var p = paths[i++];
-    return fetch(FEED.base + p, { cache: 'no-store' }).then(function(r){
+    var ac = (typeof AbortController === 'function') ? new AbortController() : null;
+    var to = setTimeout(function(){ if (ac) { try { ac.abort(); } catch (e) {} } }, 10000);
+    return fetch(FEED.base + p, { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function(r){
+      clearTimeout(to);
       if (r.status === 404 && i < paths.length) { live.boardMiss[p] = Date.now() + 300000; return next(); }
       if (!r.ok) throw r.status;
       return r.json();
-    }, function(e){ if (i < paths.length) return next(); throw e; });
+    }, function(e){ clearTimeout(to); if (i < paths.length) return next(); throw e; });
   }
   return next();
 }
 
+var liveDomRaf = 0;
+function scheduleLiveDom(){
+  if (liveDomRaf || document.hidden) return;
+  liveDomRaf = requestAnimationFrame(function(){
+    liveDomRaf = 0;
+    try { updateLiveDom(); } catch (e) {}
+  });
+}
+
 render(); load(false);
 loadBars(); pollMarks();
-setInterval(function(){ if(!document.hidden) updateLiveDom(); }, 1000);
+setInterval(function(){ if(!document.hidden) scheduleLiveDom(); }, 2000);
 setInterval(function(){ if(!document.hidden) loadBars(); }, FEED.barsPollMs);
-setInterval(function(){ if(!document.hidden && selectedTab) loadEqBars(selectedTab); }, 15000);
+setInterval(function(){ if(!document.hidden && selectedTab) loadEqBars(selectedTab); }, FEED.barsPollMs);
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) clearTimeout(live.marksTimer);
-  else { live.marksOk = false; pollMarks(); }
+  else { live.marksOk = false; pollMarks(); scheduleLiveDom(); }
 });
 window.__ltbLive = live;
-if (window.AttacheFuturesRT) window.AttacheFuturesRT.subscribe(function(){ if (!document.hidden) updateLiveDom(); });
+try { if (window.AttacheFuturesRT && window.AttacheFuturesRT.subscribe) window.AttacheFuturesRT.subscribe(scheduleLiveDom); } catch (e) {}
 
 
 /* AB-68 owner-only FLATTEN. Buttons exist only after the access gate says this session is the owner.

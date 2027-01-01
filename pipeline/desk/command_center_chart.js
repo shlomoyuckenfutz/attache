@@ -251,17 +251,28 @@
       }
       return g;
     }
+    const _utcDayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" });
+    const _etDayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+    const _dayCacheUtc = new Map(), _dayCacheEt = new Map();
     function dayKeyOf(ms, symOrH24) {
-      // Exact Pine timeframe.change("D") daily roll per asset class:
+      // Daily roll per asset class (memoized by hour bucket for fast load):
       // - BTC (24/7 crypto): 00:00 UTC
-      // - CME futures (ES, NQ): 18:00 ET (start of next trading day)
+      // - Index futures (ES, NQ): 18:00 ET (start of next trading day)
       // - US equities (SPY, QQQ): 00:00 ET calendar day
       try {
         const s = typeof symOrH24 === "string" ? symOrH24.toUpperCase() : "";
-        if (s === "BTC") return new Date(ms).toLocaleDateString("en-CA", { timeZone: "UTC" });
-        const isFut = s === "ES" || s === "NQ" || symOrH24 === true;
-        const d = new Date(ms + (isFut ? 6 * 3600000 : 0));
-        return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        if (s === "BTC") {
+          const bk = Math.floor(ms / 3600000);
+          let v = _dayCacheUtc.get(bk);
+          if (v === undefined) { v = _utcDayFmt.format(new Date(bk * 3600000)); _dayCacheUtc.set(bk, v); }
+          return v;
+        }
+        const isFut = s === "ES" || s === "NQ" || s === "MES" || s === "MNQ" || symOrH24 === true;
+        const adj = ms + (isFut ? 6 * 3600000 : 0);
+        const bk = Math.floor(adj / 3600000);
+        let v = _dayCacheEt.get(bk);
+        if (v === undefined) { v = _etDayFmt.format(new Date(bk * 3600000)); _dayCacheEt.set(bk, v); }
+        return v;
       } catch (e) { return ""; }
     }
     function perchesOf(sym) {
@@ -354,9 +365,17 @@
     // SMT = the chart swept a session level while the paired symbol did not pierce its own level within 3 bars
     // (leader), or the pair swept while the chart did not pierce its own (laggard). Trading day starts 18:00 ET.
     const SQ = { pierceT: 1, confirmN: 1, smtTol: 3 };
+    const _etMinFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
+    const _etMinCache = new Map();
     function etMin(ms) {
-      const s = new Date(ms).toLocaleString("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
-      const p = s.split(":"); return (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10);
+      const mk = Math.floor(ms / 60000);
+      let v = _etMinCache.get(mk);
+      if (v !== undefined) return v;
+      const s = _etMinFmt.format(new Date(mk * 60000));
+      const p = s.split(":");
+      v = (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10);
+      _etMinCache.set(mk, v);
+      return v;
     }
     function sessTrack(bars, a, z) {
       // returns per bar frozen high/low (available once the session has ended)
@@ -2630,7 +2649,9 @@
       if (!RT) return false;
       let changed = false;
       ["ES", "NQ", "MES", "MNQ", "SPX", "SPY", "QQQ", "GC", "CL", "BTC"].forEach(sym => {
-        const st = state[sym], v = RT.get(sym);
+        const st = state[sym];
+        let v = null;
+        try { v = RT.get(sym); } catch (e) { return; }
         if (!st || !v || !num(v.p)) return;
         const last = st.candles && st.candles[st.candles.length - 1];
         if (st.isInd || st.isLast || st.last !== v.p || (last && last.c !== v.p)) {

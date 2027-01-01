@@ -130,14 +130,15 @@ def bar(page, root):
 RT_A = "<!--ATTACHE-RT-->"
 RT_B = "<!--/ATTACHE-RT-->"
 
-def rt_block():
+def rt_block(has_client=False, has_site=False):
     desk = Path(__file__).resolve().parent
+    names = () if (has_client and has_site) else (("rt_site.js",) if has_client else (("futures_rt.js",) if has_site else ("futures_rt.js", "rt_site.js")))
     parts = []
-    for name in ("futures_rt.js", "rt_site.js"):
+    for name in names:
         f = desk / name
         if f.exists():
             parts.append("<script>\n" + f.read_text(encoding="utf-8").strip() + "\n</script>")
-    if len(parts) < 2:
+    if not parts:
         return ""
     return RT_A + "\n".join(parts) + RT_B
 
@@ -148,7 +149,9 @@ def inject(page, f):
     root = "./" if page == "desk" else "../"
     m = re.search(r"<body[^>]*>", s)
     s = s[:m.end()] + bar(page, root) + s[m.end():] if m else bar(page, root) + s
-    block = rt_block()
+    has_client = "window.AttacheFuturesRT = {" in s
+    has_site = "window.__attacheRtSite" in s
+    block = rt_block(has_client=has_client, has_site=has_site)
     if block and page not in ("study", "studylock", "hub", "hublock"):
         if "</body>" in s:
             s = s.replace("</body>", block + "</body>", 1)

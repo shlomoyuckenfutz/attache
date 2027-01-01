@@ -9,7 +9,7 @@
     window.__attacheTabLive = true;
     const WS = "wss://attache-tick.shlomoyuckenfutz.workers.dev/v1/ws";
     const FRESH = 90000;
-    const SYMS = [["ES", "/ES", 2], ["NQ", "/NQ", 2], ["SPY", "SPY", 2], ["QQQ", "QQQ", 2], ["GC", "/GC", 1], ["BTC", "BTC", 0]];
+    const SYMS = [["ES", "/ES", 2], ["NQ", "/NQ", 2], ["MES", "/MES", 2], ["MNQ", "/MNQ", 2], ["SPY", "SPY", 2], ["QQQ", "QQQ", 2], ["GC", "/GC", 1], ["CL", "/CL", 2], ["BTC", "BTC", 0]];
     const num = x => typeof x === "number" && isFinite(x);
     const S = {}, PREV = {};
     let ws = null, tries = 0, retryT = 0, lastMsg = 0, paused = false, strip = null;
@@ -76,13 +76,12 @@
         const cell = el.querySelector('.tl-c[data-k="' + k + '"]');
         if (!cell) continue;
         const p = cell.querySelector(".tl-p"), tag = cell.querySelector(".tl-k");
-        let v = S[k];
-        const RT = window.AttacheFuturesRT;
-        const rv = RT && RT.get ? RT.get(k) : null;
+        let v = S[k], rv = null;
+        try { const RT = window.AttacheFuturesRT; rv = RT && RT.get ? RT.get(k) : null; } catch (e) {}
         if (rv && typeof rv.p === "number" && isFinite(rv.p) && rv.p > 0) {
           v = { p: rv.p, t: rv.t, k: rv.fresh ? "live" : "asof", rx: now, fresh: !!rv.fresh };
         }
-        const ok = v && !paused && (v.k === "asof" || v.k !== "live" || now - v.rx <= FRESH) && (v.k === "asof" || (v.k === "live" && rv) || now - lastMsg <= FRESH);
+        const ok = v && !paused && (v.k === "asof" || v.k !== "live" || now - v.rx <= FRESH) && ((v.k === "asof" || (v.k === "live" && rv)) ? true : now - lastMsg <= FRESH);
         if (!ok) {
           if (p.textContent !== "\u2014") p.textContent = "\u2014";
           tag.hidden = true;
@@ -100,11 +99,11 @@
           p.classList.add(v.p > prev ? "tl-fu" : "tl-fd");
         }
         PREV[k] = v.p;
-        if (v.k === "indicative") { tag.hidden = false; tag.className = "tl-k ind"; tag.textContent = "INDICATIVE"; }
-        else if (v.k === "last") { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "LAST" + (v.t > 1e12 ? " " + ptClock(v.t) : ""); }
-        else if (v.k === "asof") { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "as of " + ptClock(v.t); tag.style.color = "#857d6a"; }
-        else if (rv && rv.fresh) { tag.hidden = false; tag.className = "tl-k"; tag.textContent = "LIVE"; tag.style.color = "#3ddc5c"; }
-        else tag.hidden = true;
+        if (v.k === "indicative") { if (tag.hidden) tag.hidden = false; if (tag.className !== "tl-k ind") tag.className = "tl-k ind"; if (tag.textContent !== "INDICATIVE") tag.textContent = "INDICATIVE"; }
+        else if (v.k === "last") { const lt = "LAST" + (v.t > 1e12 ? " " + ptClock(v.t) : ""); if (tag.hidden) tag.hidden = false; if (tag.className !== "tl-k") tag.className = "tl-k"; if (tag.textContent !== lt) tag.textContent = lt; }
+        else if (v.k === "asof") { const at = "as of " + ptClock(v.t); if (tag.hidden) tag.hidden = false; if (tag.className !== "tl-k") tag.className = "tl-k"; if (tag.textContent !== at) tag.textContent = at; if (tag.style.color !== "rgb(133, 125, 106)") tag.style.color = "rgb(133, 125, 106)"; }
+        else if (rv && rv.fresh) { if (tag.hidden) tag.hidden = false; if (tag.className !== "tl-k") tag.className = "tl-k"; if (tag.textContent !== "LIVE") tag.textContent = "LIVE"; if (tag.style.color !== "rgb(61, 220, 92)") tag.style.color = "rgb(61, 220, 92)"; }
+        else if (!tag.hidden) tag.hidden = true;
       }
       el.classList.toggle("on", any);
       const h = el.querySelector(".tl-ht");
@@ -150,12 +149,30 @@
     window.addEventListener("pagehide", pause);
     window.addEventListener("pageshow", () => { if (!document.hidden) resume(); });
 
-    mount();
-    if (window.AttacheFuturesRT && window.AttacheFuturesRT.subscribe) {
-      window.AttacheFuturesRT.subscribe(() => { if (!document.hidden) render(true); });
+    let rafId = 0;
+    function scheduleRender(flash) {
+      if (rafId || document.hidden) return;
+      rafId = requestAnimationFrame(() => { rafId = 0; render(!!flash); });
     }
-    if (document.hidden) pause(); else connect();
-    setInterval(() => render(false), 5000);
+    mount();
+    function bootRT() {
+      try {
+        if (window.AttacheFuturesRT && window.AttacheFuturesRT.subscribe) {
+          window.AttacheFuturesRT.subscribe(() => scheduleRender(false));
+          scheduleRender(false);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+    if (!bootRT()) {
+      setTimeout(() => {
+        if (!bootRT()) {
+          if (document.hidden) pause(); else connect();
+          setInterval(() => { if (!document.hidden) scheduleRender(false); }, 5000);
+        }
+      }, 0);
+    }
     window.__attacheTabLiveState = () => ({ open: !!ws && ws.readyState === 1, paused, conns: window.__attacheTabLiveConns || 0 });
   } catch (e) {}
 })();
