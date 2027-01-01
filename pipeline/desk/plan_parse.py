@@ -157,7 +157,124 @@ def split_bias(text: str):
     return {k: ". ".join(v) + "." for k, v in out.items()}
 
 
+# ------------------------------------------------------------------ Bull vs Bear
+_BB_HEAD = re.compile(r"^[^A-Za-z0-9/\n]*bull\s+vs\.?\s+bear(?=$|[\s:*_)\]#\u2013\u2014-])(.*)$", re.I)
+_BB_LABEL = re.compile(r"^(?P<pre>[^A-Za-z0-9/\n]*?)(?P<lab>bull|bear|verdict)(?P<mid>[*_`]*)\s*[:\uFF1A](?P<rest>.*)$", re.I)
+_BB_ES = re.compile(r"/ES\s*[:@]?\s*\$?\s*((?:\d{1,3}(?:,\d{3})+(?![\d,])|\d+)(?:\.\d+)?)", re.I)
+
+
+def _bb_head(line: str):
+    """(True, as_of) for a Bull vs Bear heading; (False, None) otherwise."""
+    m = _BB_HEAD.match(line.strip().lstrip("\ufeff"))
+    if not m: return False, None
+    tail = re.sub(r"[*_`]", "", m.group(1)).strip()
+    tail = re.sub(r"\s+#+$", "", tail).strip()
+    if not tail.strip(":："): return True, None
+    a = re.fullmatch(r":?\s*\(?\s*as\s+of\s*:?\s*(.*?)\s*\)?\s*:?", tail, re.I)
+    if not a: return False, None
+    value = a.group(1).strip()
+    dt = re.search(r"\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}(?:\s+PT\b)?", value, re.I)
+    return True, (dt.group(0) if dt else (value or None))
+
+
+def _bb_label(line: str):
+    m = _BB_LABEL.match(line.strip())
+    if not m: return None
+    rest = m.group("rest")
+    pre = m.group("pre").rstrip()
+    if not m.group("mid"):
+        for mark in ("**", "__", "*", "_", "`"):
+            if pre.endswith(mark) and rest.startswith(mark):
+                rest = rest[len(mark):]
+                break
+    return m.group("lab").lower(), rest.strip()
+
+
+def _bb_end(line: str) -> bool:
+    if line.startswith("=====") or line.startswith("<!--") or re.match(r"^#{1,6}\s+", line): return True
+    if re.fullmatch(r"-{3,}|\*{3,}|_{3,}", line): return True
+    bold = re.fullmatch(r"\*\*(.+?)\*\*", line)
+    if bold: return True
+    plain = re.sub(r"^[^A-Za-z0-9/]+", "", line).replace("**", "")
+    if re.match(r"^(?:bias(?:\s*:)|(?:events|gameplan)\b(?:\s*\([^)]*\))?\s*(?::|$)|(?:bull|bear)\s+path\s*:)", plain, re.I):
+        return True
+    # Instrument-level lists resume the ordinary plan.
+    if re.match(r"^(?:above|below)\s*(?::|$)", plain, re.I): return True
+    if line.startswith("\u2022") and parse_items(line.lstrip("\u2022 ").strip()): return True
+    return False
+
+
+def _bb_hard_end(line: str) -> bool:
+    if line.startswith("=====") or line.startswith("<!--") or re.match(r"^#{1,6}\s+", line): return True
+    if re.fullmatch(r"-{3,}|\*{3,}|_{3,}", line): return True
+    bold = re.fullmatch(r"\*\*(.+?)\*\*", line)
+    return bool(bold and section_keys(bold.group(1)))
+
+
+def extract_bull_bear(text: str):
+    """Remove Bull vs Bear blocks and return (first parsed block or None, remaining draft)."""
+    lines = text.splitlines()
+    kept, found = [], None
+    i = 0
+    removed = False
+    while i < len(lines):
+        is_head, as_of = _bb_head(lines[i])
+        if not is_head:
+            kept.append(lines[i]); i += 1
+            continue
+        removed = True
+        i += 1
+        fields = {"bull": [], "bear": [], "verdict": []}
+        current = None
+        while i < len(lines):
+            line = lines[i].strip()
+            if not line:
+                i += 1
+                continue
+            if _bb_head(line)[0]: break
+            lab = _bb_label(line)
+            if lab:
+                current = lab[0]
+                if lab[1]: fields[current].append(lab[1])
+                i += 1
+                continue
+            if _bb_end(line):
+                # Bull/Bear text continues to the next label unless a new section has started.
+                continuation = False
+                if current in ("bull", "bear") and not _bb_hard_end(line):
+                    for nxt in lines[i + 1:]:
+                        nxt = nxt.strip()
+                        if not nxt: continue
+                        if _bb_head(nxt)[0] or _bb_hard_end(nxt): break
+                        if _bb_label(nxt):
+                            continuation = True
+                            break
+                if not continuation: break
+            if current == "verdict" and fields["verdict"]:
+                so_far = " ".join(fields["verdict"])
+                # The verdict ends the block; allow only its pivot on a separate following line.
+                if _BB_ES.search(so_far) or not _BB_ES.search(line):
+                    break
+            if current is None:
+                break
+            fields[current].append(line)
+            i += 1
+        verdict_text = " ".join(fields["verdict"])
+        vm = re.search(r"\b(bullish|bearish|bull|bear|neutral)\b", verdict_text, re.I)
+        verdict = None
+        if vm:
+            verdict = {"bullish": "bull", "bearish": "bear"}.get(vm.group(1).lower(), vm.group(1).lower())
+        pm = _BB_ES.search(verdict_text)
+        block = {"as_of_pt": as_of, "bull": " ".join(fields["bull"]), "bear": " ".join(fields["bear"]),
+                 "verdict": verdict, "es_pivot": float(pm.group(1).replace(",", "")) if pm else None}
+        if found is None: found = block
+    return found, ("\n".join(kept) if removed else text)
+
+
+
+
 def parse(text: str, session_date: str, research: dict | None = None) -> dict:
+    bull_bear, text = extract_bull_bear(text)
     inst = {k: {"name": NAMES[k], "levels": [], "bull": "", "bear": "", "walls": {}, "ref_spot": None, "notes": []} for k in ORDER}
     seen = set()
     cur, side, bias, gameplan = [], None, "", ""
@@ -219,7 +336,9 @@ def parse(text: str, session_date: str, research: dict | None = None) -> dict:
         v["bias"] = bsplit.get(k, "")
         v["levels"].sort(key=lambda r: -r["price"])
         out[k] = v
-    return {"schema": 1, "session_date": session_date, "kind": "desk plan", "instruments": out}
+    plan = {"schema": 1, "session_date": session_date, "kind": "desk plan", "instruments": out}
+    if bull_bear is not None: plan["bull_bear"] = bull_bear
+    return plan
 
 
 def qqq_path(path: str, nq_levels, qqq_levels) -> str:
@@ -422,6 +541,10 @@ def scrub_plan(plan: dict) -> dict:
         for f in ("bull", "bear", "bias"):
             if v.get(f): v[f] = scrub_text(v[f])
         v["notes"] = [x for x in (scrub_text(n) for n in v.get("notes") or []) if x]
+    bb = plan.get("bull_bear")
+    if isinstance(bb, dict):
+        for f in ("bull", "bear"):
+            if bb.get(f): bb[f] = scrub_text(bb[f])
     return plan
 
 
@@ -442,8 +565,12 @@ def main(argv=None):
         if str(research.get("session_date", d))[:10] != d: research = None
     except Exception:
         research = None
+    # Extract before per-line scrubbing, which strips a trailing colon from a standalone label.
+    bull_bear, text = extract_bull_bear(text)
     text = "\n".join(scrub_text(ln) if ln.strip() else ln for ln in text.splitlines())
-    plan = scrub_plan(parse(text, d, research))
+    plan = parse(text, d, research)
+    if bull_bear is not None: plan["bull_bear"] = bull_bear
+    plan = scrub_plan(plan)
     try:  # Attaché manual levels for this session (manual_levels.json); cc_plans merges again at render, deduped
         import manual_levels as ML
         md = ML.load()
