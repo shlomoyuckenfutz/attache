@@ -88,6 +88,119 @@ def fm(v):
         if a >= u: return f"{s}${a/u:.1f}{k}"
     return f"{s}${a:.0f}"
 
+
+def build_spx_0dte(rows, S, e0, today, now, all_flip, spx_basis=None):
+    """Build detailed SPX 0DTE (or next-session expiry after close) payload for the Gamma Map 0DTE panel."""
+    R = [r for r in rows if r["ex"] == e0 and r["oi"] > 0]
+    if not R:
+        return None
+    def T_ex(ex):
+        c = datetime.combine(ex, datetime.min.time(), ET).replace(hour=16)
+        return max((c - now).total_seconds(), 1800) / (365 * 86400)
+    t0 = T_ex(e0)
+    cg, pg, by = {}, {}, {}
+    for r in R:
+        v = r["g"] * r["oi"] * 100 * S * S * 0.01 * (1 if r["cp"] == "C" else -1)
+        by[r["K"]] = by.get(r["K"], 0.0) + v
+        if r["cp"] == "C":
+            cg[r["K"]] = cg.get(r["K"], 0.0) + v
+        else:
+            pg[r["K"]] = pg.get(r["K"], 0.0) + v
+    net = sum(by.values())
+    nb = lambda dct: {k: v for k, v in dct.items() if 0.90 * S <= k <= 1.10 * S}
+    # Call walls (at/above spot, sorted descending by call GEX)
+    up = sorted(((k, v) for k, v in nb(cg).items() if k >= S and v > 0), key=lambda kv: -kv[1])
+    if not up:
+        up = sorted(((k, v) for k, v in nb(cg).items() if v > 0), key=lambda kv: -kv[1])
+    # Put walls (at/below spot, sorted ascending by put GEX — most negative first)
+    dn = sorted(((k, v) for k, v in nb(pg).items() if k <= S and v < 0), key=lambda kv: kv[1])
+    if not dn:
+        dn = sorted(((k, v) for k, v in nb(pg).items() if v < 0), key=lambda kv: kv[1])
+    cw = up[0] if len(up) >= 1 else (None, 0.0)
+    cw2 = up[1] if len(up) >= 2 else (None, 0.0)
+    pw = dn[0] if len(dn) >= 1 else (None, 0.0)
+    pw2 = dn[1] if len(dn) >= 2 else (None, 0.0)
+    # Soft flag: put wall is small relative to call wall (<40% of call wall magnitude)
+    pw_soft = bool(pw[0] is not None and cw[0] is not None and abs(cw[1]) > 0 and abs(pw[1]) < 0.40 * abs(cw[1]))
+
+    # Net GEX by price curve over +-4% (49 points)
+    R_iv = [r for r in R if r["iv"] > 0.01 and 0.85 * S <= r["K"] <= 1.15 * S]
+    def prof(x):
+        return sum(bs_gamma(x, r["K"], t0, r["iv"]) * r["oi"] * 100 * x * x * 0.01 * (1 if r["cp"] == "C" else -1) for r in R_iv)
+    curve = []
+    for i in range(49):
+        px = S * (0.96 + i * (0.08 / 48.0))
+        curve.append({"x": round(px, 2), "y": round(prof(px), 2)})
+    # 0DTE zero-gamma flip from curve
+    flips = []
+    for i in range(len(curve) - 1):
+        fa, fb = curve[i]["y"], curve[i + 1]["y"]
+        if fa == 0 or (fa < 0) != (fb < 0):
+            a, b = curve[i]["x"], curve[i + 1]["x"]
+            for _ in range(18):
+                mid = (a + b) / 2.0
+                fmv = prof(mid)
+                if (fmv < 0) == (fa < 0):
+                    a, fa = mid, fmv
+                else:
+                    b = mid
+            flips.append((a + b) / 2.0)
+    flip0 = round(min(flips, key=lambda x: abs(x - S)), 2) if flips else None
+
+    # Per-strike bars within +-3.2% of spot (kept compact around active strikes)
+    lo_k, hi_k = S * 0.968, S * 1.032
+    ks = sorted(k for k in set(cg) | set(pg) if lo_k <= k <= hi_k)
+    # If too many strikes (>45), tighten window around spot to keep bar chart crisp
+    if len(ks) > 45:
+        ks = sorted(ks, key=lambda k: abs(k - S))[:45]
+        ks.sort()
+    strikes = [
+        {"k": k, "call": round(cg.get(k, 0.0), 2), "put": round(pg.get(k, 0.0), 2), "net": round(by.get(k, 0.0), 2)}
+        for k in ks
+    ]
+
+    # Estimate SPX ~30-day ATM IV from rows near 20-40 DTE
+    iv30 = None
+    cands_30 = [r for r in rows if 18 <= (r["ex"] - today).days <= 45 and 0.06 <= r["iv"] <= 1.50 and abs(r["K"] - S) <= 0.015 * S]
+    if cands_30:
+        ivs = sorted(r["iv"] for r in cands_30)
+        iv30 = round(ivs[len(ivs) // 2] * 100.0, 2)
+
+    def lvl(k, g=None, soft=False):
+        if k is None:
+            return None
+        d = {"strike": round(float(k), 2), "pts": round(float(k) - S, 1)}
+        if g is not None:
+            d["gex"] = round(float(g), 2)
+            d["gex_fmt"] = fm(g)
+        if soft:
+            d["soft"] = True
+        return d
+
+    is_today = (e0 == today)
+    exp_str = f"0DTE · {e0.strftime('%b')} {e0.day}" if is_today else f"Next expiry · {e0.strftime('%b')} {e0.day}"
+    return {
+        "spot": round(S, 2),
+        "spx_basis": spx_basis,
+        "expiry": e0.isoformat(),
+        "expiry_label": exp_str,
+        "is_today": is_today,
+        "net_gex": round(net, 2),
+        "net_gex_fmt": fm(net),
+        "regime": "POS" if net >= 0 else "NEG",
+        "iv30": iv30,
+        "levels": {
+            "call_wall": lvl(cw[0], cw[1]),
+            "call_2nd": lvl(cw2[0], cw2[1]),
+            "put_wall": lvl(pw[0], pw[1], soft=pw_soft),
+            "put_2nd": lvl(pw2[0], pw2[1]),
+            "switch_0dte": lvl(flip0),
+            "switch_all": lvl(all_flip),
+        },
+        "strikes": strikes,
+        "curve": curve,
+    }
+
 def compute(t, now):
     raw = fetch(t); d = raw["data"]; S = float(d["current_price"]); today = now.astimezone(ET).date()
     close_et = datetime.combine(today, datetime.min.time(), ET).replace(hour=16)
@@ -173,8 +286,9 @@ def compute(t, now):
     pr = {"g": {k: max(-1, min(1, v)) for k, v in press.items()},
           "build": ", ".join(f"{fx(k[0])}{k[1]}" for k, _ in rel[:3]), "fade": ", ".join(f"{fx(k[0])}{k[1]}" for k, _ in act[:3])}
     flip = allx["flip"]; read = "BULLISH" if (flip and S > flip and netp >= 0) else "BEARISH" if (flip and S < flip and netp <= 0) else "NEUTRAL"
+    zd = build_spx_0dte(rows, S, e0, today, now, allx.get("flip")) if t == "SPX" else None
     return {"spot": S, "chg": f"{d.get('price_change',0):+.2f} ({d.get('price_change_percent',0):+.2f}%)", "src_ts_utc": raw.get("timestamp"),
-            "zero": zero, "all": allx, "em": {"px": S, "read": read, "day": em_d, "week": em_w}, "flow": flow, "press": pr, "_cp": cp, "_pp": pp, "_net": netp}
+            "zero": zero, "all": allx, "zero_detail": zd, "em": {"px": S, "read": read, "day": em_d, "week": em_w}, "flow": flow, "press": pr, "_cp": cp, "_pp": pp, "_net": netp}
 def fx(v): return f"{v:g}"
 
 def main():
@@ -200,5 +314,22 @@ def main():
            "spy_per_es": ratio, "es_ref": esp, "spx_basis": round(esp - spx, 2) if (esp and spx) else None, "tick": out["ok"], "err": out["err"],
            "stale": bool(out["err"]) or not ts}
     tmp = OUT / "latest.tmp"; tmp.write_text(json.dumps(res, default=str)); tmp.replace(OUT / "latest.json")
+    # Write standalone SPX 0DTE slice for Gamma Map top panel
+    spx_zd = (out["ok"].get("SPX") or {}).get("zero_detail")
+    if spx_zd:
+        spx_zd = dict(spx_zd)
+        spx_zd["spx_basis"] = res["spx_basis"]
+        spx_zd["chg"] = out["ok"]["SPX"].get("chg", "")
+        spx_zd["as_of_pt"] = res["as_of_pt"]
+        spx_zd["as_of_utc"] = (out["ok"]["SPX"].get("src_ts_utc") or "").replace(" ", "T") + "Z" if out["ok"]["SPX"].get("src_ts_utc") else now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if src:
+            spx_zd["as_of_hm"] = f"{src.hour % 12 or 12}:{src.minute:02d} {'PM' if src.hour >= 12 else 'AM'} PT"
+        else:
+            spx_zd["as_of_hm"] = res["as_of_pt"] or ""
+        spx_zd["stale"] = bool(out["ok"]["SPX"].get("stale")) or bool(res["stale"])
+        tmp0 = OUT / "spx_0dte.tmp"
+        tmp0.write_text(json.dumps(spx_zd, default=str))
+        tmp0.replace(OUT / "spx_0dte.json")
+
     print("free_gex ok", res["as_of_pt"], {t: (v["all"]["flip"], v["all"]["call_wall"], v["all"]["put_wall"]) for t, v in out["ok"].items()}, out["err"]); return 0
 if __name__ == "__main__": sys.exit(main())

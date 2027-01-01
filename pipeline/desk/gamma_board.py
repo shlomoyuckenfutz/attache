@@ -504,7 +504,8 @@ def map_page(data, plan, spy_week=None, built=""):
          f'<div>Rows merge levels within 0.10% of price. <span class="cf">Highlighted</span> rows = confluence (2+ columns agree); '
          f'darker heat = more levels stacked.</div></div>',
          '<div class="key">' + "".join(f'<span style="--k:{c}">{n}</span>' for n, c in KIND.values()) + f'<span class="sp">◆ {E(a)}</span></div>',
-         '<nav class="toc">' + "".join(f'<a href="#m-{s.lower()}">{s}</a>' for s in ("ES", "SPX", "SPY", "QQQ", "NDX", "NQ")) + "</nav>"]
+         '<nav class="toc"><a href="#g0dte">0DTE</a>' + "".join(f'<a href="#m-{s.lower()}">{s}</a>' for s in ("ES", "SPX", "SPY", "QQQ", "NDX", "NQ")) + "</nav>",
+         (__import__("gamma_0dte_panel").render_0dte_panel() if (HERE / "gamma_0dte_panel.py").exists() else "")]
     for sym in ("ES", "SPX", "SPY", "QQQ", "NDX", "NQ"):
         if sym == "NQ" and data.get("nq_basis") is None:
             h.append(f'<section class="tk" id="m-nq"><h2>NQ <small>{E(a)}</small></h2><p class="st">{AWAIT} · no sourced NQ–NDX basis, so no NQ conversion is shown. '
