@@ -11,10 +11,14 @@ input:focus{border-color:#a87400}
 button,.b{background:#ffb000;color:#000;border:0;border-radius:6px;padding:10px 16px;font:700 12px/1 inherit;letter-spacing:.12em;cursor:pointer;text-decoration:none;display:inline-block}
 .b{margin-top:8px;padding:12px 20px}
 #al-n{color:#ff4d4d;min-height:18px;font-size:12px;text-align:center;max-width:320px}
+#al-n.m{color:#c9bfa6}
+#al-x{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#al-x[hidden],#al-d[hidden]{display:none}
+#al-x button{background:transparent;color:#ffb000;border:1px solid #a87400}
 .ln{width:180px;height:1px;background:#a87400;opacity:.6}
 </style></head><body>
 <div id="al-g" hidden><div class="w">ATTACHÉ</div><div class="ln"></div><div class="t">MEMBER ACCESS</div>
-<a id="al-d" class="b" href="#">MEMBER SIGN-IN</a><div id="al-n"></div></div>
+<a id="al-d" class="b" href="#">MEMBER SIGN-IN</a><div id="al-x" hidden><button id="al-t" type="button">TRY AGAIN</button><button id="al-s" type="button">SIGN IN AGAIN</button></div><div id="al-n"></div></div>
 <script id="al-p" type="application/json">{"attache":2,"k":"p","d":"2026-12-15","iv":"P8DB2H78C3gjMG2N","ct":"0p8NPtGdciR+aZ48nP9LbooESfIlBsM5Mu9X3iQ8NN37lKgkQA6tZfKzlm3JNB/gFAW8vOi/FljvM9hvfJ53kekgQVtUfCefOCQW4FbgHxnXqxxyyBCn7HCxW0WEgsRN9FQGYALWnq97w1RyASQ/9laA4oma5zAfZqptEs5e7yk9IX8MrKI6L26x/NHr5sxLl0v4gDVsu2R8L23vxovRhmGDT9K9P03fPAUizqkVfIM1xs2p31YgRxdl/afU19dIfS991JqzwZWSzdkiFPxJ8wOqkrcDmTZNH7+IdcuI5FCuCRs2J2OujhtFK+v/wsi+6c+YW7qsoknesfkaV2oCxIXPEGbs7xwImw0rsh4nOKBFXDokCmpoJNw6h+OgEGS7qd4wcYoCeKxitabXAfQ0qcpzHuN9kOEOonfGJ/6eEbg1QExJhq+lTxNEURsGa4ovLkQxvg2sCAkrJY3YuoZE1aAw6YEv/GYVUpGNDt7yIsX1lq+8yKH+tcrSJhTXbIqs5OJrZB3XrHp6cLX+qjycVD6EHq0B530zsVAhozAWM1Qg5bnooBPWhdLN4GYZTOVAfTvcXZtxxjF6F9VEGNS2icEt+aYIEw/R0M2yIspDcC8LegeyzVNMGkojHgO4LUU="}</script>
 <script>
 function __attacheCore(KN,GW,LU){
@@ -29,7 +33,7 @@ function __attacheCore(KN,GW,LU){
   function ask(ds){var p=Q.then(function(){return ask1(ds)});Q=p.then(null,function(){});return p}
   function ask1(ds){
     var g=gs();if(!GW||!g||!g.t)return Promise.reject(new Error("gate"));
-    return F(GW+"/key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({t:g.t,d:ds})}).then(function(r){
+    return F(GW+"/key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({t:g.t,d:ds})}).then(null,function(){var e=new Error("net");e.net=true;throw e}).then(function(r){
       if(r.status===401||r.status===403){ss(null);try{localStorage.removeItem("attache.td")}catch(e){}throw new Error("gate")}
       if(!r.ok)throw new Error("busy");
       return r.json();
@@ -45,9 +49,16 @@ function __attacheCore(KN,GW,LU){
     else p=pend[d]||(pend[d]=ask([d]).then(function(x){delete pend[d];return x},function(x){delete pend[d];throw x}));
     return p.then(function(g){var e=g.k&&g.k[d],raw=e&&e[kind];return raw?imp(b64d(raw)):null});
   }
+  function dropKeys(){var g=gs();if(g){g.k={};g.c="";ss(g)}}
+  function decryptEnv(e,k){if(!k)return Promise.reject(new Error("locked"));return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct)).then(function(b){return new Uint8Array(b)})}
   function openEnv(t){
-    var e=JSON.parse(t),kp=e.attache===2?key(e.k||"p",e.d):null;
-    return Promise.resolve(kp).then(function(k){if(!k)throw new Error("locked");return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(e.iv)},k,b64d(e.ct))}).then(function(b){return new Uint8Array(b)});
+    var e=JSON.parse(t);if(e.attache!==2)return Promise.reject(new Error("locked"));
+    var kind=e.k||"p",g0=gs(),cached=!!(g0&&g0.k&&g0.k[e.d]);
+    return key(kind,e.d).then(function(k){return decryptEnv(e,k)}).then(null,function(x){
+      if(!cached||(x&&(x.net||x.message==="gate"||x.message==="busy")))throw x;
+      dropKeys();
+      return ask([e.d]).then(function(){return key(kind,e.d)}).then(function(k){return decryptEnv(e,k)});
+    });
   }
   function refresh(){var g=gs();if(!GW||!g||!g.t||g.c===today())return Promise.resolve(g);return ask([])}
   var PH='<div style="border:1px solid #333;border-radius:8px;padding:22px 16px;margin:12px 0;text-align:center;background:#070707;font:12px/1.6 \'IBM Plex Mono\',ui-monospace,Menlo,monospace;color:#857d6a">'+
@@ -111,16 +122,26 @@ function show(td){
     document.open();document.write(html);document.close();
   });
 }
-var g=document.getElementById("al-g"),gn=document.getElementById("al-n");
-function gate(note){g.hidden=false;gn.textContent=note||""}
+var g=document.getElementById("al-g"),gn=document.getElementById("al-n"),gx=document.getElementById("al-x"),gd=document.getElementById("al-d");
+function gate(note,cls){g.hidden=false;gx.hidden=true;gd.hidden=false;gn.className=cls||"";gn.textContent=note||""}
+function clearStored(){try{var rm=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==="attache.g"||k==="attache.td"||(k&&k.indexOf("attache.k.")===0))rm.push(k)}rm.forEach(function(k){localStorage.removeItem(k)})}catch(e){}try{sessionStorage.removeItem("bba")}catch(e){}}
+function signinAgain(){clearStored();location.replace(location.pathname+location.search)}
+function netFail(){g.hidden=false;gd.hidden=true;gx.hidden=false;gn.className="";gn.textContent="Could not reach Attaché sign-in. Try again in a moment."}
+document.getElementById("al-t").addEventListener("click",function(){location.reload()});
+document.getElementById("al-s").addEventListener("click",signinAgain);
 document.getElementById("al-d").addEventListener("click",function(ev){ev.preventDefault();location.href=GW+"/login?r="+encodeURIComponent(location.href.split("#")[0])});
 if(!window.crypto||!crypto.subtle){gate("Open this page over https to unlock.");return}
 try{localStorage.removeItem(KN);window.__AK=null}catch(e){}
 var hm=location.hash.match(/[#&]ag=([A-Za-z0-9._-]+)/);
-if(hm){try{var g0=JSON.parse(localStorage.getItem("attache.g")||"null")||{};g0.t=hm[1];g0.c="";localStorage.setItem("attache.g",JSON.stringify(g0))}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+if(hm){try{var g0=JSON.parse(localStorage.getItem("attache.g")||"null")||{};g0.t=hm[1];g0.c="";g0.k={};localStorage.setItem("attache.g",JSON.stringify(g0))}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 __attacheCore(KN,GW,LU);
 var AKs=window.AttacheKeys,mem=AKs.gs();
-if(GW&&mem&&mem.t){show().catch(function(x){gate(x&&x.message==="gate"?"No active Attaché membership on that account.":"Could not reach Attaché sign-in. Try again in a moment.")})}
-else gate();
+if(GW&&mem&&mem.t){show().catch(function(x){
+  if(x&&x.net){netFail();return}
+  clearStored();
+  if(x&&x.message==="gate")gate("Your sign-in expired. Please sign in again.","m");
+  else gate("Your saved sign-in could not unlock this page. Please sign in again.","m");
+})}
+else {try{if(localStorage.getItem("attache.g")!==null)clearStored()}catch(e){}gate()}
 })();
 </script></body></html>
