@@ -175,9 +175,30 @@ def render_vix_section(v):
         f'</section>'
     )
 
+def _valid_iv(x, lo=1.0, hi=150.0):
+    if isinstance(x, bool):
+        return None
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and lo <= v <= hi else None
+
+
+def _dated_asof(raw):
+    from datetime import datetime
+    try:
+        dt = datetime.strptime(str(raw or ""), "%Y-%m-%d %H:%M")
+        return f"{dt.strftime('%b')} {dt.day}, {dt.hour % 12 or 12}:{dt.minute:02d} {'PM' if dt.hour >= 12 else 'AM'} PT"
+    except Exception:
+        return ""
+
+
 def render_delta_section(today_vix, spx_iv30, asof_label):
     deltas = [40, 30, 25, 20, 16, 10, 5]
-    default_iv = 16.0
+    today_vix = _valid_iv(today_vix, 1.0, 150.0)
+    spx_iv30 = _valid_iv(spx_iv30, 6.0, 150.0)
+    default_iv = spx_iv30 or today_vix or 16.0
     rows30 = [bs_delta_row(d, default_iv, 30) for d in deltas]
     t1 = "".join(
         f'<tr><td class="rank">{r["delta"]}Δ</td><td class="dn">−{r["put_dist"]:.1f}%</td><td>{r["put_itm"]:.1f}%</td><td>{r["put_touch"]:.1f}%</td>'
@@ -205,11 +226,24 @@ def render_delta_section(today_vix, spx_iv30, asof_label):
             f'<td><span class="dn">−{r30["put_dist"]:.1f}%</span> / <span class="up">+{r30["call_dist"]:.1f}%</span></td>'
             f'<td><span class="dn">−{r45["put_dist"]:.1f}%</span> / <span class="up">+{r45["call_dist"]:.1f}%</span></td></tr>'
         )
-    btns = ['<button type="button" class="cs-iv-btn on" data-iv="16">16% Baseline</button>']
-    if today_vix:
-        btns.append(f'<button type="button" class="cs-iv-btn" data-iv="{today_vix:.2f}">Today · VIX {today_vix:.2f}%</button>')
+    btns = []
     if spx_iv30:
-        btns.append(f'<button type="button" class="cs-iv-btn" data-iv="{spx_iv30:.2f}">SPX 30D IV {spx_iv30:.1f}%</button>')
+        default_label = f"SPX 30D IV {spx_iv30:.2f}%"
+        btns.append(f'<button type="button" class="cs-iv-btn on" data-iv="{spx_iv30:.2f}">{default_label}</button>')
+    if today_vix:
+        if spx_iv30:
+            btns.append(f'<button type="button" class="cs-iv-btn" data-iv="{today_vix:.2f}">Today · VIX {today_vix:.2f}%</button>')
+        else:
+            default_label = f"VIX-implied {today_vix:.2f}%"
+            btns.append(f'<button type="button" class="cs-iv-btn on" data-iv="{today_vix:.2f}" data-kind="VIX-implied">{default_label}</button>')
+    if not spx_iv30 and not today_vix:
+        default_label = "16% Baseline"
+    baseline_on = " on" if not spx_iv30 and not today_vix else ""
+    btns.append(f'<button type="button" class="cs-iv-btn{baseline_on}" data-iv="16">16% Baseline</button>')
+    default_text = f"{default_iv:.2f}".rstrip("0").rstrip(".") if default_iv % 1 else f"{default_iv:.0f}"
+    initial_label = f"30 DTE · {default_text}% IV"
+    if today_vix and not spx_iv30:
+        initial_label = f"30 DTE · VIX-implied {default_text}% IV"
     for p in (12, 20, 25, 30):
         btns.append(f'<button type="button" class="cs-iv-btn" data-iv="{p}">{p}%</button>')
     js = """<script>(()=>{
@@ -225,18 +259,18 @@ const d1p=-ninv(p),d2p=d1p-srt,ksp=Math.exp(0.5*sig*sig*T-d1p*srt),pd=(1-ksp)*10
 return{dp,pd,pi,pt,cd,ci,ct,eb:Math.max(0,100-pi-ci),et:Math.min(99.9,pt+ct-(pt*ct/100))};};
 const bar=document.getElementById("cs-iv-bar"),tb1=document.getElementById("cs-delta-tb"),tb2=document.getElementById("cs-strang-tb"),lbl=document.getElementById("cs-iv-lbl");
 if(!bar||!tb1||!tb2)return;
-const render=iv=>{const ds=[40,30,25,20,16,10,5].map(d=>calc(d,iv,30));
-if(lbl)lbl.textContent="30 DTE · "+iv.toFixed(iv%1?2:0)+"% IV";
+const render=(iv,prefix)=>{const ds=[40,30,25,20,16,10,5].map(d=>calc(d,iv,30));
+if(lbl)lbl.textContent="30 DTE · "+(prefix?prefix+" ":"")+iv.toFixed(iv%1?2:0)+"% IV";
 tb1.innerHTML=ds.map(r=>`<tr><td class="rank">${r.dp}Δ</td><td class="dn">−${r.pd.toFixed(1)}%</td><td>${r.pi.toFixed(1)}%</td><td>${r.pt.toFixed(1)}%</td><td class="up">+${r.cd.toFixed(1)}%</td><td>${r.ci.toFixed(1)}%</td><td>${r.ct.toFixed(1)}%</td></tr>`).join("");
 tb2.innerHTML=ds.map(r=>`<tr><td class="rank">${r.dp}Δ Strangle</td><td class="dn">−${r.pd.toFixed(1)}%</td><td class="up">+${r.cd.toFixed(1)}%</td><td class="up">${r.eb.toFixed(1)}%</td><td>${r.et.toFixed(1)}%</td></tr>`).join("");};
-bar.addEventListener("click",e=>{const b=e.target.closest(".cs-iv-btn");if(!b)return;bar.querySelectorAll(".cs-iv-btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");render(+b.dataset.iv);});
+bar.addEventListener("click",e=>{const b=e.target.closest(".cs-iv-btn");if(!b)return;bar.querySelectorAll(".cs-iv-btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");render(+b.dataset.iv,b.dataset.kind||"");});
 })()</script>"""
     return (
         f'<section class="sec" id="delta-sheet">'
-        f'<div class="cs-head"><h2>DELTA &amp; PROBABILITY CHEAT SHEET <span class="pill" id="cs-iv-lbl">30 DTE · 16% IV</span></h2>'
-        f'<span class="cs-badge mut" id="cs-delta-asof">Black-Scholes (r = 0) · as of {E(asof_label)}</span></div>'
+        f'<div class="cs-head"><h2>DELTA &amp; PROBABILITY CHEAT SHEET <span class="pill" id="cs-iv-lbl">{E(initial_label)}</span></h2>'
+        f'<span class="cs-badge mut" id="cs-delta-asof">Black-Scholes (r = 0) · {"as of " + E(asof_label) if asof_label else "fixed baseline"}</span></div>'
         f'<p class="sub">Exact Black-Scholes strike distances, expire-ITM probabilities, and touch probabilities (~2× delta). Switch IV below to recalculate for today’s vol.</p>'
-        f'<div class="cs-iv-bar" id="cs-iv-bar">{"".join(btns)}</div>'
+        f'<div class="cs-iv-bar" id="cs-iv-bar">{"".join(btns)}</div><p class="cs-note" id="cs-iv-default" style="margin:-4px 0 12px">Default: {E(default_label)}</p>'
         f'<h3>30-DAY SINGLE OPTIONS — PUTS &amp; CALLS</h3>'
         f'<div class="ux-tw"><table class="cs-tbl"><thead><tr><th>Delta</th><th>Put Strike Dist</th><th>Put Exp ITM</th><th>Put Touched</th><th>Call Strike Dist</th><th>Call Exp ITM</th><th>Call Touched</th></tr></thead>'
         f'<tbody id="cs-delta-tb">{t1}</tbody></table></div>'
@@ -250,18 +284,44 @@ bar.addEventListener("click",e=>{const b=e.target.closest(".cs-iv-btn");if(!b)re
         f'</section>{js}'
     )
 
+def resolve_delta_iv(v, g):
+    """Choose SPX 30-day IV, otherwise a labeled VIX fallback. Never return an empty IV."""
+    v = v if isinstance(v, dict) else {}
+    g = g if isinstance(g, dict) else {}
+    spx = _valid_iv(g.get("iv30"), 6.0, 150.0)
+    vix = _valid_iv(v.get("current_vix"), 1.0, 150.0)
+    from datetime import datetime
+    def stamp(x):
+        try:
+            return datetime.strptime(str(x or ""), "%Y-%m-%d %H:%M")
+        except Exception:
+            return None
+    gt = stamp(g.get("iv30_as_of_pt") or g.get("as_of_pt"))
+    vt = stamp(v.get("as_of_pt"))
+    # If the saved chain is substantially older than the daily VIX close, use the newer VIX.
+    if spx and vix:
+        last = str(v.get("last_date") or "")
+        if gt and last and (datetime.strptime(last, "%Y-%m-%d").date() - gt.date()).days >= 2:
+            spx = None
+    if spx:
+        label = _dated_asof(g.get("iv30_as_of_pt") or g.get("as_of_pt"))
+        return spx, vix, label or "recorded snapshot"
+    if vix:
+        close = v.get("last_date_label")
+        return None, vix, (f"{close} close" if close else (_dated_asof(v.get("as_of_pt")) or "recorded snapshot"))
+    return None, None, ""
+
+
 def patch_study(study_path=STUDY_PLAIN):
     v = json.loads(VIX_JSON.read_text(encoding="utf-8"))
-    spx_iv30 = None
+    g = {}
     if GEX_JSON.exists():
         try:
             g = json.loads(GEX_JSON.read_text(encoding="utf-8"))
-            iv = g.get("iv30")
-            if isinstance(iv, (int, float)) and 6.0 <= iv <= 150.0:
-                spx_iv30 = float(iv)
         except Exception:
-            pass
-    block = MARK_S + CS_CSS + render_vix_section(v) + render_delta_section(v.get("current_vix"), spx_iv30, _asof_pt(v)) + MARK_E
+            g = {}
+    spx_iv30, today_vix, delta_asof = resolve_delta_iv(v, g)
+    block = MARK_S + CS_CSS + render_vix_section(v) + render_delta_section(today_vix, spx_iv30, delta_asof) + MARK_E
     s = Path(study_path).read_text(encoding="utf-8")
     # Ensure TOC has links for #vix-sheet and #delta-sheet
     if 'href="#vix-sheet"' not in s:

@@ -89,6 +89,98 @@ def fm(v):
     return f"{s}${a:.0f}"
 
 
+def derive_spx_iv30(rows, S, today, now):
+    """Return (30-day ATM IV in percent, method), interpolating total variance between expiries.
+    Uses reported IV when usable; otherwise inverts the prices in the same fetched chain."""
+    def num(x):
+        try:
+            x = float(x)
+            return x if math.isfinite(x) else None
+        except (TypeError, ValueError):
+            return None
+    def med(xs):
+        xs = sorted(xs); n = len(xs)
+        return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+    def ncdf(x):
+        return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+    S = num(S)
+    if not S or S <= 0:
+        return None, None
+    expiries = {}
+    for r in rows:
+        dte = (r["ex"] - today).days
+        K = num(r.get("K"))
+        if 7 <= dte <= 60 and K and K > 0 and abs(K - S) <= 0.012 * S:
+            expiries.setdefault(r["ex"], []).append(r)
+
+    def implied(px, K, T, cp):
+        intrinsic = max(0.0, S - K if cp == "C" else K - S)
+        if px is None or px <= intrinsic + 0.05:
+            return None
+        def value(sig):
+            d1 = (math.log(S / K) + 0.5 * sig * sig * T) / (sig * math.sqrt(T))
+            d2 = d1 - sig * math.sqrt(T)
+            return S * ncdf(d1) - K * ncdf(d2) if cp == "C" else K * ncdf(-d2) - S * ncdf(-d1)
+        lo, hi = 0.06, 1.50
+        if px < value(lo) or px > value(hi):
+            return None
+        for _ in range(32):
+            m = (lo + hi) / 2
+            if value(m) > px: hi = m
+            else: lo = m
+        return (lo + hi) / 2
+
+    points = []
+    for ex in sorted(expiries):
+        rr = expiries[ex]
+        close = datetime.combine(ex, datetime.min.time(), ET).replace(hour=16)
+        days = (close - now).total_seconds() / 86400
+        if days <= 0:
+            continue
+        # Focus on the three strikes nearest spot on each side (or the six nearest overall).
+        strikes = sorted({float(r["K"]) for r in rr}, key=lambda k: (abs(k - S), k))[:6]
+        rr = [r for r in rr if float(r["K"]) in strikes]
+        reported = [num(r.get("iv")) for r in rr]
+        reported = [v for v in reported if v is not None and 0.06 <= v <= 1.50]
+        vals, method = reported, "reported"
+        if len(vals) < 2:
+            vals, method = [], "prices"
+            for r in rr:
+                bid, ask = num(r.get("bid")), num(r.get("ask"))
+                if bid and ask and bid > 0 and ask >= bid:
+                    px = (bid + ask) / 2
+                else:
+                    px = num(r.get("last"))
+                    if px is None or px <= 0:
+                        px = num(r.get("mid")) if "bid" not in r else None
+                iv = implied(px, float(r["K"]), days / 365.0, r["cp"])
+                if iv is not None:
+                    vals.append(iv)
+        if len(vals) >= 2:
+            points.append({"days": days, "iv": med(vals), "method": method})
+
+    below = [p for p in points if p["days"] <= 30]
+    above = [p for p in points if p["days"] >= 30]
+    # Evaluate nearest useful expiries only; if a wide gap exists, let the caller fall back.
+    if below and above:
+        a, b = below[-1], above[0]
+        if a["days"] < 15 or b["days"] > 50:
+            return None, None
+        if b["days"] == a["days"]:
+            iv = a["iv"]
+        else:
+            w = (30 - a["days"]) / (b["days"] - a["days"])
+            variance = a["iv"] ** 2 * a["days"] * (1 - w) + b["iv"] ** 2 * b["days"] * w
+            iv = math.sqrt(variance / 30)
+        method = "prices" if "prices" in (a["method"], b["method"]) else "reported"
+        return round(iv * 100, 2), method
+    if points:
+        p0 = min(points, key=lambda p: abs(p["days"] - 30))
+        if abs(p0["days"] - 30) <= 2:
+            return round(p0["iv"] * 100, 2), p0["method"]
+    return None, None
+
+
 def build_spx_0dte(rows, S, e0, today, now, all_flip, spx_basis=None):
     """Build detailed SPX 0DTE (or next-session expiry after close) payload for the Gamma Map 0DTE panel."""
     R = [r for r in rows if r["ex"] == e0 and r["oi"] > 0]
@@ -159,12 +251,11 @@ def build_spx_0dte(rows, S, e0, today, now, all_flip, spx_basis=None):
         for k in ks
     ]
 
-    # Estimate SPX ~30-day ATM IV from rows near 20-40 DTE
-    iv30 = None
-    cands_30 = [r for r in rows if 18 <= (r["ex"] - today).days <= 45 and 0.06 <= r["iv"] <= 1.50 and abs(r["K"] - S) <= 0.015 * S]
-    if cands_30:
-        ivs = sorted(r["iv"] for r in cands_30)
-        iv30 = round(ivs[len(ivs) // 2] * 100.0, 2)
+    iv30, iv30_method = None, None
+    try:
+        iv30, iv30_method = derive_spx_iv30(rows, S, today, now)
+    except Exception:
+        pass  # Study falls back to a clearly labeled VIX-implied value
 
     def lvl(k, g=None, soft=False):
         if k is None:
@@ -189,6 +280,7 @@ def build_spx_0dte(rows, S, e0, today, now, all_flip, spx_basis=None):
         "net_gex_fmt": fm(net),
         "regime": "POS" if net >= 0 else "NEG",
         "iv30": iv30,
+        "iv30_method": iv30_method,
         "levels": {
             "call_wall": lvl(cw[0], cw[1]),
             "call_2nd": lvl(cw2[0], cw2[1]),
@@ -213,7 +305,7 @@ def compute(t, now):
         if t == "SPX" and m.group(1) == "SPX" and ex.weekday() == 4: pass  # AM-settled monthly; kept (same strikes)
         rows.append(dict(ex=ex, cp=m.group(3), K=int(m.group(4)) / 1000, oi=float(o.get("open_interest") or 0), g=float(o.get("gamma") or 0),
                          iv=float(o.get("iv") or 0), vol=float(o.get("volume") or 0), dl=float(o.get("delta") or 0), vg=float(o.get("vega") or 0),
-                         mid=((o.get("bid") or 0) + (o.get("ask") or 0)) / 2 or float(o.get("last_trade_price") or 0), ch=float(o.get("change") or 0)))
+                         mid=((o.get("bid") or 0) + (o.get("ask") or 0)) / 2 or float(o.get("last_trade_price") or 0), ch=float(o.get("change") or 0), bid=float(o.get("bid") or 0), ask=float(o.get("ask") or 0), last=float(o.get("last_trade_price") or 0)))
     exps = sorted({r["ex"] for r in rows}); e0 = exps[0]; mon = next_monthly(today)
     fri = today + timedelta((4 - today.weekday()) % 7)
     near = [x for x in exps if x <= max(mon, fri)]
