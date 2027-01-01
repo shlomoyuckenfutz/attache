@@ -236,6 +236,7 @@ button.part[disabled]{opacity:.45;cursor:not-allowed;border:1px dashed #555;back
 .ovr-row.dry{opacity:.7}
 
 #p-ovr{grid-column:span 6}
-@media (max-width:900px){#p-ovr{grid-column:span 12}}
+@media (max-width:1100px){#p-ovr{grid-column:span 12}}
+@media (max-width:720px){#p-ovr{grid-column:auto}}
 
 button.part[disabled]{opacity:.68;color:#c9d3e6;border-color:#66708a}
