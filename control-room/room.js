@@ -612,9 +612,37 @@
   }
   function posQty(p) { var q = p.remaining_qty != null ? p.remaining_qty : p.qty; return Number(q) || 0; }
   function canFlatten(p) { return p.kind !== 'option'; }
-  function partialButtons(scope, key) {
-    return [['0.25', '1/4 OUT'], ['0.5', '1/2 OUT'], ['0.75', '3/4 OUT']].map(function (f) {
-      return '<button type="button" class="part" disabled title="Partial closes coming" data-part="' + f[0] + '">' + f[1] + '</button>';
+  var FRACS = [['0.25', '¼ OUT'], ['0.5', '½ OUT'], ['0.75', '¾ OUT']];
+  function partQty(q, f) { q = Number(q) || 0; return q > 0 ? Math.floor(q * Number(f)) : 0; }
+  function partOk(q, f) { var n = partQty(q, f); return n > 0 && n < Math.abs(Number(q) || 0); }
+  function fracName(f) { return Number(f) === 0.25 ? '¼' : Number(f) === 0.5 ? '½' : '¾'; }
+  function partialBusy(id) { return !!(state.partialBusy && state.partialBusy[id]); }
+  function partTip(rows, f) {
+    if (rows.length === 1) {
+      var q = posQty(rows[0]), n = partQty(q, f);
+      if (partialBusy(rows[0].id)) return 'close ' + n + ' of ' + q + ' · close in progress or pending';
+      if (n <= 0) return fracName(f) + ' of ' + q + ' rounds down to 0 contracts · close 0 of ' + q;
+      if (n >= q) return fracName(f) + ' of ' + q + ' = ' + n + ' contracts · use Flatten';
+      return fracName(f) + ' of ' + q + ' contracts: close ' + n + ' of ' + q + ' · ' + (q - n) + ' left';
+    }
+    var total = 0, all = 0;
+    var lines = rows.map(function (p) {
+      var q = posQty(p), n = partQty(q, f); all += q;
+      if (partOk(q, f) && !partialBusy(p.id)) { total += n; return posName(p) + ': close ' + n + ' of ' + q; }
+      return posName(p) + ': close 0 of ' + q + ' (skipped)';
+    });
+    return fracName(f) + ' of each position: close ' + total + ' of ' + all + '\n' + lines.join('\n');
+  }
+  function partialButtons(scope, key, rows) {
+    if (!state.owner) return '';
+    return FRACS.map(function (f) {
+      var active = rows.filter(function (p) { return partOk(posQty(p), f[0]) && !partialBusy(p.id); });
+      var n = active.reduce(function (a, p) { return a + partQty(posQty(p), f[0]); }, 0);
+      var shown = rows.length === 1 ? partQty(posQty(rows[0]), f[0]) : n;
+      var tip = partTip(rows, f[0]);
+      var dis = !active.length;
+      return '<span class="part-wrap" title="' + esc(tip) + '"><button type="button" class="part" data-part="' + f[0] + '" data-part-scope="' + scope + '" data-part-key="' + esc(key) + '"' +
+        (dis ? ' disabled' : '') + ' title="' + esc(tip) + '" aria-label="' + esc(f[1] + ' · ' + tip) + '">' + f[1] + ' <b>' + shown + '</b></button></span>';
     }).join('');
   }
   function groupedPositions(rows) {
@@ -628,9 +656,9 @@
       var closable = g.rows.filter(canFlatten);
       var qty = g.rows.reduce(function (a, p) { return a + posQty(p); }, 0);
       var html = '<section class="pgroup"><div class="pgroup-head"><b>' + esc(g.name) + '</b><span class="muted">' + g.rows.length + ' position' + (g.rows.length === 1 ? '' : 's') + ' · ' + qty + ' contracts</span></div>';
-      if (closable.length) {
-        html += '<div class="pgroup-acts"><button type="button" class="danger" data-fclose="' + esc(g.name) + '">FLATTEN ' + esc(g.name.toUpperCase()) + '</button>' +
-          (qty >= 2 ? partialButtons('group', g.name) : '') + '</div>' + (qty >= 2 ? '<div class="muted partial-note">Partial closes coming</div>' : '');
+      if (closable.length || qty >= 2) {
+        html += '<div class="pgroup-acts">' + (closable.length ? '<button type="button" class="danger" data-fclose="' + esc(g.name) + '">FLATTEN ' + esc(g.name.toUpperCase()) + '</button>' : '') +
+          (qty >= 2 ? partialButtons('group', g.name, g.rows) : '') + '</div>';
       }
       html += g.rows.map(function (p) {
         var pnl = livePnl(p);
@@ -646,8 +674,8 @@
         var q = posQty(p);
         var res = state.flatResults && state.flatResults[p.id];
         var acts = canFlatten(p)
-          ? '<div class="pos-acts"><button type="button" class="hold" data-fclose-one="' + esc(p.id) + '"><span>FLATTEN</span></button>' + (q >= 2 ? partialButtons('one', p.id) : '') + '</div>'
-          : '<div class="muted">Indicator option · close it from its own controls</div>';
+          ? '<div class="pos-acts"><button type="button" class="hold" data-fclose-one="' + esc(p.id) + '"><span>FLATTEN</span></button>' + (q >= 2 ? partialButtons('one', p.id, [p]) : '') + '</div>'
+          : (q >= 2 ? '<div class="pos-acts">' + partialButtons('one', p.id, [p]) + '</div>' : '<div class="muted">Indicator option · close it from its own controls</div>');
         return '<article class="pos' + (lock ? ' lock' : '') + '"><div class="row"><b>' + esc(posName(p)) + '</b><span>' + esc(p.setup_type ? nice(p.setup_type) : '') + '</span><span>' + esc(p.direction || '') + ' x' + esc(q) + '</span></div>' +
           '<div class="row"><span class="' + (pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : '') + '">P/L ' + usd(pnl) +
           '</span><span>R ' + esc(fmtR(p.r_multiple)) + '</span><span>Opened ' + esc(opened ? ptStamp(opened) : '—') + '</span></div>' +
@@ -668,13 +696,38 @@
     if (r.reason === 'unsupported_kind') return { cls: 'warn', text: "Didn't close: indicator options aren't supported here" };
     return { cls: 'bad', text: "Didn't close: " + nice(r.reason || 'unknown') };
   }
-  function openFlatConfirm(ids, label) {
+  function openFlatConfirm(ids, label, fraction, scope) {
+    if (state.flatPending && state.flatPending.busy) return;
     var rows = ((state.ops && state.ops.positions) || []).filter(function (p) { return ids.indexOf(p.id) >= 0; });
     if (!rows.length) return;
-    state.flatPending = { ids: rows.map(function (p) { return p.id; }), idem: rid(), busy: false };
+    var partial = fraction != null;
+    var items = [], skipped = [];
+    if (partial) {
+      if (!state.owner) return;
+      rows.forEach(function (p) {
+        var q = posQty(p);
+        if (partOk(q, fraction) && !partialBusy(p.id)) items.push({ id: p.id, qty: partQty(q, fraction), before: q, idem: rid(), snap: Object.assign({}, p), contract: p.contract || '' });
+        else skipped.push(p);
+      });
+      if (!items.length) return;
+      rows = rows.filter(function (p) { return items.some(function (i) { return i.id === p.id; }); });
+    }
+    clearTimeout(state.flatCloseTimer);
+    state.flatPending = { ids: rows.map(function (p) { return p.id; }), idem: rid(), busy: false, partial: partial, fraction: fraction, scope: scope || 'single', items: items };
     var copy = $('#confirm-copy');
-    copy.innerHTML = '<b>Flatten ' + esc(label) + '?</b><div>' + rows.length + ' position' + (rows.length === 1 ? '' : 's') + ' will close:</div><ul class="flat-list">' +
-      rows.map(function (p) { return '<li>' + esc(posName(p)) + ': close ' + posQty(p) + ' of ' + posQty(p) + '</li>'; }).join('') + '</ul><div class="muted">Auto-cancels in <span id="flat-count">5</span>s.</div>';
+    var go = $('#confirm-go span');
+    if (partial) {
+      var total = items.reduce(function (a, i) { return a + i.qty; }, 0), all = items.reduce(function (a, i) { return a + i.before; }, 0);
+      copy.innerHTML = '<b>Trim ' + esc(label) + ': close ' + total + ' of ' + all + '?</b><ul class="flat-list">' +
+        items.map(function (i) { return '<li>' + esc(posName(i.snap)) + ': close ' + i.qty + ' of ' + i.before + ' · ' + (i.before - i.qty) + ' left</li>'; }).join('') +
+        skipped.map(function (p) { return '<li class="muted">' + esc(posName(p)) + ': close 0 of ' + posQty(p) + ' · skipped</li>'; }).join('') +
+        '</ul><div class="muted">Auto-cancels in <span id="flat-count">5</span>s.</div>';
+      if (go) go.textContent = 'CONFIRM · close ' + total + ' of ' + all;
+    } else {
+      if (go) go.textContent = 'CONFIRM';
+      copy.innerHTML = '<b>Flatten ' + esc(label) + '?</b><div>' + rows.length + ' position' + (rows.length === 1 ? '' : 's') + ' will close:</div><ul class="flat-list">' +
+        rows.map(function (p) { return '<li>' + esc(posName(p)) + ': close ' + posQty(p) + ' of ' + posQty(p) + '</li>'; }).join('') + '</ul><div class="muted">Auto-cancels in <span id="flat-count">5</span>s.</div>';
+    }
     $('#confirm-word').style.display = 'none';
     $('#confirm-result').textContent = '';
     $('#confirm').classList.add('on');
@@ -688,10 +741,140 @@
     state.flatPending = null;
     $('#confirm').classList.remove('on');
     $('#confirm-word').style.display = '';
+    var go = $('#confirm-go span'); if (go) go.textContent = 'CONFIRM';
+  }
+  function partialResponse(r, id) {
+    var j = (r && r.j) || {};
+    var arr = Array.isArray(j.results) ? j.results : [];
+    var found = arr.filter(function (x) { return x.trade_id === id; })[0];
+    var x = found ? Object.assign({}, found) : { ok: false, reason: j.reason || ((r.status >= 500) ? 'trades service unavailable' : 'unknown') };
+    ['qty_closed', 'remaining_qty', 'close_reason'].forEach(function (k) { if (x[k] == null && j[k] != null) x[k] = j[k]; });
+    if (j.dry_run === true) x.dry_run = true;
+    if (x.pending || x.reason === 'fill_pending' || x.reason === 'exit_pending' || (r.status === 202 && !(x.ok && Number(x.qty_closed) > 0))) {
+      x.ok = false; x.pending = true; x.qty_closed = 0;
+    } else if (r.status >= 400 && x.ok) {
+      x.ok = false; x.reason = j.reason || x.reason || 'unknown';
+    }
+    x.trade_id = id;
+    return x;
+  }
+  function partialText(x, item, dry) {
+    if (x.pending) return { cls: 'warn', text: 'Pending · close ' + item.qty + ' of ' + item.before + ' · ' + ptStamp(Date.now()) };
+    if (x.ok) {
+      var price = x.fill_price != null ? x.fill_price : x.mark;
+      return { cls: 'ok', text: (dry || x.dry_run ? 'Dry run · would close ' : 'Closed ') + x.qty_closed + ' of ' + item.before +
+        (price != null ? ' @ ' + price : '') + ' · ' + x.remaining_qty + (dry || x.dry_run ? ' would remain' : ' left') + ' · ' + ptStamp(Date.now()) };
+    }
+    if (x.reason === 'qty_exceeds_remaining') return { cls: 'bad', text: "Didn't close: " + item.qty + ' requested' + (x.remaining_qty != null ? ' · ' + x.remaining_qty + ' remaining' : '') };
+    if (x.reason === 'linked_option_position') return { cls: 'warn', text: "Didn't close: trim the linked broker option instead" };
+    if (x.reason === 'position_changed') return { cls: 'warn', text: "Didn't close: position size changed · check it and try again" };
+    return flatResultText(x);
+  }
+  function applyPartialSize(id, before, left) {
+    state.partialSizes = state.partialSizes || {};
+    state.partialSizes[id] = { before: Number(before), left: Number(left), at: Date.now() };
+    ((state.ops && state.ops.positions) || []).forEach(function (p) { if (p.id === id) p.remaining_qty = Number(left); });
+  }
+  function keepPartialSizes(ops) {
+    (ops.positions || []).forEach(function (p) {
+      var q = posQty(p);
+      var s = state.partialSizes && state.partialSizes[p.id];
+      if (s) {
+        if (Date.now() - s.at < 30000 && q === s.before && q !== s.left) p.remaining_qty = s.left;
+        else delete state.partialSizes[p.id];
+      }
+      var pend = state.partialPending && state.partialPending[p.id];
+      if (pend && (posQty(p) !== pend.before || (!p.pending_exit_order_id && Date.now() - pend.at > 120000))) {
+        delete state.partialPending[p.id];
+        if (state.partialBusy) delete state.partialBusy[p.id];
+        if (posQty(p) !== pend.before && state.flatResults) state.flatResults[p.id] = { cls: 'ok', text: 'Partial close filled · ' + posQty(p) + ' left' };
+      }
+    });
+  }
+  function sendPartialConfirm(fp) {
+    var dry = overrideDry();
+    var out = [];
+    var touched = {};
+    state.partialBusy = state.partialBusy || {};
+    fp.items.forEach(function (i) { state.partialBusy[i.id] = true; });
+    function request(id, qty, idem) {
+      // A partial request must always carry a quantity; without one the server closes everything.
+      if (!Number.isInteger(qty) || qty <= 0) return Promise.resolve({ trade_id: id, ok: false, reason: 'invalid_qty' });
+      return post('/owner/ops/flatten', { t: session(), idem: idem, dry_run: dry, trade_ids: [id], qty: qty }, 20000)
+        .then(function (r) { return partialResponse(r, id); }, function () { return { trade_id: id, ok: false, reason: 'no answer from the gate', unknown: true }; });
+    }
+    // Broker options first, so a mirrored ledger row in the same group is not trimmed twice.
+    var order = fp.items.slice().sort(function (a, b) { return (/^ao_/.test(b.id) ? 1 : 0) - (/^ao_/.test(a.id) ? 1 : 0); });
+    var chain = Promise.resolve();
+    order.forEach(function (i) {
+      chain = chain.then(function () {
+        var cur = ((state.ops && state.ops.positions) || []).filter(function (p) { return p.id === i.id; })[0];
+        if (!cur || posQty(cur) !== i.before) return { trade_id: i.id, ok: false, reason: 'position_changed' };
+        touched[i.id] = true;
+        return request(i.id, i.qty, i.idem).then(function (x) {
+          if (x.reason !== 'linked_option_position') return x;
+          var matches = ((state.ops && state.ops.positions) || []).filter(function (p) {
+            return /^ao_/.test(String(p.id)) && i.contract && String(p.contract || '').toUpperCase() === String(i.contract).toUpperCase();
+          });
+          if (matches.length !== 1) return x;
+          var ao = matches[0], aid = ao.id;
+          var mirrors = ((state.ops && state.ops.positions) || []).filter(function (p) {
+            return /^pt_/.test(String(p.id)) && p.kind === 'option' && String(p.contract || '').toUpperCase() === String(i.contract).toUpperCase();
+          });
+          if (touched[aid]) { i.skipped = true; return { trade_id: aid, ok: false, reason: 'linked_option_position', duplicate: true }; }
+          if (mirrors.length !== 1 || posQty(ao) !== i.before || !partOk(posQty(ao), fp.fraction) || partQty(posQty(ao), fp.fraction) !== i.qty) return x;
+          if (state.partialBusy[aid] || (state.partialPending && state.partialPending[aid])) return x;
+          touched[aid] = true; i.sent = aid; i.snapTarget = Object.assign({}, ao);
+          return request(aid, i.qty, rid());
+        });
+      }).then(function (x) {
+        var target = i.sent || i.id;
+        var filled = x.ok && !dry && !x.dry_run && !x.pending && Number(x.qty_closed) > 0 && x.remaining_qty != null;
+        x.filled_partial = !!filled;
+        delete state.partialBusy[i.id];
+        if (filled) applyPartialSize(target, i.before, x.remaining_qty);
+        else if (x.reason === 'qty_exceeds_remaining' && x.remaining_qty != null) applyPartialSize(target, posQty(((state.ops && state.ops.positions) || []).filter(function (p) { return p.id === target; })[0] || i.snap), x.remaining_qty);
+        if (x.pending) {
+          state.partialPending = state.partialPending || {};
+          state.partialPending[target] = { before: i.before, at: Date.now() };
+          state.partialBusy[target] = true;
+        }
+        state.flatResults = state.flatResults || {};
+        var txt = x.duplicate ? { cls: '', text: 'Skipped · linked broker option handled in this group' } : partialText(x, i, dry);
+        state.flatResults[target] = txt;
+        if (target !== i.id) state.flatResults[i.id] = { cls: txt.cls, text: 'Linked broker option · ' + txt.text };
+        out.push({ item: i, result: x });
+      });
+    });
+    chain.then(function () {
+      var logged = out.filter(function (o) { return !o.item.skipped; });
+      logOverrides(logged.map(function (o) { return o.item.id; }), fp.scope, dry,
+        logged.map(function (o) { var c = Object.assign({}, o.result); c.trade_id = o.item.id; return c; }), 'control_room',
+        { fraction: Number(fp.fraction), items: fp.items });
+      if (!logged.length) showReasonRow();
+      var okN = out.filter(function (o) { return o.result.ok && !o.result.pending; }).length;
+      var penN = out.filter(function (o) { return o.result.pending; }).length;
+      $('#confirm-result').textContent = (dry ? 'Dry run · ' : '') + okN + ' of ' + fp.items.length + ' confirmed' + (penN ? ' · ' + penN + ' pending' : '') + '. Results are on each position.';
+      state.flatPending = null;
+      paintPositions();
+      state.flatCloseTimer = setTimeout(function () {
+        if (state.flatPending) return;
+        $('#confirm').classList.remove('on'); $('#confirm-word').style.display = '';
+        var go = $('#confirm-go span'); if (go) go.textContent = 'CONFIRM';
+      }, 1800);
+      pullOps();
+    });
   }
   function sendFlatConfirm() {
     var fp = state.flatPending;
     if (!fp || fp.busy) return;
+    if (fp.partial) {
+      fp.busy = true;
+      clearTimeout(state.flatTimer); clearInterval(state.flatTick);
+      $('#confirm-result').textContent = 'Working…';
+      sendPartialConfirm(fp);
+      return;
+    }
     fp.busy = true;
     clearTimeout(state.flatTimer); clearInterval(state.flatTick);
     $('#confirm-result').textContent = 'Working…';
@@ -733,11 +916,12 @@
     } catch (e) {}
     return ctx;
   }
-  function logOverrides(ids, scope, dry, results, source) {
+  function logOverrides(ids, scope, dry, results, source, partial) {
     var rows = (state.ops && state.ops.positions) || [];
     state.overrideIds = [];
     ids.forEach(function (id) {
-      var p = rows.filter(function (x) { return x.id === id; })[0] || { id: id };
+      var pi = partial ? partial.items.filter(function (i) { return i.id === id; })[0] : null;
+      var p = pi ? pi.snap : (rows.filter(function (x) { return x.id === id; })[0] || { id: id });
       var one = (results || []).filter(function (x) { return x.trade_id === id; })[0] || null;
       var opened = p.opened_ts_utc ? Date.parse(p.opened_ts_utc) : NaN;
       var entry = Number(p.entry_price), mark = Number(markOf(p));
@@ -746,7 +930,7 @@
       var eid = rid2();
       state.overrideIds.push(eid);
       var ctx = overrideContext(p);
-      post('/owner/overrides', { t: session(), event: {
+      var event = {
         id: eid, dry_run: !!dry || !!(one && one.dry_run), source: source, action: 'flatten', scope: scope,
         position_id: id, instrument: p.instrument || null, side: p.direction || null, fraction: 1,
         qty_before: posQty(p), qty_after: one && one.ok && !dry ? 0 : posQty(p),
@@ -757,7 +941,21 @@
         stop_price: p.stop_price == null ? null : p.stop_price, target_price: p.target_price == null ? null : p.target_price,
         profit_lock_step: p.profit_lock_step == null ? null : p.profit_lock_step, setup_type: p.setup_type || null,
         vix: ctx.vix, levels: ctx.levels || null, result: one ? (one.ok ? 'ok' : (one.reason || 'failed')) : 'unknown'
-      } }, 8000).catch(function () {});
+      };
+      if (pi) {
+        var filled = !!(one && one.filled_partial);
+        var closed = filled ? Number(one.qty_closed) : 0;
+        var left = filled ? Number(one.remaining_qty) : (one && one.reason === 'qty_exceeds_remaining' && one.remaining_qty != null ? Number(one.remaining_qty) : pi.before);
+        Object.assign(event, {
+          action: 'trim', fraction: partial.fraction, qty_before: pi.before, qty_after: left,
+          requested_qty: pi.qty, qty_closed: closed, remaining: left, remaining_qty: left,
+          close_reason: one && one.close_reason ? one.close_reason : null,
+          sent_position_id: pi.sent || id,
+          result: !one ? 'unknown' : one.pending ? 'pending' : one.ok ? ((dry || one.dry_run) ? 'dry_run' : 'ok') : (one.reason || 'failed')
+        });
+        if (one && (dry || one.dry_run) && one.ok) { event.proposed_qty_closed = Number(one.qty_closed); event.proposed_remaining = Number(one.remaining_qty); }
+      }
+      post('/owner/overrides', { t: session(), event: event }, 8000).catch(function () {});
     });
     showReasonRow();
   }
@@ -834,6 +1032,19 @@
         var id = b.getAttribute('data-fclose-one');
         var p = ((state.ops && state.ops.positions) || []).filter(function (x) { return x.id === id; })[0];
         openFlatConfirm([id], p ? posName(p) : 'position');
+      };
+    });
+    box.querySelectorAll('[data-part-scope]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.disabled || !state.owner) return;
+        var f = Number(b.getAttribute('data-part')), key = b.getAttribute('data-part-key');
+        var rows = (state.ops && state.ops.positions) || [];
+        if (b.getAttribute('data-part-scope') === 'group') {
+          openFlatConfirm(rows.filter(function (p) { return posGroup(p) === key; }).map(function (p) { return p.id; }), key, f, 'group');
+        } else {
+          var p = rows.filter(function (x) { return x.id === key; })[0];
+          if (p) openFlatConfirm([key], posName(p), f, 'single');
+        }
       };
     });
     box.querySelectorAll('[data-flat]').forEach(function (btn) {
@@ -1691,6 +1902,7 @@
   function stopLoop() { if (state.raf) cancelAnimationFrame(state.raf); state.raf = 0; }
 
   function ingestOps(ops) {
+    keepPartialSizes(ops);
     state.ops = ops;
     var incoming = (ops.events || []).map(function (ev, i) {
       return {

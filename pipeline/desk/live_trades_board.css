@@ -234,3 +234,10 @@
 
 /* AB-76: disabled partial trims stay readable */
 .flat-b.flat-part[disabled]{opacity:.68;color:#cfcfcf;border-color:#666;cursor:not-allowed;border-style:dashed}
+
+.flat-part-wrap{display:inline-flex;vertical-align:middle}
+.flat-b.flat-part:not([disabled]){color:#e5ecff;border:1px solid #526b91;background:#111a2b;opacity:1}
+.flat-b.flat-part:not([disabled]):hover{background:#1c2b45;border-color:#8fa9d2}
+.flat-b.flat-part b{color:#ffcc66;margin-left:3px}
+.flat-group-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+#flat-group-row .flat-gc{width:100%;box-sizing:border-box}

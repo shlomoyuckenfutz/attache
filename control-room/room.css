@@ -240,3 +240,10 @@ button.part[disabled]{opacity:.45;cursor:not-allowed;border:1px dashed #555;back
 @media (max-width:720px){#p-ovr{grid-column:auto}}
 
 button.part[disabled]{opacity:.68;color:#c9d3e6;border-color:#66708a}
+
+.part-wrap{display:inline-flex}
+.pgroup-acts button.part:not([disabled]),.pos-acts button.part:not([disabled]){background:#14213a;color:#e8f0ff;border:1px solid #4d6a99;opacity:1}
+.pgroup-acts button.part:not([disabled]):hover,.pos-acts button.part:not([disabled]):hover{background:#20345a;border-color:#8fb0e0}
+button.part b{font-weight:700;color:#ffd479;margin-left:3px}
+button.part:focus-visible{outline:2px solid #8fb0e0;outline-offset:2px}
+#confirm .hold span{white-space:normal}

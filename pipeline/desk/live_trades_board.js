@@ -410,7 +410,7 @@ function optOpenTable(rows){
    +'</tr></thead><tbody>';
   rows.forEach(function(t){
     var sd=sideOf(t), u=num(t.current_price)===null?null:num(t.unrealized_usd), p=oUnrlPct(t), rz=num(t.realized_pnl_usd);
-    h+='<tr'+calloutAttr(t)+'><td class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</td><td class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</td><td class="r">'+esc(oQtyTxt(t,false))+'</td>'
+    h+='<tr'+ltOptionAttr(t)+'><td class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</td><td class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</td><td class="r">'+esc(oQtyTxt(t,false))+'</td>'
      +'<td class="r">'+px(t.entry_price)+'</td><td class="r">'+(num(t.current_price)===null?'<span class="mut">—</span>':px(t.current_price))+'</td>'
      +'<td class="r '+cls(u)+'">'+usd(u,true)+'</td><td class="r '+cls(p)+'">'+pctTxt(p)+'</td>'
      +'<td class="r '+cls(rz)+'">'+(rz===null||rz===0?'<span class="mut">'+(rz===0?'$0':'—')+'</span>':usd(rz,true))+'</td>'
@@ -423,7 +423,7 @@ function optOpenTable(rows){
 function optOpenCards(rows){
   return '<div class="ltb-cards">'+rows.map(function(t){
     var sd=sideOf(t), u=num(t.current_price)===null?null:num(t.unrealized_usd), p=oUnrlPct(t), rz=num(t.realized_pnl_usd);
-    return '<div class="ltb-card"'+calloutAttr(t)+'><div class="ltb-ch"><span class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(oQtyTxt(t,false))+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+oTags(t)+'</div>'
+    return '<div class="ltb-card"'+ltOptionAttr(t)+'><div class="ltb-ch"><span class="ins" title="'+esc(occRaw(t))+'">'+esc(occLabel(t))+'</span> <span class="'+(sd==='BUY'?'buy':'sell')+'">'+esc(sd)+'</span> <span class="mut">×'+esc(oQtyTxt(t,false))+'</span> '+pill(tfOf(t),'tf')+'<span class="sp"></span>'+oTags(t)+'</div>'
      +'<div class="ltb-cg">'
      +kv('Entry',px(t.entry_price))+kv('Live mark',num(t.current_price)===null?'—':px(t.current_price))
      +kv('Unrl $',usd(u,true),cls(u))+kv('Unrl %',pctTxt(p),cls(p))
@@ -660,7 +660,7 @@ function load(manual){
   var prevSig = state.sig || '', hadData = !!state.data;
   fetchBoard().then(function(d){
     if(!d||d.ok===false||typeof d!=='object') throw 0;
-    prepareCallouts(d); state.data=d; state.failed=false; state.lastOk=Date.now();
+    prepareCallouts(d); if (typeof ltApplySizes === 'function') ltApplySizes(d); state.data=d; state.failed=false; state.lastOk=Date.now();
     state.sig = boardSig(d);
   }).catch(function(){ state.failed=true; }).then(function(){
     state.busy=false;
@@ -2525,20 +2525,57 @@ function flatReason(r){
 function flatHtml(id){
   var s = FLAT.st[id] || { s: 'idle' };
   var b = function(act, label, cls){ return '<button type="button" class="flat-b ' + cls + '" data-flat-act="' + act + '">' + label + '</button>'; };
-  if (s.s === 'confirm') return '<span class="flat-q">Confirm flatten?</span>' + b('yes', 'Yes', 'flat-yes') + b('cancel', 'Cancel', 'flat-no') + partials();
-  if (s.s === 'busy') return '<button type="button" class="flat-b flat-go" disabled>Flattening…</button>';
+  var row = ltPartialRows().filter(function(r){ return r.id === id; })[0];
+  var full = !row || row.kind !== 'option';
+  var start = full ? b('start', 'FLATTEN', 'flat-go') : '';
+  var parts = row ? partials([row], '') : '';
+  var lock = s.s === 'confirm' ? '' : '';
+  if (s.s === 'confirm') {
+    var label = row ? 'Confirm flatten: close ' + row.qty + ' of ' + row.qty + '?' : 'Confirm flatten?';
+    return '<span class="flat-q">' + label + '</span>' + b('yes', 'Yes', 'flat-yes') + b('cancel', 'Cancel', 'flat-no');
+  }
+  if (s.s === 'pconfirm') return '<span class="flat-q">Confirm: close ' + s.item.qty + ' of ' + s.item.before + ' (' + (s.item.before - s.item.qty) + ' left)?</span>' + b('pyes', 'Yes', 'flat-yes') + b('cancel', 'Cancel', 'flat-no');
+  if (s.s === 'busy') return '<button type="button" class="flat-b flat-go" disabled>' + (s.partial ? 'Trimming…' : 'Flattening…') + '</button>';
   if (s.s === 'done') return '<span class="flat-done">' + esc(s.msg) + '</span>';
   if (s.s === 'pending' || s.s === 'conflict') return '<span class="flat-q">' + esc(s.msg) + '</span>';
-  if (s.s === 'dry') return '<span class="flat-done">' + esc(s.msg) + '</span>' + b('start', 'FLATTEN', 'flat-go');
-  if (s.s === 'fail') return b('start', 'FLATTEN', 'flat-go') + partials() + '<span class="flat-fail">' + esc(s.msg) + '</span>';
-  return b('start', 'FLATTEN', 'flat-go') + partials();
+  if (s.s === 'ppending') return '<span class="flat-q">' + esc(s.msg) + '</span>' + partials(row ? [row] : [], '', true);
+  if (s.s === 'dry') return '<span class="flat-done">' + esc(s.msg) + '</span>' + start + parts;
+  if (s.s === 'trimmed') return '<span class="flat-done">' + esc(s.msg) + '</span>' + start + parts;
+  if (s.s === 'fail') return start + parts + '<span class="flat-fail">' + esc(s.msg) + '</span>';
+  return start + parts;
 }
-function partials(){
-  /* Trades 1.6.59 flatten routes close the whole position only, so partial trims are shown disabled. */
-  return '<button type="button" class="flat-b flat-part" disabled title="Partial closes coming">1/4 OUT</button>'
-    + '<button type="button" class="flat-b flat-part" disabled title="Partial closes coming">1/2 OUT</button>'
-    + '<button type="button" class="flat-b flat-part" disabled title="Partial closes coming">3/4 OUT</button>'
-    + '<span class="flat-note">Partial closes coming</span>';
+function ltPartQty(q, f){ q = Number(q) || 0; return q > 0 ? Math.floor(q * Number(f)) : 0; }
+function ltPartOk(q, f){ var n = ltPartQty(q, f); return n > 0 && n < Number(q); }
+function ltFrac(f){ return Number(f) === 0.25 ? '¼' : Number(f) === 0.5 ? '½' : '¾'; }
+function ltPartialBlocked(id){
+  var s = FLAT.st[id] || {};
+  if (s.s === 'busy' || s.s === 'done' || s.s === 'pending' || s.s === 'conflict' || s.s === 'ppending') return true;
+  return LT_GROUP.s === 'busy' && LT_GROUP.ids.indexOf(id) >= 0;
+}
+function partials(rows, group, blocked){
+  if (!FLAT.owner || !rows || !rows.length) return '';
+  return [0.25, 0.5, 0.75].map(function(f){
+    var active = rows.filter(function(r){ return !blocked && ltPartOk(r.qty, f) && !ltPartialBlocked(r.id); });
+    var n = active.reduce(function(a, r){ return a + ltPartQty(r.qty, f); }, 0);
+    var tip;
+    if (rows.length === 1) {
+      var q = rows[0].qty, one = ltPartQty(q, f);
+      if (blocked || ltPartialBlocked(rows[0].id)) tip = 'close ' + one + ' of ' + q + ' · close in progress or pending';
+      else if (one <= 0) tip = ltFrac(f) + ' of ' + q + ' rounds down to 0 contracts · close 0 of ' + q;
+      else if (one >= q) tip = ltFrac(f) + ' of ' + q + ' = ' + one + ' contracts · use Flatten';
+      else tip = ltFrac(f) + ' of ' + q + ' contracts: close ' + one + ' of ' + q + ' · ' + (q - one) + ' left';
+      n = one;
+    } else {
+      var all = rows.reduce(function(a, r){ return a + r.qty; }, 0);
+      tip = ltFrac(f) + ' of each position: close ' + n + ' of ' + all + '\n' + rows.map(function(r){
+        return r.name + ': close ' + (active.indexOf(r) >= 0 ? ltPartQty(r.qty, f) : 0) + ' of ' + r.qty + (active.indexOf(r) >= 0 ? '' : ' (skipped)');
+      }).join('\n');
+    }
+    var attrs = group !== '' ? ' data-flat-group-part="' + esc(group) + '"' : '';
+    return '<span class="flat-part-wrap" title="' + esc(tip) + '"><button type="button" class="flat-b flat-part" data-flat-part="' + f + '"' + attrs +
+      (active.length ? '' : ' disabled') + ' title="' + esc(tip) + '" aria-label="' + esc(ltFrac(f) + ' OUT · ' + tip) + '">' +
+      ltFrac(f) + ' OUT <b>' + n + '</b></button></span>';
+  }).join('');
 }
 function ltDry(){ try { return sessionStorage.getItem('attache.override_dry') === '1'; } catch (e) { return false; } }
 function ltRows(){
@@ -2560,23 +2597,91 @@ function ltRows(){
   });
   return out;
 }
+function ltPartialRows(){
+  var out = ltRows().filter(function(r){ return /^(pt_|ct_|ao_)/.test(r.id); });
+  var d = state.data;
+  if (!d) return out;
+  list(d.options_active_trades).forEach(function(t){
+    var id = t.id != null ? String(t.id) : '';
+    if (!/^ao_/.test(id) || out.some(function(r){ return r.id === id; })) return;
+    /* A callout already shown for the same id must not be duplicated. */
+    var q = num(t.remaining_contracts) !== null ? t.remaining_contracts : t.contracts;
+    var und = String(t.underlying || t.instrument || '').toUpperCase();
+    out.push({ id: id, kind: 'option', group: (!und || /^SPX/.test(und)) ? 'SPX options' : und + ' options',
+      name: String(t.option_symbol || und || id), qty: Number(q) || 0, raw: t });
+  });
+  return out;
+}
+function ltOptionAttr(t){
+  if (t && !t.callout && /^ao_/.test(String(t.id || ''))) return ' data-flat-opt="' + esc(t.id) + '"';
+  return calloutAttr(t);
+}
+var LT_SIZES = Object.create(null);
+function ltApplySizes(d){
+  if (!d) return;
+  /* Use one decision per incoming board so duplicate representations stay consistent. */
+  var copy = Object.assign(Object.create(null), LT_SIZES);
+  Object.keys(copy).forEach(function(id){
+    var s = copy[id], found = [];
+    list(d.active_trades).forEach(function(t){ if (String(t.id) === id) found.push(t); });
+    list(d.options_active_trades).forEach(function(t){ if (String(t.id) === id) found.push(t); });
+    list(d.callout_active_trades).forEach(function(t){ if (String(t.trade_id != null ? t.trade_id : t.id) === id) found.push(t); });
+    var stale = found.length && found.every(function(t){
+      var q = num(t.remaining_contracts) !== null ? num(t.remaining_contracts) : num(t.contracts);
+      return q === s.before;
+    });
+    if (stale && Date.now() - s.at < 600000) found.forEach(function(t){ t.remaining_contracts = s.left; });
+    else delete LT_SIZES[id];
+  });
+  if (typeof FLAT !== 'undefined' && FLAT && FLAT.st) {
+    Object.keys(FLAT.st).forEach(function(id){
+      var s = FLAT.st[id];
+      if (!s || s.s !== 'ppending') return;
+      ['active_trades','options_active_trades','callout_active_trades'].forEach(function(k){
+        list(d[k]).forEach(function(t){
+          var tid = k === 'callout_active_trades' ? String(t.trade_id != null ? t.trade_id : t.id) : String(t.id);
+          var q = num(t.remaining_contracts) !== null ? num(t.remaining_contracts) : num(t.contracts);
+          if (tid === id && q !== null && q !== s.before) FLAT.st[id] = { s: 'trimmed', msg: 'Partial close filled · ' + q + ' left' };
+        });
+      });
+    });
+  }
+}
+function ltSetSize(id, before, left){
+  LT_SIZES[id] = { before: Number(before), left: Number(left), at: Date.now() };
+  var d = state.data; if (!d) return;
+  ['active_trades','options_active_trades','callout_active_trades'].forEach(function(k){
+    list(d[k]).forEach(function(t){
+      var tid = k === 'callout_active_trades' ? String(t.trade_id != null ? t.trade_id : t.id) : String(t.id);
+      if (tid === id) t.remaining_contracts = Number(left);
+    });
+  });
+}
 var LT_GROUP = { s: 'idle', group: null, ids: [], idem: null, results: null, timer: 0 };
 function ltGroupHtml(){
-  var rows = ltRows();
-  if (!rows.length) return '';
-  var groups = [], seen = {};
-  rows.forEach(function(r){ if (!seen[r.group]) { seen[r.group] = []; groups.push(r.group); } seen[r.group].push(r); });
-  var h = '<div class="flat-groups"><span class="flat-gl">FLATTEN GROUP</span>';
+  var rows = ltRows(), prows = ltPartialRows();
+  if (!prows.length && !LT_GROUP.reason && !LT_GROUP.results) return '';
+  var groups = [], seen = Object.create(null);
+  prows.forEach(function(r){ if (!seen[r.group]) { seen[r.group] = []; groups.push(r.group); } seen[r.group].push(r); });
+  var h = '<div class="flat-groups">';
   groups.forEach(function(g){
-    h += '<button type="button" class="flat-b flat-gb" data-flat-group="' + esc(g) + '">FLATTEN ' + esc(g.toUpperCase()) + ' (' + seen[g].length + ')</button>';
+    var full = rows.filter(function(r){ return r.group === g; });
+    h += '<div class="flat-group-line">' + (full.length
+      ? '<button type="button" class="flat-b flat-gb" data-flat-group="' + esc(g) + '">FLATTEN ' + esc(g.toUpperCase()) + ' (' + full.length + ')</button>'
+      : '<span class="flat-gl">' + esc(g.toUpperCase()) + '</span>') + partials(seen[g], g) + '</div>';
   });
-  h += '<button type="button" class="flat-b flat-part" disabled title="Partial closes coming">1/4 OUT</button><button type="button" class="flat-b flat-part" disabled title="Partial closes coming">1/2 OUT</button><button type="button" class="flat-b flat-part" disabled title="Partial closes coming">3/4 OUT</button><span class="flat-note">Partial closes coming</span>';
-  if (LT_GROUP.s === 'confirm') {
+  if (LT_GROUP.s === 'confirm' && LT_GROUP.partial) {
+    var items = LT_GROUP.items, total = items.reduce(function(a, i){ return a + i.qty; }, 0), all = items.reduce(function(a, i){ return a + i.before; }, 0);
+    h += '<div class="flat-gc"><b>Trim ' + esc(LT_GROUP.group) + ': close ' + total + ' of ' + all + '?</b><ul>'
+      + items.map(function(i){ return '<li>' + esc(i.row.name) + ': close ' + i.qty + ' of ' + i.before + ' · ' + (i.before - i.qty) + ' left</li>'; }).join('')
+      + (LT_GROUP.skipped || []).map(function(r){ return '<li>' + esc(r.name) + ': close 0 of ' + r.qty + ' · skipped</li>'; }).join('')
+      + '</ul><span class="flat-note">Auto-cancels in 5s.</span> <button type="button" class="flat-b flat-yes" data-flat-gact="yes">CONFIRM</button> <button type="button" class="flat-b flat-no" data-flat-gact="cancel">CANCEL</button></div>';
+  } else if (LT_GROUP.s === 'confirm') {
     var sel = rows.filter(function(r){ return LT_GROUP.ids.indexOf(r.id) >= 0; });
     h += '<div class="flat-gc"><b>Flatten ' + esc(LT_GROUP.group) + '?</b> ' + sel.length + ' position' + (sel.length === 1 ? '' : 's') + ' will close:<ul>'
       + sel.map(function(r){ return '<li>' + esc(r.name) + ': close ' + r.qty + ' of ' + r.qty + '</li>'; }).join('')
       + '</ul><span class="flat-note">Auto-cancels in 5s.</span> <button type="button" class="flat-b flat-yes" data-flat-gact="yes">CONFIRM</button> <button type="button" class="flat-b flat-no" data-flat-gact="cancel">CANCEL</button></div>';
-  } else if (LT_GROUP.s === 'busy') h += '<div class="flat-gc">Flattening…</div>';
+  } else if (LT_GROUP.s === 'busy') h += '<div class="flat-gc">' + (LT_GROUP.partial ? 'Trimming…' : 'Flattening…') + '</div>';
   if (LT_GROUP.results) h += '<div class="flat-gc">' + LT_GROUP.results.map(function(x){ return '<div>' + esc(x.name) + ': ' + esc(x.text) + '</div>'; }).join('') + '</div>';
   if (LT_GROUP.reason) h += LT_GROUP.reason;
   return h + '</div>';
@@ -2601,12 +2706,12 @@ function ltResultText(r){
   return "Didn't close: " + flatReason(r.reason);
 }
 var LT_OVR_IDS = [];
-function ltLogOverride(row, scope, dry, result){
+function ltLogOverride(row, scope, dry, result, item, fraction){
   var id = flatId();
   LT_OVR_IDS.push(id);
   var t = row && row.raw || {};
   var opened = t.opened_ts_pt ? null : null;
-  flatFetch('/owner/overrides', { t: flatSession(), event: {
+  var event = {
     id: id, dry_run: !!dry || !!(result && result.dry_run), source: 'live_trades', action: 'flatten', scope: scope,
     position_id: row ? row.id : null, instrument: row ? (row.kind === 'callout' ? 'SPX' : (t.instrument || null)) : null,
     side: t.direction || t.side || null, fraction: 1, qty_before: row ? row.qty : null,
@@ -2615,15 +2720,124 @@ function ltLogOverride(row, scope, dry, result){
     unrealized_usd: t.unrealized_usd != null ? t.unrealized_usd : null,
     stop_price: t.stop_price != null ? t.stop_price : null, setup_type: t.setup_type || null,
     result: result ? (result.ok ? 'ok' : (result.reason || 'failed')) : 'unknown'
-  } }, 8000).catch(function(){});
+  };
+  if (item) {
+    var r = result || {}, filled = !!r.filled_partial;
+    var left = filled ? Number(r.remaining_qty) : (r.reason === 'qty_exceeds_remaining' && r.remaining_qty != null ? Number(r.remaining_qty) : item.before);
+    Object.assign(event, {
+      action: 'trim', fraction: Number(fraction), instrument: event.instrument || t.underlying || null,
+      qty_before: item.before, qty_after: left, requested_qty: item.qty,
+      qty_closed: filled ? Number(r.qty_closed) : 0, remaining: left, remaining_qty: left,
+      close_reason: r.close_reason || null, sent_position_id: item.sent || item.id,
+      result: r.pending ? 'pending' : r.ok ? ((dry || r.dry_run) ? 'dry_run' : 'ok') : (r.reason || 'unknown')
+    });
+    if (r.ok && (dry || r.dry_run)) { event.proposed_qty_closed = Number(r.qty_closed); event.proposed_remaining = Number(r.remaining_qty); }
+  }
+  flatFetch('/owner/overrides', { t: flatSession(), event: event }, 8000).catch(function(){});
 }
 function ltReasonRow(){
   var opts = [['hit_level','Hit level'],['momentum_fading','Momentum fading'],['news','News'],['protect_gains','Protect gains'],['gut','Gut'],['other','Other'],['skipped','Skip']];
   LT_GROUP.reason = '<div class="flat-gc flat-reason"><span>Why did you step in? (optional)</span> ' + opts.map(function(o){ return '<button type="button" class="flat-b" data-flat-reason="' + o[0] + '">' + o[1] + '</button>'; }).join(' ')
     + ' <input id="lt-ovr-note" maxlength="280" placeholder="Short note (optional)"></div>';
 }
+function ltMakeItem(r, f){
+  return { id: r.id, before: r.qty, qty: ltPartQty(r.qty, f), idem: flatId(),
+    row: Object.assign({}, r, { raw: Object.assign({}, r.raw) }), contract: String(r.raw.option_symbol || '').toUpperCase() };
+}
+function ltPartialResponse(r, id){
+  var j = (r && r.j) || {}, arr = Array.isArray(j.results) ? j.results : [];
+  var found = arr.filter(function(x){ return x.trade_id === id; })[0];
+  var x = found ? Object.assign({}, found) : { ok: false, reason: j.reason || (r.status === 403 ? 'not_allowed' : r.status === 401 ? 'signin' : r.status >= 500 ? 'timed_out' : 'not_available_yet') };
+  ['qty_closed','remaining_qty','close_reason'].forEach(function(k){ if (x[k] == null && j[k] != null) x[k] = j[k]; });
+  if (j.dry_run === true) x.dry_run = true;
+  if (x.pending || x.reason === 'fill_pending' || x.reason === 'exit_pending' || (r.status === 202 && !(x.ok && Number(x.qty_closed) > 0))) {
+    x.ok = false; x.pending = true; x.qty_closed = 0;
+  } else if (r.status >= 400 && x.ok) {
+    x.ok = false; x.reason = j.reason || x.reason || 'not_available_yet';
+  }
+  x.trade_id = id;
+  return x;
+}
+function ltPartialText(x, i, dry){
+  if (x.pending) return 'Pending · close ' + i.qty + ' of ' + i.before;
+  if (x.ok) {
+    var price = x.fill_price != null ? x.fill_price : x.mark;
+    var isDry = dry || x.dry_run;
+    return (isDry ? 'Dry run · would close ' : 'Closed ') + x.qty_closed + ' of ' + i.before +
+      (price != null ? ' @ ' + px(price) : '') + ' · ' + x.remaining_qty + (isDry ? ' would remain' : ' left');
+  }
+  if (x.reason === 'qty_exceeds_remaining') return "Didn't close: " + i.qty + ' requested' + (x.remaining_qty != null ? ' · ' + x.remaining_qty + ' remaining' : '');
+  if (x.reason === 'linked_option_position') return "Didn't close: trim the linked broker option instead";
+  if (x.reason === 'position_changed') return "Didn't close: position size changed · check it and try again";
+  return ltResultText(x);
+}
+function ltRunPartials(items, f, scope){
+  if (!FLAT.owner || !items.length) return Promise.resolve([]);
+  var dry = ltDry(), out = [], touched = Object.create(null);
+  function current(id){ return ltPartialRows().filter(function(r){ return r.id === id; })[0]; }
+  function request(id, qty, idem){
+    /* Never omit qty on a partial request: the server would close the whole position. */
+    if (!Number.isInteger(qty) || qty <= 0) return Promise.resolve({ ok: false, trade_id: id, reason: 'invalid_qty' });
+    var t = flatSession();
+    if (!t) return Promise.resolve({ ok: false, trade_id: id, reason: 'signin' });
+    return flatFetch('/owner/ops/flatten', { t: t, idem: idem, dry_run: dry, trade_ids: [id], qty: qty }, 20000)
+      .then(function(r){ return ltPartialResponse(r, id); }, function(){ return { ok: false, trade_id: id, reason: 'timed_out' }; });
+  }
+  items.forEach(function(i){ clearTimeout(FLAT.timers[i.id]); FLAT.st[i.id] = { s: 'busy', partial: true }; });
+  var order = items.slice().sort(function(a, b){ return (/^ao_/.test(b.id) ? 1 : 0) - (/^ao_/.test(a.id) ? 1 : 0); });
+  var chain = Promise.resolve();
+  order.forEach(function(i){
+    chain = chain.then(function(){
+      var cur = current(i.id);
+      if (!cur || cur.qty !== i.before) return { ok: false, trade_id: i.id, reason: 'position_changed' };
+      touched[i.id] = true;
+      return request(i.id, i.qty, i.idem).then(function(x){
+        if (x.reason !== 'linked_option_position') return x;
+        var rows = ltPartialRows();
+        var matches = rows.filter(function(r){ return /^ao_/.test(r.id) && i.contract && String(r.raw.option_symbol || '').toUpperCase() === i.contract; });
+        var mirrors = rows.filter(function(r){ return /^pt_/.test(r.id) && r.kind !== 'option' && i.contract && String(r.raw.option_symbol || '').toUpperCase() === i.contract; });
+        if (matches.length !== 1) return x;
+        var ao = matches[0];
+        if (touched[ao.id]) { i.skipped = true; return { ok: false, trade_id: ao.id, reason: 'linked_option_position', duplicate: true }; }
+        if (mirrors.length > 1 || ao.qty !== i.before || !ltPartOk(ao.qty, f) || ltPartQty(ao.qty, f) !== i.qty || ltPartialBlocked(ao.id)) return x;
+        touched[ao.id] = true; i.sent = ao.id;
+        return request(ao.id, i.qty, flatId());
+      });
+    }).then(function(x){
+      var target = i.sent || i.id, cur = current(target);
+      x.filled_partial = !!(x.ok && !dry && !x.dry_run && !x.pending && Number(x.qty_closed) > 0 && x.remaining_qty != null);
+      if (x.filled_partial) ltSetSize(target, i.before, x.remaining_qty);
+      else if (x.reason === 'qty_exceeds_remaining' && x.remaining_qty != null && cur) ltSetSize(target, cur.qty, x.remaining_qty);
+      var text = x.duplicate ? 'Skipped · linked broker option handled in this group' : ltPartialText(x, i, dry);
+      var st;
+      if (x.pending) st = { s: 'ppending', msg: text, before: i.before };
+      else if (x.filled_partial) st = Number(x.remaining_qty) === 0 ? { s: 'done', msg: text } : { s: 'trimmed', msg: text };
+      else if (x.ok) st = { s: 'dry', msg: text };
+      else st = { s: 'fail', msg: text };
+      FLAT.st[target] = st;
+      if (target !== i.id) FLAT.st[i.id] = { s: x.ok ? 'dry' : (x.pending ? 'ppending' : 'fail'), msg: 'Linked broker option · ' + text, before: i.before };
+      if (target !== i.id && x.filled_partial) FLAT.st[i.id] = { s: 'trimmed', msg: 'Linked broker option · ' + text };
+      out.push({ item: i, result: x, text: text });
+    });
+  });
+  return chain.then(function(){
+    LT_OVR_IDS = [];
+    out.forEach(function(o){ if (!o.item.skipped) ltLogOverride(o.item.row, scope, dry, o.result, o.item, f); });
+    ltReasonRow();
+    return out;
+  });
+}
 function ltGroupSend(){
-  if (LT_GROUP.s !== 'confirm') return;
+  if (LT_GROUP.s !== 'confirm' || !FLAT.owner) return;
+  if (LT_GROUP.partial) {
+    LT_GROUP.s = 'busy'; ltGroupSync();
+    ltRunPartials(LT_GROUP.items, LT_GROUP.fraction, 'group').then(function(out){
+      LT_GROUP.s = 'idle';
+      LT_GROUP.results = out.map(function(o){ return { name: o.item.row.name, text: o.text }; });
+      render(); flatRefresh();
+    });
+    return;
+  }
   LT_GROUP.s = 'busy'; ltGroupSync();
   var ids = LT_GROUP.ids.slice(), dry = ltDry(), rows = ltRows();
   flatFetch('/owner/ops/flatten', { t: flatSession(), idem: LT_GROUP.idem, dry_run: dry, trade_ids: ids }, 20000).then(function(r){
@@ -2642,8 +2856,13 @@ function ltGroupSend(){
     LT_GROUP.s = 'idle'; ltGroupSync();
   });
 }
+function flatTargetIndex(){
+  var idx = flatIndex();
+  ltPartialRows().forEach(function(r){ if (r.kind === 'option' && !idx[r.id]) idx[r.id] = { id: r.id, kind: 'option' }; });
+  return idx;
+}
 function flatTargets(){
-  var idx = flatIndex(), out = [];
+  var idx = flatTargetIndex(), out = [];
   function push(host, id, cell){ if (id && idx[id]) out.push({ host: host, cell: cell || host, id: id }); }
   root.querySelectorAll('#ltb-pos article.pc[data-id]').forEach(function(a){ push(a, a.getAttribute('data-id')); });
   var hs = root.querySelectorAll('h2.ltb-h');
@@ -2655,6 +2874,7 @@ function flatTargets(){
     while (n && n.tagName !== 'H2') {
       if (isOpt) {
         n.querySelectorAll('tr[data-callout], .ltb-card[data-callout]').forEach(function(el){ push(el, el.getAttribute('data-callout'), el.tagName === 'TR' ? el.firstElementChild : el); });
+        n.querySelectorAll('tr[data-flat-opt], .ltb-card[data-flat-opt]').forEach(function(el){ push(el, el.getAttribute('data-flat-opt'), el.tagName === 'TR' ? el.firstElementChild : el); });
       } else {
         var frows = list(state.data.active_trades).filter(inTf);
         if (n.matches('.ltb-tw')) { var ftrs = n.querySelectorAll('tbody tr'); Array.prototype.forEach.call(ftrs, function(tr, i){ if (frows[i] && frows[i].id != null) push(tr, String(frows[i].id), tr.firstElementChild); }); }
@@ -2667,7 +2887,7 @@ function flatTargets(){
 }
 function flatSync(){
   if (!FLAT.owner || !state.data) return;
-  var idx = flatIndex();
+  var idx = flatTargetIndex();
   flatTargets().forEach(function(tg){
     var box = null, kids = tg.cell.children;
     for (var i = 0; i < kids.length; i++) if (kids[i].classList && kids[i].classList.contains('flat-box') && kids[i].getAttribute('data-flat-for') === tg.id) box = kids[i];
@@ -2730,7 +2950,9 @@ root.addEventListener('click', function(e){
   var gb = e.target && e.target.closest ? e.target.closest('[data-flat-group]') : null;
   if (gb) {
     e.preventDefault(); e.stopPropagation();
+    if (LT_GROUP.s === 'busy') return;
     var g = gb.getAttribute('data-flat-group');
+    LT_GROUP.partial = false;
     LT_GROUP.group = g; LT_GROUP.ids = ltRows().filter(function(r){ return r.group === g; }).map(function(r){ return r.id; });
     if (!LT_GROUP.ids.length) return;
     LT_GROUP.idem = flatId(); LT_GROUP.s = 'confirm'; LT_GROUP.results = null; LT_GROUP.reason = null;
@@ -2755,6 +2977,35 @@ root.addEventListener('click', function(e){
     LT_GROUP.reason = '<div class="flat-gc">' + (reason === 'skipped' ? 'Skipped.' : 'Reason saved.') + '</div>';
     ltGroupSync(); return;
   }
+  var pb = e.target && e.target.closest ? e.target.closest('[data-flat-part]') : null;
+  if (pb) {
+    e.preventDefault(); e.stopPropagation();
+    if (pb.disabled) return;
+    var f = Number(pb.getAttribute('data-flat-part')), rowsNow = ltPartialRows();
+    if (pb.hasAttribute('data-flat-group-part')) {
+      if (LT_GROUP.s === 'busy') return;
+      var pg = pb.getAttribute('data-flat-group-part');
+      var gr = rowsNow.filter(function(r){ return r.group === pg; });
+      var active = gr.filter(function(r){ return ltPartOk(r.qty, f) && !ltPartialBlocked(r.id); });
+      if (!active.length) return;
+      LT_GROUP.partial = true; LT_GROUP.fraction = f; LT_GROUP.group = pg;
+      LT_GROUP.items = active.map(function(r){ return ltMakeItem(r, f); });
+      LT_GROUP.ids = active.map(function(r){ return r.id; });
+      LT_GROUP.skipped = gr.filter(function(r){ return active.indexOf(r) < 0; });
+      LT_GROUP.s = 'confirm'; LT_GROUP.results = null; LT_GROUP.reason = null;
+      clearTimeout(LT_GROUP.timer);
+      LT_GROUP.timer = setTimeout(function(){ if (LT_GROUP.s === 'confirm') { LT_GROUP.s = 'idle'; ltGroupSync(); } }, 5000);
+      ltGroupSync(); return;
+    }
+    var pbox = pb.closest('.flat-box'); if (!pbox) return;
+    var pid = pbox.getAttribute('data-flat-for');
+    var prow = rowsNow.filter(function(r){ return r.id === pid; })[0];
+    if (!prow || !ltPartOk(prow.qty, f) || ltPartialBlocked(pid)) return;
+    clearTimeout(FLAT.timers[pid]);
+    flatSet(pid, { s: 'pconfirm', item: ltMakeItem(prow, f), fraction: f });
+    FLAT.timers[pid] = setTimeout(function(){ if (FLAT.st[pid] && FLAT.st[pid].s === 'pconfirm') flatSet(pid, { s: 'idle' }); }, 5000);
+    return;
+  }
   var btn = e.target && e.target.closest ? e.target.closest('[data-flat-act]') : null;
   if (!btn || !root.contains(btn)) return;
   var box = btn.closest('.flat-box'); if (!box) return;
@@ -2766,6 +3017,14 @@ root.addEventListener('click', function(e){
     FLAT.timers[id] = setTimeout(function(){ if (FLAT.st[id] && FLAT.st[id].s === 'confirm') flatSet(id, { s: 'idle' }); }, 5000);
   } else if (act === 'cancel') flatSet(id, { s: 'idle' });
   else if (act === 'yes') { if (FLAT.st[id] && FLAT.st[id].s === 'confirm') flatSend(id, kind); }
+  else if (act === 'pyes') {
+    var ps = FLAT.st[id];
+    if (ps && ps.s === 'pconfirm') {
+      var promise = ltRunPartials([ps.item], ps.fraction, 'single');
+      LT_GROUP.results = null; flatSync();
+      promise.then(function(){ render(); flatRefresh(); });
+    }
+  }
 });
 })();
 (function(){
