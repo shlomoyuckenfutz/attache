@@ -2209,3 +2209,10 @@ root.addEventListener('click', function(e){
   else if (act === 'yes') { if (FLAT.st[id] && FLAT.st[id].s === 'confirm') flatSend(id, kind); }
 });
 })();
+(function(){
+  if (window.__attacheCRNav) return;
+  var s = document.createElement('script');
+  s.src = '../pipeline/desk/control_room_nav.js';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
