@@ -75,7 +75,7 @@ main{max-width:1100px;margin:0 auto;padding:10px 12px 40px}h1{color:var(--amb);f
 .sec{border:1px solid var(--ln2);border-radius:6px;background:#070707;margin:0 0 10px;padding:8px 12px}
 .sec>h2{color:#000;background:var(--amb);display:inline-block;font-size:11px;letter-spacing:.15em;padding:1px 8px;margin:0 0 6px}
 .sec p{margin:4px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px}
-.tk{border:1px solid var(--ln);border-radius:6px;padding:6px 10px;background:#030303}.tk h3{color:var(--amb);font-size:13px;margin:0 0 4px}
+.tk{border:1px solid var(--ln);border-radius:6px;padding:6px 10px;background:#030303}.wk-key-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-key-grid h3{border-bottom:1px solid var(--ln);padding-bottom:3px}@media(max-width:700px){.wk-key-grid{grid-template-columns:1fr}}.tk h3{color:var(--amb);font-size:13px;margin:0 0 4px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;padding:3px 0;border-bottom:1px dotted #1c1c1c}li:last-child{border:0}
 .lb{flex:0 0 92px;color:var(--mut);font-size:11px;text-transform:uppercase;padding-top:1px}.vv{flex:1;min-width:0;overflow-wrap:anywhere}
 li.res .lb{color:var(--dn)}li.sup .lb{color:var(--up)}li.piv .lb{color:var(--amb)}.n{flex:0 0 22px;color:#000;background:var(--amb2);border-radius:4px;text-align:center;font-weight:700;height:20px}
@@ -86,8 +86,109 @@ b{color:var(--amb);font-weight:600}.ar{color:var(--cy)}.ft{color:var(--mut);font
 </style>"""
 CSS = CSS[:-8] + _dp.CSS + "</style>"  # inject DP table styles before </style>
 
+def group_key_levels(secs):
+    """Render heading-style key levels under the instrument they belong to.
+    Only the presentation changes; the saved weekly plan and parser stay as written."""
+    labels = {"RESISTANCE": "res", "PIVOT": "piv", "SUPPORT": "sup"}
+    out = []
+    n = 0
+    while n < len(secs):
+        s = secs[n]
+        n += 1
+        if (not s["h"].startswith("KEY LEVELS") or n >= len(secs)
+                or secs[n]["h"] not in labels or not s["blocks"]
+                or "sub" not in s["blocks"][-1] or s["blocks"][-1].get("items")):
+            out.append(s)
+            continue
+        end = n
+        while end < len(secs) and secs[end]["h"] in labels:
+            end += 1
+        group = secs[n:end]
+        # The new format ends each instrument block with that instrument's heading only.
+        valid = all(
+            not b.get("items")
+            for z in [s] + group for b in z["blocks"] if "sub" in b
+        )
+        if not valid:
+            out.append(s)
+            continue
+
+        def text(b):
+            if "p" in b:
+                return esc(b["p"])
+            return "<br>".join(esc(x[2:] if x.startswith("- ") else x) for x in b.get("items", []))
+
+        intro = []
+        cards = []
+        current = None
+        valid = True
+
+        def start(b):
+            nonlocal current
+            current = {"sub": b["sub"], "rows": []}
+            cards.append(current)
+
+        for b in s["blocks"]:
+            if "sub" in b:
+                start(b)
+            elif current is None:
+                intro.append(f"<p>{text(b)}</p>")
+            else:
+                valid = False
+
+        seen = set()
+        for z in group:
+            values = []
+
+            def add_row(z=z):
+                nonlocal values, valid
+                if current is None:
+                    valid = False
+                    return
+                label = z["h"]
+                anchor = ""
+                key = label.lower()
+                if key not in seen:
+                    seen.add(key)
+                    anchor = f' id="{key}"'
+                value = "<br>".join(values) if values else "—"
+                current["rows"].append(
+                    f'<li class="{labels[label]}"{anchor}><span class="lb">{html.escape(label.title())}</span>'
+                    f'<span class="vv">{value}</span></li>')
+                values = []
+
+            pending = True
+            for b in z["blocks"]:
+                if "sub" in b:
+                    if pending:
+                        add_row()
+                        pending = False
+                        start(b)
+                    else:
+                        # Two instrument headings without an intervening level: keep the original layout.
+                        valid = False
+                        start(b)
+                elif pending:
+                    values.append(text(b))
+                else:
+                    valid = False
+            if pending:
+                add_row()
+
+        if not valid:
+            out.append(s)
+            continue
+        rendered = "".join(intro) + '<div class="grid wk-key-grid">' + "".join(
+            f'<div class="tk"><h3>{html.escape(c["sub"])}</h3><ul>' + "".join(c["rows"]) + "</ul></div>"
+            for c in cards) + "</div>"
+        out.append({**s, "grouped_key_levels": rendered})
+        n = end
+    return out
+
+
 def page(t):
     title, head, secs = parse(t)
+    secs = group_key_levels(secs)
     ids = [re.sub(r"[^a-z0-9]+", "-", s["h"].lower()).strip("-") for s in secs]
     out = [f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            f'<title>ATTACHÉ | WEEKLY PLAN</title><link rel="icon" href="data:,">'
@@ -97,6 +198,12 @@ def page(t):
     for i, s in zip(ids, secs):
         subs = [b for b in s["blocks"] if "sub" in b]
         o = [f'<section class="sec" id="{i}"><h2>{html.escape(s["h"])}</h2>']
+        if "grouped_key_levels" in s:
+            o.extend([s["grouped_key_levels"], "</section>"])
+            out.append("".join(o))
+            out.append(_dp.section_html())
+            out.append(charts_html())
+            continue
         if subs: o.append('<div class="grid">')
         for b in s["blocks"]:
             if "p" in b: o.append(f"<p>{esc(b['p'])}</p>")
